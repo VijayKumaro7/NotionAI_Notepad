@@ -221,3 +221,18 @@ describe("a folder row's icon-only buttons", () => {
     ).toBeTruthy();
   });
 });
+
+describe("a folder's name", () => {
+  it("expands and collapses the folder, as its chevron does", () => {
+    render(<Sidebar {...baseProps()} />);
+    const chevron = () =>
+      screen.getByRole("button", { name: /^(Collapse|Expand) Work$/ });
+    const before = chevron().getAttribute("aria-label");
+
+    fireEvent.click(screen.getByText("Work"));
+    expect(chevron().getAttribute("aria-label")).not.toBe(before);
+
+    fireEvent.click(screen.getByText("Work"));
+    expect(chevron().getAttribute("aria-label")).toBe(before);
+  });
+});
