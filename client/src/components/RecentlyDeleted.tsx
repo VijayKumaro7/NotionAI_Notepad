@@ -10,6 +10,11 @@ interface RecentlyDeletedProps {
   onPermanentlyDelete: (noteId: string) => Promise<void>;
 }
 
+function expiryText(daysLeft: number): string {
+  if (daysLeft <= 0) return "Expires today";
+  return `Expires in ${daysLeft} ${daysLeft === 1 ? "day" : "days"}`;
+}
+
 export function RecentlyDeleted({
   deletedNotes,
   onRestore,
@@ -107,12 +112,12 @@ export function RecentlyDeleted({
                       {isExpiringSoon && (
                         <div className="flex items-center gap-1 text-xs text-destructive">
                           <AlertCircle className="w-3 h-3" />
-                          <span>Expires in {daysLeft} days</span>
+                          <span>{expiryText(daysLeft)}</span>
                         </div>
                       )}
                       {!isExpiringSoon && (
                         <p className="text-xs text-muted-foreground">
-                          Expires in {daysLeft} days
+                          {expiryText(daysLeft)}
                         </p>
                       )}
                     </div>
@@ -133,6 +138,8 @@ export function RecentlyDeleted({
                       size="sm"
                       variant="ghost"
                       onClick={() => handlePermanentlyDelete(note.id)}
+                      aria-label={`Delete ${note.title || "Untitled Note"} permanently`}
+                      title="Delete permanently"
                       disabled={busyNoteIds.has(note.id)}
                       className="text-destructive hover:text-destructive hover:bg-destructive/10"
                     >
