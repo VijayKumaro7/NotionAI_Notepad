@@ -511,6 +511,8 @@ pnpm db:push
 
 - **A download is named by `exportFilename` (`lib/exportService.ts`), not by the raw title.** `handleExport` built `${title || "note"}.${ext}`, and a title is free text: whitespace only gave `" .md"`, `../../etc` and `a:b` reached each browser's own sanitiser (which rewrites them differently, and Windows refuses several), and a pasted paragraph made a name past the filesystem's limit. The helper turns separators, control characters and `: * ? " < > |` into spaces, collapses and trims, drops leading and trailing dots, caps the base at 100 characters and falls back to `note`. `exportService.test.ts` pins each case and fails without it. The bulk exports (`exportNotesAs*`, including the CSV one, whose tags column is not quote-escaped) have no caller outside tests, so they were left alone; a caller added later has to escape CSV fields and guard spreadsheet formulas first. Not tried against each browser's download dialog.
 
+- **A folder's name opens the folder, not only its chevron (`Sidebar.tsx`).** The name sat in a `cursor-pointer` box with no handler, so the pointer said "click me" over something that did nothing; only the 24px chevron toggled. The name box now calls `toggleFolder` too. Keyboard users were already served by the chevron button (`aria-expanded`, named), so the box is not given a role of its own, which would be a second tab stop for the same action. `Sidebar.test.tsx` clicks the name twice and expects the chevron's state to flip and flip back; it fails without the handler. Not tried on a touch device.
+
 ### Backend
 
 - All API endpoints are **tRPC procedures** defined in `server/routers.ts`.

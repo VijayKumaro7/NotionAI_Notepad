@@ -599,7 +599,10 @@ export function Sidebar({
             />
           ) : (
             <>
-              <div className="flex items-center gap-2 flex-1 px-2 py-1 rounded-md hover:bg-muted/50 cursor-pointer transition-all duration-200">
+              <div
+                onClick={() => toggleFolder(folder.id)}
+                className="flex items-center gap-2 flex-1 px-2 py-1 rounded-md hover:bg-muted/50 cursor-pointer transition-all duration-200"
+              >
                 <FolderPlus className="w-4 h-4 text-accent flex-shrink-0" />
                 <span className="text-sm font-medium flex-1 truncate">
                   {folder.name}
