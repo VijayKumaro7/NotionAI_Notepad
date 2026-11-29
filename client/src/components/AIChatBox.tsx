@@ -737,7 +737,11 @@ export function AIChatBox({
                 {selectedText?.trim() && (
                   <p className="text-xs text-muted-foreground">
                     Actions will use your selection (
-                    {selectedText.trim().length} characters).
+                    {selectedText.trim().length}{" "}
+                    {selectedText.trim().length === 1
+                      ? "character"
+                      : "characters"}
+                    ).
                   </p>
                 )}
 

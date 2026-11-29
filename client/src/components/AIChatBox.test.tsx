@@ -180,3 +180,21 @@ describe("AIChatBox openConversation", () => {
     expect(headerTitle()).toBe("Chat B");
   });
 });
+
+describe("AIChatBox selection note", () => {
+  it("says 1 character, not 1 characters", () => {
+    const { rerender } = render(
+      <AIChatBox noteContent="" selectedText="a" onInsert={() => {}} />
+    );
+    openPanel();
+    expect(
+      screen.getByText(/Actions will use your selection/).textContent
+    ).toMatch(/\(1 character\)\./);
+    rerender(
+      <AIChatBox noteContent="" selectedText="abc" onInsert={() => {}} />
+    );
+    expect(
+      screen.getByText(/Actions will use your selection/).textContent
+    ).toMatch(/\(3 characters\)\./);
+  });
+});

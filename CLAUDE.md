@@ -515,6 +515,8 @@ pnpm db:push
 
 - **The Recently Deleted panel names its permanent-delete button and counts days properly (`RecentlyDeleted.tsx`).** The trash-can button beside Restore was icon-only with no label, so a screen reader said "button" for the one control here that cannot be undone; it is `Delete <title> permanently` now, with a matching tooltip. The expiry line printed `Expires in {n} days` for every n, so the last day read "1 days" and a note already past its 30 days (which `getDaysUntilExpiry` clamps to 0) read "0 days"; `expiryText` says "1 day" and "Expires today". `RecentlyDeleted.test.tsx` builds notes that expire in half a day, past due and twelve days out, and finds the button by its name; both new cases fail without the change. Found by reading the component for the icon-only shape the earlier `aria-label` pass looked for in the sidebar and the AI panel.
 
+- **The chat box says "1 character" for a one-character selection (`AIChatBox.tsx`).** The "Actions will use your selection (n characters)" line printed the unit as a literal, so selecting a single letter read "1 characters", the same slip the editor footer had. A sweep for `{count} <unit>` strings across the components found this as the only other one (`ConflictNotice` already branches on one, `ActiveSessions` and `backupSchedule` branch or cannot reach one). `AIChatBox.test.tsx` renders with a one-letter and a three-letter selection; it fails without the branch.
+
 ### Backend
 
 - All API endpoints are **tRPC procedures** defined in `server/routers.ts`.
