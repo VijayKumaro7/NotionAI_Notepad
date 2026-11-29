@@ -115,3 +115,42 @@ describe("RecentlyDeleted", () => {
     expect(restoreButton("Note A").disabled).toBe(false);
   });
 });
+
+describe("RecentlyDeleted labels", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const RETENTION = 30 * DAY;
+
+  function noteExpiringIn(id: string, title: string, ms: number): Note {
+    return { ...makeNote(id, title), deletedAt: Date.now() - RETENTION + ms };
+  }
+
+  it("says 1 day, not 1 days, and today for the last day", () => {
+    render(
+      <RecentlyDeleted
+        deletedNotes={[
+          noteExpiringIn("a", "One", DAY / 2),
+          noteExpiringIn("b", "Zero", -DAY),
+          noteExpiringIn("c", "Many", 12 * DAY - 1000),
+        ]}
+        onRestore={vi.fn()}
+        onPermanentlyDelete={vi.fn()}
+      />
+    );
+    expect(screen.getByText("Expires in 1 day")).toBeTruthy();
+    expect(screen.getByText("Expires today")).toBeTruthy();
+    expect(screen.getByText("Expires in 12 days")).toBeTruthy();
+  });
+
+  it("names the permanent-delete button after its note", () => {
+    render(
+      <RecentlyDeleted
+        deletedNotes={[makeNote("a", "Note A")]}
+        onRestore={vi.fn()}
+        onPermanentlyDelete={vi.fn()}
+      />
+    );
+    expect(
+      screen.getByRole("button", { name: "Delete Note A permanently" })
+    ).toBeTruthy();
+  });
+});
