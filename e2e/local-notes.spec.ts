@@ -373,3 +373,10 @@ test("each page names itself in the tab", async ({ page }) => {
   await openLocalWorkspace(page);
   await expect(page).toHaveTitle("Notes · Notepad AI");
 });
+
+test("a note link with an id that is not a number says so, not a blank page", async ({
+  page,
+}) => {
+  await page.goto("/note/not-a-number", { waitUntil: "networkidle" });
+  await expect(page.getByText("That note link is not valid.")).toBeVisible();
+});
