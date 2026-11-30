@@ -236,3 +236,34 @@ describe("a folder's name", () => {
     expect(chevron().getAttribute("aria-label")).toBe(before);
   });
 });
+
+describe("renaming a folder", () => {
+  function startRename(props: ReturnType<typeof baseProps>) {
+    render(<Sidebar {...props} />);
+    const row = screen
+      .getByRole("button", { name: /^(Collapse|Expand) Work$/ })
+      .closest('[draggable="true"]') as Element;
+    fireEvent.mouseEnter(row);
+    fireEvent.click(screen.getByRole("button", { name: "Rename folder Work" }));
+    return screen.getByRole("textbox", { name: "Folder name for Work" });
+  }
+
+  it("names the box, and saves a new name when focus leaves", () => {
+    const props = baseProps();
+    const input = startRename(props);
+    fireEvent.change(input, { target: { value: "Projects" } });
+    fireEvent.blur(input);
+    expect(props.onUpdateFolder).toHaveBeenCalledWith("folder-1", "Projects");
+  });
+
+  it("closes without saving when focus leaves an emptied box", () => {
+    const props = baseProps();
+    const input = startRename(props);
+    fireEvent.change(input, { target: { value: "  " } });
+    fireEvent.blur(input);
+    expect(props.onUpdateFolder).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole("textbox", { name: "Folder name for Work" })
+    ).toBeNull();
+  });
+});

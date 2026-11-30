@@ -517,6 +517,8 @@ pnpm db:push
 
 - **The chat box says "1 character" for a one-character selection (`AIChatBox.tsx`).** The "Actions will use your selection (n characters)" line printed the unit as a literal, so selecting a single letter read "1 characters", the same slip the editor footer had. A sweep for `{count} <unit>` strings across the components found this as the only other one (`ConflictNotice` already branches on one, `ActiveSessions` and `backupSchedule` branch or cannot reach one). `AIChatBox.test.tsx` renders with a one-letter and a three-letter selection; it fails without the branch.
 
+- **The folder rename box has a name, and an emptied one lets go (`Sidebar.tsx`).** The `<Input>` that replaces a folder's name while it is renamed had no label and no placeholder, so a screen reader met an unnamed text field; it is `Folder name for <name>` now. Its blur handler saved only a non-empty name and otherwise did nothing, so clearing the box and clicking away left an empty field open that only Escape could close (reproduced in real Chromium: one input still in the sidebar after the click). Blur with nothing typed now cancels the rename and the old name stands; Enter on an empty box still stays open, since that is a keystroke asking to save nothing, not leaving. Escape was already right (checked in Chromium: the stored name is unchanged and the box is gone). `Sidebar.test.tsx` renames, saves on blur and cancels on an emptied blur; both fail without the change. Found by reading every `<Input>` and `<textarea>` in the components for a name (aria-label, placeholder or label): this was the only one with none.
+
 ### Backend
 
 - All API endpoints are **tRPC procedures** defined in `server/routers.ts`.
