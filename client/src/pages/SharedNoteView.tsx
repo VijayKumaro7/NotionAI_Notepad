@@ -293,7 +293,13 @@ export default function SharedNoteView() {
     );
   }
 
-  if (error) {
+  const shownError =
+    error ??
+    (noteIdParam !== undefined && !byId
+      ? "That note link is not valid."
+      : null);
+
+  if (shownError) {
     return (
       <div className="h-dvh flex items-center justify-center bg-background">
         <div className="text-center space-y-4 max-w-md">
@@ -302,7 +308,7 @@ export default function SharedNoteView() {
             <p className="text-foreground font-semibold text-lg">
               Access Denied
             </p>
-            <p className="text-muted-foreground mt-2">{error}</p>
+            <p className="text-muted-foreground mt-2">{shownError}</p>
           </div>
           <button
             onClick={() => (window.location.href = "/")}
