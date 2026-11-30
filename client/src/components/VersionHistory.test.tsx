@@ -12,6 +12,7 @@ import type { NoteVersion } from "@/lib/storage";
 const state = vi.hoisted(() => ({
   contents: new Map<string, (content: string | null) => void>(),
   restore: null as null | (() => Promise<unknown>),
+  listFor: null as null | ((noteId: string) => Promise<NoteVersion[]>),
   toastError: vi.fn(),
 }));
 
@@ -20,9 +21,11 @@ vi.mock("sonner", () => ({
 }));
 
 vi.mock("@/lib/storage", () => ({
-  getNoteVersions: async () => [version("v1", 1), version("v2", 2)],
+  getNoteVersions: (noteId: string) =>
+    state.listFor?.(noteId) ??
+    Promise.resolve([version("v1", 1), version("v2", 2)]),
   readVersionContent: (v: NoteVersion) =>
-    v.id === "v1"
+    v.id !== "v2"
       ? Promise.resolve("text of the newest")
       : new Promise<string | null>(resolve => {
           state.contents.set(v.id, resolve);
@@ -52,6 +55,7 @@ const settle = () =>
 beforeEach(() => {
   state.contents.clear();
   state.restore = null;
+  state.listFor = null;
   state.toastError.mockClear();
 });
 
@@ -149,5 +153,30 @@ describe("VersionHistory restore", () => {
     finish({});
     await settle();
     expect((row as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
+describe("VersionHistory when the note changes under it", () => {
+  it("shows the versions of the note it is on, not an earlier note's late list", async () => {
+    const lists = new Map<string, (versions: NoteVersion[]) => void>();
+    state.listFor = noteId =>
+      new Promise<NoteVersion[]>(resolve => {
+        lists.set(noteId, resolve);
+      });
+
+    const view = render(<VersionHistory noteId="a" />);
+    view.rerender(<VersionHistory noteId="b" />);
+
+    await act(async () => {
+      lists.get("b")?.([{ ...version("b1", 7), noteId: "b" }]);
+    });
+    await settle();
+    await act(async () => {
+      lists.get("a")?.([{ ...version("a1", 9), noteId: "a" }]);
+    });
+    await settle();
+
+    expect(screen.queryByText("v9", { selector: "p" })).toBeNull();
+    expect(screen.getByText("v7", { selector: "p" })).toBeTruthy();
   });
 });
