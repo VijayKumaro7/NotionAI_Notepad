@@ -73,6 +73,11 @@ export function useNotes() {
   const [encryptionKey, setEncryptionKey] = useState<CryptoKey | null>(null);
   const [deletedNotes, setDeletedNotes] = useState<Note[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  // Numbers the questions the list on screen is asked (a search, the whole
+  // workspace, a tag). Each answer is read off the store some time after it
+  // was asked, so one that arrives after a newer question was started is for a
+  // list nobody is looking at any more.
+  const listQuestion = useRef(0);
   // `error` is only the workspace failing to open: there is nothing to show, so
   // the page replaces itself with the message. Anything later (a save that did
   // not land, a search, a delete) is a `problem`: said once, and the workspace
@@ -861,8 +866,10 @@ export function useNotes() {
    * `deletedNotes` rather than flagged — so nothing deleted comes back here.
    */
   const loadAllNotes = useCallback(async () => {
+    const question = ++listQuestion.current;
     try {
-      setNotes(await getAllNotes(encryptionKey || undefined));
+      const all = await getAllNotes(encryptionKey || undefined);
+      if (question === listQuestion.current) setNotes(all);
     } catch (err) {
       setProblem(err instanceof Error ? err.message : "Failed to load notes");
     }
@@ -903,9 +910,10 @@ export function useNotes() {
   // Search notes
   const performSearch = useCallback(
     async (query: string) => {
+      const question = ++listQuestion.current;
       try {
         const results = await searchNotes(query, encryptionKey || undefined);
-        setNotes(results);
+        if (question === listQuestion.current) setNotes(results);
       } catch (err) {
         setProblem(
           err instanceof Error ? err.message : "Failed to search notes"
@@ -919,17 +927,21 @@ export function useNotes() {
   const filterByTag = useCallback(
     async (tag: string | null) => {
       setActiveTagFilter(tag);
+      const question = ++listQuestion.current;
       if (!tag) {
         // Clearing the filter restores the whole workspace, not the first
         // folder's share of it.
         if (folders.length > 0) {
-          setNotes(await getAllNotes(encryptionKey || undefined));
+          const all = await getAllNotes(encryptionKey || undefined);
+          if (question === listQuestion.current) setNotes(all);
         }
         return;
       }
       try {
         const results = await getNotesByTag(tag, encryptionKey || undefined);
-        setNotes(results.filter(n => !n.isDeleted));
+        if (question === listQuestion.current) {
+          setNotes(results.filter(n => !n.isDeleted));
+        }
       } catch (err) {
         setProblem(
           err instanceof Error ? err.message : "Failed to filter by tag"
