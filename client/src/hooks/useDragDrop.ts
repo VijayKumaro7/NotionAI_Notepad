@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import { toast } from "sonner";
 import { Note, Folder, saveNote, saveFolder } from "@/lib/storage";
 import {
   reorderItems,
@@ -13,6 +14,14 @@ export interface UseDragDropProps {
   encryptionKey: CryptoKey | null;
   onNotesChange: (notes: Note[]) => void;
   onFoldersChange: (folders: Folder[]) => void;
+}
+
+// A drop writes to the local store before the screen changes. A failed write
+// used to escape the drop handler as an unhandled rejection, so the item sat
+// where it was with nothing to say why.
+function reportFailedMove(error: unknown) {
+  console.error("Failed to save a drag and drop move:", error);
+  toast.error("Could not save that move. Try again.");
 }
 
 export function useDragDrop({
@@ -41,12 +50,17 @@ export function useDragDrop({
       }));
 
       // Save to database
-      for (const note of updatedNotes) {
-        if (encryptionKey) {
-          await saveNote(note, encryptionKey);
-        } else {
-          await saveNote(note);
+      try {
+        for (const note of updatedNotes) {
+          if (encryptionKey) {
+            await saveNote(note, encryptionKey);
+          } else {
+            await saveNote(note);
+          }
         }
+      } catch (error) {
+        reportFailedMove(error);
+        return;
       }
 
       // Update state
@@ -78,10 +92,15 @@ export function useDragDrop({
       );
 
       // Save to database
-      if (encryptionKey) {
-        await saveNote(updatedNote, encryptionKey);
-      } else {
-        await saveNote(updatedNote);
+      try {
+        if (encryptionKey) {
+          await saveNote(updatedNote, encryptionKey);
+        } else {
+          await saveNote(updatedNote);
+        }
+      } catch (error) {
+        reportFailedMove(error);
+        return;
       }
 
       // Update state
@@ -128,7 +147,12 @@ export function useDragDrop({
         updatedAt: Date.now(),
       };
 
-      await saveFolder(updated);
+      try {
+        await saveFolder(updated);
+      } catch (error) {
+        reportFailedMove(error);
+        return;
+      }
       onFoldersChange(folders.map(f => (f.id === folderId ? updated : f)));
     },
     [folders, onFoldersChange]
