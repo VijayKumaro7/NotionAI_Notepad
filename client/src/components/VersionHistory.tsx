@@ -52,13 +52,23 @@ export default function VersionHistory({
     loadVersions();
   }, [noteId]);
 
+  // The note the list on screen was asked for. The id can change while the
+  // dialog is up, and an earlier note's list that lands late must not replace
+  // the current one's — Restore would then pair its versions with this note.
+  const listFor = useRef(noteId);
+
   const loadVersions = async () => {
+    listFor.current = noteId;
+    setVersions([]);
+    setSelectedVersion(null);
+    previewing.current = null;
     try {
       setLoading(true);
       const versionsList = await getNoteVersions(
         noteId,
         encryptionKey ?? undefined
       );
+      if (listFor.current !== noteId) return;
       setVersions(versionsList);
       if (versionsList.length > 0) {
         setSelectedVersion(versionsList[0]);
@@ -67,7 +77,7 @@ export default function VersionHistory({
     } catch (error) {
       console.error("Failed to load versions:", error);
     } finally {
-      setLoading(false);
+      if (listFor.current === noteId) setLoading(false);
     }
   };
 

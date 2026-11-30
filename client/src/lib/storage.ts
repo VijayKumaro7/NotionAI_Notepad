@@ -1190,6 +1190,14 @@ export async function restoreNoteVersion(
         return;
       }
 
+      // A snapshot belongs to the note it was taken of. Anything else is a
+      // caller holding a list for a different note, and writing it here would
+      // replace this note's text with another document's.
+      if (version.noteId !== noteId) {
+        resolve(null);
+        return;
+      }
+
       // Get current note
       const currentNote = await getNote(noteId);
       if (!currentNote) {
