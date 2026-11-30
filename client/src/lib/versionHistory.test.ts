@@ -227,6 +227,47 @@ describe("Version History Feature", () => {
     });
   });
 
+  describe("restoring a version into a different note", () => {
+    const make = (id: string, content: string): Note => ({
+      id,
+      title: `Title of ${id}`,
+      content,
+      folderId: "folder-1",
+      tags: [],
+      createdAt: Date.now(),
+      updatedAt: Date.now(),
+      isEncrypted: false,
+      order: 0,
+    });
+
+    it("is refused, and leaves the target note as it was", async () => {
+      const a = make("restore-cross-a", "A's writing");
+      const b = make("restore-cross-b", "B's writing");
+      await saveNote(a);
+      await saveNote(b);
+      const versionOfA = await createNoteVersion(a.id, a, "edit");
+
+      const restored = await restoreNoteVersion(b.id, versionOfA.id);
+
+      expect(restored).toBeNull();
+      const { getNote } = await import("./storage");
+      const after = await getNote(b.id);
+      expect(after?.content).toBe("B's writing");
+      expect(after?.title).toBe("Title of restore-cross-b");
+    });
+
+    it("still restores a version of the same note", async () => {
+      const a = make("restore-same-a", "first");
+      await saveNote(a);
+      const version = await createNoteVersion(a.id, a, "edit");
+      await saveNote({ ...a, content: "second" });
+
+      const restored = await restoreNoteVersion(a.id, version.id);
+
+      expect(restored?.content).toBe("first");
+    });
+  });
+
   describe("deleteNoteVersion", () => {
     it("should delete a specific version", async () => {
       const testNote: Note = {
