@@ -192,13 +192,37 @@ export default function SharedNoteView() {
     };
   }, [serverSettled, serverDoc, shareToken]);
 
+  // Writes the content on screen if it differs from what was last written.
+  // Reads refs only, so the timer, the page-leave handlers and the unmount all
+  // share one definition of "unsaved".
+  const editableLocally = useRef(false);
+  const persistLocalEdit = useCallback(async () => {
+    const note = noteRef.current;
+    const key = encryptionKeyRef.current;
+    const content = contentRef.current;
+    if (!editableLocally.current || !note || !key) return;
+    if (
+      lastPersistedRef.current === null ||
+      content === lastPersistedRef.current
+    )
+      return;
+    const previous = lastPersistedRef.current;
+    lastPersistedRef.current = content;
+    try {
+      const updated = { ...note, content };
+      await saveNote(updated, key);
+      noteRef.current = updated;
+    } catch {
+      lastPersistedRef.current = previous;
+      toast.error("Failed to save changes to this note");
+    }
+  }, []);
+  editableLocally.current = !serverDoc && canEdit;
+
   // Local-path persistence. The server persists its own copy, so this only
   // applies to a link resolved from this browser's storage.
   useEffect(() => {
-    if (serverDoc) return;
-    const note = noteRef.current;
-    const key = encryptionKeyRef.current;
-    if (!canEdit || !note || !key) return;
+    if (serverDoc || !canEdit) return;
     if (
       lastPersistedRef.current === null ||
       noteContent === lastPersistedRef.current
@@ -206,19 +230,27 @@ export default function SharedNoteView() {
       return;
     }
 
-    const timer = setTimeout(async () => {
-      try {
-        const updated = { ...note, content: noteContent };
-        await saveNote(updated, key);
-        noteRef.current = updated;
-        lastPersistedRef.current = noteContent;
-      } catch {
-        toast.error("Failed to save changes to this note");
-      }
-    }, 1500);
+    const timer = setTimeout(() => void persistLocalEdit(), 1500);
 
     return () => clearTimeout(timer);
-  }, [noteContent, canEdit, serverDoc]);
+  }, [noteContent, canEdit, serverDoc, persistLocalEdit]);
+
+  // The timer above is cancelled by its own cleanup on every keystroke, and on
+  // leaving, so nothing else would write an edit made in the last 1.5s. Leaving
+  // the page (a route change, or the tab going away) writes it now.
+  useEffect(() => {
+    const flush = () => void persistLocalEdit();
+    const onHidden = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    document.addEventListener("visibilitychange", onHidden);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      document.removeEventListener("visibilitychange", onHidden);
+      window.removeEventListener("pagehide", flush);
+      flush();
+    };
+  }, [persistLocalEdit]);
 
   const handleAddComment = async () => {
     if (!newComment.trim() || !localShare) return;
