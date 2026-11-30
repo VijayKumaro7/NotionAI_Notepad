@@ -588,11 +588,15 @@ export function Sidebar({
             <Input
               value={editingFolderName}
               onChange={e => setEditingFolderName(e.target.value)}
-              onBlur={() => handleUpdateFolder(folder.id)}
+              onBlur={() => {
+                if (editingFolderName.trim()) handleUpdateFolder(folder.id);
+                else setEditingFolderId(null);
+              }}
               onKeyDown={e => {
                 if (e.key === "Enter") handleUpdateFolder(folder.id);
                 if (e.key === "Escape") setEditingFolderId(null);
               }}
+              aria-label={`Folder name for ${folder.name}`}
               autoFocus
               variant="notion"
               className="h-6 text-sm flex-1"
