@@ -104,14 +104,26 @@ export default function ShareModal({
     }
   };
 
+  // The log is a convenience read after the action has already happened, so
+  // its failure is not the action's, and its reply is only for the note it was
+  // asked about.
+  const refreshActivity = async () => {
+    try {
+      const log = await getShareActivity(noteId);
+      if (openNoteId.current === noteId) setActivity(log);
+    } catch (error) {
+      console.error("Failed to refresh sharing activity:", error);
+    }
+  };
+
   const handleCreateShare = async () => {
     setIsCreating(true);
     try {
       const newShare = await createNoteShare(noteId, selectedPermission, 30);
       if (openNoteId.current !== noteId) return;
       setShares(current => [newShare, ...current]);
-      setActivity(await getShareActivity(noteId));
       toast.success("Share link created");
+      void refreshActivity();
     } catch (error) {
       toast.error("Failed to create share link");
     } finally {
@@ -130,8 +142,8 @@ export default function ShareModal({
     try {
       await revokeShare(shareId);
       setShares(current => current.filter(s => s.id !== shareId));
-      setActivity(await getShareActivity(noteId));
       toast.success("Share link revoked");
+      void refreshActivity();
     } catch (error) {
       toast.error("Failed to revoke share");
     }
