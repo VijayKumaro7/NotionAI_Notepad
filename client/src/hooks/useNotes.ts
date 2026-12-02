@@ -957,7 +957,15 @@ export function useNotes() {
   useEffect(() => {
     if (!activeTagFilter || availableTags.includes(activeTagFilter)) return;
     setActiveTagFilter(null);
-    void getAllNotes(encryptionKey || undefined).then(setNotes, () => {});
+    // A question like any other, so a search or a tag chosen while this read is
+    // still going is not overwritten when it lands.
+    const question = ++listQuestion.current;
+    void getAllNotes(encryptionKey || undefined).then(
+      all => {
+        if (question === listQuestion.current) setNotes(all);
+      },
+      () => {}
+    );
   }, [activeTagFilter, availableTags, encryptionKey]);
 
   // Create folder
