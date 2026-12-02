@@ -112,9 +112,11 @@ export function CollaboratorsPanel({
   });
 
   const invite = trpc.collaboration.invite.useMutation({
-    onSuccess: async () => {
-      const address = inviteEmail.trim();
-      setInviteEmail("");
+    onSuccess: async (_data, variables) => {
+      // The address that was sent, not whatever the box holds by the time the
+      // reply lands: the owner may already be typing the next one.
+      const address = variables.email;
+      setInviteEmail(current => (current.trim() === address ? "" : current));
       await refresh();
       // The same words whether or not that address has an account: the server
       // does not say, so neither can this.
