@@ -14,7 +14,8 @@ const mocks = vi.hoisted(() => ({
   people: null as null | Record<string, unknown>,
   links: null as null | Record<string, unknown>,
   invitationsQuery: null as null | Record<string, unknown>,
-  onInviteSuccess: null as null | (() => Promise<void>),
+  onInviteSuccess: null as
+    null | ((data: unknown, variables: { email: string }) => Promise<void>),
   toast: { success: vi.fn(), error: vi.fn() },
 }));
 
@@ -49,7 +50,12 @@ vi.mock("@/lib/trpc", () => {
         },
         publish: { useMutation: () => idle },
         invite: {
-          useMutation: (opts: { onSuccess: () => Promise<void> }) => {
+          useMutation: (opts: {
+            onSuccess: (
+              data: unknown,
+              variables: { email: string }
+            ) => Promise<void>;
+          }) => {
             mocks.onInviteSuccess = opts.onSuccess;
             return { mutate: mocks.invite, isPending: false };
           },
@@ -105,7 +111,7 @@ describe("CollaboratorsPanel invitations", () => {
       });
       fireEvent.click(screen.getByRole("button", { name: "Invite" }));
       await act(async () => {
-        await mocks.onInviteSuccess?.();
+        await mocks.onInviteSuccess?.(undefined, { email: address });
       });
     }
 
@@ -114,6 +120,37 @@ describe("CollaboratorsPanel invitations", () => {
       "Invitation sent to has-account@example.com",
       "Invitation sent to nobody@example.com",
     ]);
+  });
+
+  it("names the address that was sent, and keeps what is typed since", async () => {
+    render(panel());
+    const field = screen.getByLabelText(/email address/i) as HTMLInputElement;
+
+    fireEvent.change(field, { target: { value: "first@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Invite" }));
+    // The reply takes a moment; the owner has started on the next address.
+    fireEvent.change(field, { target: { value: "second@example.com" } });
+    await act(async () => {
+      await mocks.onInviteSuccess?.(undefined, { email: "first@example.com" });
+    });
+
+    expect(mocks.toast.success).toHaveBeenCalledWith(
+      "Invitation sent to first@example.com"
+    );
+    expect(field.value).toBe("second@example.com");
+  });
+
+  it("clears the field once the address that was sent is still what it holds", async () => {
+    render(panel());
+    const field = screen.getByLabelText(/email address/i) as HTMLInputElement;
+
+    fireEvent.change(field, { target: { value: "sam@example.com" } });
+    fireEvent.click(screen.getByRole("button", { name: "Invite" }));
+    await act(async () => {
+      await mocks.onInviteSuccess?.(undefined, { email: "sam@example.com" });
+    });
+
+    expect(field.value).toBe("");
   });
 
   it("tells the owner nothing is shared until the invitation is accepted", () => {
