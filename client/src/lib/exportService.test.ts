@@ -297,6 +297,17 @@ describe("Export Service", () => {
 });
 
 describe("exportFilename", () => {
+  it("does not cut an emoji in half at the length limit", () => {
+    for (const pad of [98, 99, 100]) {
+      const name = exportFilename(
+        "a".repeat(pad) + "😀" + "b".repeat(10),
+        "md"
+      );
+      expect(name).not.toMatch(/[\ud800-\udbff](?![\udc00-\udfff])/);
+      expect(Buffer.from(name).toString()).toBe(name);
+    }
+  });
+
   it("falls back to note for a blank or whitespace-only title", () => {
     expect(exportFilename("", "md")).toBe("note.md");
     expect(exportFilename("   ", "md")).toBe("note.md");
