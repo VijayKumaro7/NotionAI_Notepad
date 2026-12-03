@@ -184,3 +184,55 @@ describe("undo", () => {
     expect(docText(doc)).toBe("shared line theirs");
   });
 });
+
+describe("applyTextToYText and characters made of two UTF-16 units", () => {
+  // What a peer receives: the update as bytes, applied to a copy of the doc.
+  function peerAfter(before: string, after: string): string {
+    const mine = docWith(before);
+    const theirs = new Y.Doc();
+    Y.applyUpdate(theirs, Y.encodeStateAsUpdate(mine));
+    applyTextToYText(mine.getText(TEXT_KEY), after);
+    Y.applyUpdate(theirs, Y.encodeStateAsUpdate(mine));
+    return docText(theirs);
+  }
+
+  it.each([
+    ["😀", "😁"],
+    ["a😀b", "a😁b"],
+    ["👍🏽", "👍🏿"],
+    ["🇺🇸", "🇺🇦"],
+    ["x🇺🇸y", "x🇺🇦y"],
+  ])("a peer sees %s become %s, not replacement characters", (a, b) => {
+    expect(peerAfter(a, b)).toBe(b);
+  });
+
+  it("keeps the edit small when whole characters are untouched", () => {
+    const doc = docWith("😀 hello 😀");
+    const text = doc.getText(TEXT_KEY);
+    const before = Y.encodeStateAsUpdate(doc);
+    applyTextToYText(text, "😀 hello world 😀");
+    const delta = Y.encodeStateAsUpdate(
+      doc,
+      Y.encodeStateVectorFromUpdate(before)
+    );
+    expect(docText(doc)).toBe("😀 hello world 😀");
+    expect(delta.length).toBeLessThan(40);
+  });
+
+  it("agrees with a plain replacement for every pair of emoji tried", () => {
+    const set = ["😀", "😁", "😂", "👍", "👍🏽", "👍🏿", "🇺🇸", "🇺🇦", "a", ""];
+    for (const a of set) {
+      for (const b of set) {
+        for (const [pre, post] of [
+          ["", ""],
+          ["x", "y"],
+          ["😀", "😁"],
+        ]) {
+          const before = pre + a + post;
+          const after = pre + b + post;
+          expect(peerAfter(before, after), `${before} -> ${after}`).toBe(after);
+        }
+      }
+    }
+  });
+});
