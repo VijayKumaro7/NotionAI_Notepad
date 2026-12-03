@@ -208,6 +208,14 @@ describe("buildChatMessages", () => {
 });
 
 describe("titleFrom", () => {
+  it("does not cut an emoji in half at the limit", () => {
+    for (const pad of [58, 59, 60]) {
+      const title = titleFrom(`${"a".repeat(pad)}😀${"b".repeat(30)}`);
+      expect(Buffer.from(title, "utf8").toString("utf8")).toBe(title);
+      expect(title).not.toMatch(/[\ud800-\udbff](?![\udc00-\udfff])/);
+    }
+  });
+
   it("names a conversation after the question that started it", () => {
     expect(titleFrom("What is an otter?")).toBe("What is an otter?");
   });

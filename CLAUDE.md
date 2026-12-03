@@ -539,6 +539,8 @@ pnpm db:push
 
 - **The reorder fix is pinned in real Chromium (`e2e/local-notes.spec.ts`).** `Sidebar.reorder.test.tsx` drives synthetic drag events in jsdom, which is where the two reorder errors were found, so the browser test drops the top note on the lower half of the last one and expects it at the end, before and after a reload. The first browser test used a one-place move down, which the old arithmetic happens to get right (it passed on the old build too); the move to the end is one of the 4 of 12 first moves of three notes the old code got wrong (it gives B, A, C for B, C, A), and that test fails with the old `useDragDrop.ts` and `Sidebar.tsx` put back and rebuilt. Found by listing every first move on three notes under the old algorithm rather than guessing one.
 
+- **A saved chat's title is never cut inside an emoji (`titleFrom` in `server/chat.ts`).** The title is the first line of the question, cut at 60 UTF-16 units. A character made of two units that straddles the cut left a lone high surrogate at the end: `"a".repeat(59) + "😀"` came back as `…aaa\ud83d…`, which has no UTF-8 form, so the stored title and the one the sidebar shows carry U+FFFD (reproduced before the change; `Buffer.from(t).toString() === t` was false). The cut drops a trailing high surrogate. `chat.test.ts` tries the emoji at units 58, 59 and 60 and fails without the guard. Found by grepping for `slice(0, n)` after the same split was fixed in `applyTextToYText`. Not changed: `AIChatBox.tsx` cuts the note context at 20,000 units the same way, but that text goes to the model for one reply and is not stored. Not run against a real MySQL.
+
 ### Backend
 
 - All API endpoints are **tRPC procedures** defined in `server/routers.ts`.

@@ -207,7 +207,10 @@ export function titleFrom(message: string): string {
   const line = message.split("\n")[0].trim();
   if (line.length <= MAX_TITLE) return line;
 
-  const cut = line.slice(0, MAX_TITLE);
+  let cut = line.slice(0, MAX_TITLE);
+  // A cut between the two halves of an emoji leaves half a character, which
+  // has no UTF-8 form and is stored and shown as U+FFFD.
+  if (/[\ud800-\udbff]$/.test(cut)) cut = cut.slice(0, -1);
   const lastSpace = cut.lastIndexOf(" ");
   return `${lastSpace > MAX_TITLE / 2 ? cut.slice(0, lastSpace) : cut}…`;
 }
