@@ -317,12 +317,16 @@ export function createBackup(notes: Note[], folders: Folder[]): string {
  * for each browser to rewrite in its own way.
  */
 export function exportFilename(title: string, extension: string): string {
-  const base = title
+  const cleaned = title
     // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u001f\u007f\\/:*?"<>|]+/g, " ")
     .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 100)
+    .trim();
+  let cut = cleaned.slice(0, 100);
+  // A cut between the halves of an emoji leaves a lone surrogate, which has no
+  // UTF-8 form and reaches the file system as U+FFFD.
+  if (/[\ud800-\udbff]$/.test(cut)) cut = cut.slice(0, -1);
+  const base = cut
     .trim()
     .replace(/^[. ]+/, "")
     .replace(/[. ]+$/, "");
