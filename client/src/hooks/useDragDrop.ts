@@ -42,12 +42,18 @@ export function useDragDrop({
 
       const reordered = reorderItems(folderNotes, sourceIndex, targetIndex);
 
-      // Update order values
-      const updatedNotes = reordered.map((note, index) => ({
-        ...note,
-        order: calculateNewOrder(reordered, index),
-        updatedAt: Date.now(),
-      }));
+      // Numbered by place in the new list. Each note's order used to be worked
+      // out from its neighbours' old orders in this already-moved list, which
+      // only means anything for an end of the list: dragging A to the end of
+      // A, B, C gave B, A, C. A note already at its number is not rewritten.
+      const updatedNotes = reordered
+        .map((note, index) => ({ note, index }))
+        .filter(({ note, index }) => note.order !== index)
+        .map(({ note, index }) => ({
+          ...note,
+          order: index,
+          updatedAt: Date.now(),
+        }));
 
       // Save to database
       try {

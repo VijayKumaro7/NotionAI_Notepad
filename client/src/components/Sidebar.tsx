@@ -330,12 +330,13 @@ export function Sidebar({
         const currentIndex = targetNotes.findIndex(
           n => n.id === draggedItem.id
         );
-        if (currentIndex !== adjustedIndex) {
-          await reorderNotesInFolder(
-            targetFolderId,
-            currentIndex,
-            adjustedIndex
-          );
+        // `adjustedIndex` counts the dragged note, which the reorder takes out
+        // before it puts it back: a note dragged down has to land one place
+        // earlier in that shorter list, or it ends up past the line shown.
+        const insertAt =
+          currentIndex < adjustedIndex ? adjustedIndex - 1 : adjustedIndex;
+        if (currentIndex !== insertAt) {
+          await reorderNotesInFolder(targetFolderId, currentIndex, insertAt);
         }
       } else {
         // Move to different folder
