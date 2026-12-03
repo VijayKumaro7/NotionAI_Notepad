@@ -380,3 +380,49 @@ test("a note link with an id that is not a number says so, not a blank page", as
   await page.goto("/note/not-a-number", { waitUntil: "networkidle" });
   await expect(page.getByText("That note link is not valid.")).toBeVisible();
 });
+
+test("a note dragged to the end of the list lands there, and stays there after a reload", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+
+  for (const title of ["Alpha note", "Bravo note", "Charlie note"]) {
+    await createBlankNote(page);
+    await page.getByPlaceholder("Note title...").fill(title);
+    await expect(noteRow(page, title).first()).toBeVisible();
+  }
+  // The list only learns of a title once the autosave writes it.
+  await expect
+    .poll(async () => (await readStoredNotes(page)).length)
+    .toBeGreaterThanOrEqual(3);
+  await page.waitForTimeout(2500);
+
+  const order = async () => {
+    const rows = await page.locator('div[draggable="true"]').allInnerTexts();
+    return rows
+      .map(text => /(Alpha|Bravo|Charlie) note/.exec(text)?.[1])
+      .filter(Boolean);
+  };
+  const before = await order();
+  expect(before).toHaveLength(3);
+
+  // Drag the top row onto the lower half of the last one: "after the last", a
+  // move to the very end. The old arithmetic put it second (B, A, C).
+  const rows = page.locator('div[draggable="true"]', {
+    hasText: /(Alpha|Bravo|Charlie) note/,
+  });
+  const source = rows.nth(0);
+  const target = rows.nth(2);
+  const box = (await target.boundingBox())!;
+  await source.dragTo(target, {
+    targetPosition: { x: box.width / 2, y: box.height * 0.85 },
+  });
+
+  const expected = [before[1], before[2], before[0]];
+  await expect.poll(order).toEqual(expected);
+
+  await page.waitForTimeout(500);
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(noteRow(page, "Alpha note").first()).toBeVisible();
+  expect(await order()).toEqual(expected);
+});
