@@ -86,9 +86,31 @@ export function applyTextToYText(text: Y.Text, next: string): void {
     suffix += 1;
   }
 
+  // Yjs counts UTF-16 units but sends them as UTF-8, and half of a surrogate
+  // pair has no UTF-8 form: it arrives as U+FFFD. Two emoji that share their
+  // first unit (a skin tone, a flag, 😀 and 😁) put the divergence between the
+  // halves, so the edit is widened to take the whole character.
+  if (prefix > 0 && isHighSurrogate(current.charCodeAt(prefix - 1))) {
+    prefix -= 1;
+  }
+  if (
+    suffix > 0 &&
+    isLowSurrogate(current.charCodeAt(current.length - suffix))
+  ) {
+    suffix -= 1;
+  }
+
   const removed = current.length - prefix - suffix;
   const inserted = next.slice(prefix, next.length - suffix);
 
   if (removed > 0) text.delete(prefix, removed);
   if (inserted.length > 0) text.insert(prefix, inserted);
+}
+
+function isHighSurrogate(unit: number): boolean {
+  return unit >= 0xd800 && unit <= 0xdbff;
+}
+
+function isLowSurrogate(unit: number): boolean {
+  return unit >= 0xdc00 && unit <= 0xdfff;
 }

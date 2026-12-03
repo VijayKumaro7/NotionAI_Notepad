@@ -88,7 +88,6 @@ import {
   decryptBackup,
   previewRestore,
   verifyBackup,
-  formatBackupSize,
   type BackupArchive,
   type RestorePreview,
 } from "@/lib/cloudBackup";
