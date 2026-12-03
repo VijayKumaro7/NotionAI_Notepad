@@ -906,9 +906,10 @@ export const appRouter = router({
     transcribe: protectedProcedure
       .input(
         z.object({
-          // Base64 rather than multipart: express is already configured for a
-          // 50mb JSON body, and this avoids adding a file-upload middleware and
-          // a second auth path for one button.
+          // Base64 rather than multipart: express already takes a 25mb JSON
+          // body (bodyParsing.ts, sized for a 16MB recording plus base64), and
+          // this avoids adding a file-upload middleware and a second auth path
+          // for one button.
           audioBase64: z.string().min(1),
           mimeType: z
             .string()
