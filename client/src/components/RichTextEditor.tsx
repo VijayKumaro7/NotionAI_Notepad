@@ -9,10 +9,8 @@ import {
   ListOrdered,
   Code,
   Quote,
-  Link,
   Undo2,
   Redo2,
-  MoreHorizontal,
   Clock,
   Share2,
 } from "lucide-react";
