@@ -364,7 +364,7 @@ drift apart.
 
 Contributions are welcome. Please follow these steps:
 
-1. Fork the repository and create a feature branch: `git checkout -b feat/your-feature`
+1. Fork the repository and create a topic branch named by area: `git checkout -b frontend/your-change` (`frontend/`, `backend/`, `architecture/` or `cloud/`, see [`docs/BRANCHING.md`](docs/BRANCHING.md))
 2. Make your changes, keeping commits focused and messages clear (`feat:`, `fix:`, `chore:`)
 3. Run `pnpm check && pnpm test` and ensure everything passes
 4. Open a pull request with a clear description of what changed and why

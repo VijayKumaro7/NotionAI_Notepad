@@ -1,0 +1,40 @@
+# Review ownership by area. The last matching pattern wins. Every area has the
+# one maintainer today; the split exists so a second owner can be added to one
+# line, and so the areas in docs/BRANCHING.md have a single source of truth.
+# CODEOWNERS only requests reviews. Whether a review is *required* is the
+# "Require review from Code Owners" branch protection setting, which is not
+# controlled from this file.
+
+# Default
+*                         @VijayKumaro7
+
+# frontend
+/client/                  @VijayKumaro7
+/e2e/                     @VijayKumaro7
+/playwright.config.ts     @VijayKumaro7
+/vite.config.ts           @VijayKumaro7
+/components.json          @VijayKumaro7
+
+# backend
+/server/                  @VijayKumaro7
+/drizzle/                 @VijayKumaro7
+/drizzle.config.ts        @VijayKumaro7
+/patches/                 @VijayKumaro7
+
+# shared: client and server both import it, so a change is a contract change
+/shared/                  @VijayKumaro7
+
+# architecture
+/docs/                    @VijayKumaro7
+/CLAUDE.md                @VijayKumaro7
+/README.md                @VijayKumaro7
+/SECURITY*.md             @VijayKumaro7
+/VULNERABILITY_REGISTER.md @VijayKumaro7
+
+# cloud
+/.github/                 @VijayKumaro7
+/deploy/                  @VijayKumaro7
+/render.yaml              @VijayKumaro7
+/netlify.toml             @VijayKumaro7
+/scripts/                 @VijayKumaro7
+/.gitleaksignore          @VijayKumaro7
