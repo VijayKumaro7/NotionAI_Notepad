@@ -235,7 +235,24 @@ Category counts: A: in main (ancestor): 143; B: PR merged (squash), not an ances
 | `automation/pr-visualization` | Bot branch the `pr-visualization.yml` workflow writes to (1 commit ahead, `docs/pr-snapshot.json`) | **Keep.** Deleting it breaks the workflow. It is not a development branch. |
 | `fix/region-probe-imds` | 1 commit, a test change, no PR | Needs your call: open a PR or drop. Not verified whether `main` already covers it. |
 
-**Category B with commits after the merged PR head (8):** `claude/ai-collab-tests`, `claude/code-scanning-security-hur004` (29 non-merge commits), `claude/db-migration-and-verify`, `claude/demo-session`, `claude/implement-todo-item-UspXU`, `claude/login-2fa`, `claude/review-fixes`, `claude/s3-encrypted-backup`. Seven carry exactly one extra non-merge commit after the PR head; the subjects of those commits are not found in `main`'s log, which can just mean they were squashed under another title. **I have not yet diffed their content against `main`.** That is the first thing to do after approval; if any is not in `main` it goes to a `cherry-pick` PR against the right target branch.
+**Category B with commits after the merged PR head (8): checked 2026-12-04.**
+
+Method: for each extra non-merge commit after the merged PR's head, test whether it is reachable from the head of a *different merged PR* (these are stacked branches, so a later PR carries the earlier branch's commits). A patch-reverse-apply test against `main` was tried first and is inconclusive (`main` has moved on, nearly everything reads "diverged"), so it was not used.
+
+| Branch | PR | Extra commits | Result |
+|---|---|---|---|
+| `claude/ai-collab-tests` | #24 | 1 | Inside another merged PR. Nothing to port. |
+| `claude/code-scanning-security-hur004` | #92 | 29 | All 29 inside other merged PRs. Nothing to port. |
+| `claude/db-migration-and-verify` | #46 | 1 | Inside another merged PR. Nothing to port. |
+| `claude/demo-session` | #29 | 1 | Inside another merged PR. Nothing to port. |
+| `claude/login-2fa` | #32 | 1 | Inside another merged PR. Nothing to port. |
+| `claude/review-fixes` | #47 | 1 | Inside another merged PR. Nothing to port. |
+| `claude/s3-encrypted-backup` | #28 | 1 | Inside another merged PR. Nothing to port. |
+| `claude/implement-todo-item-UspXU` | #76 | 1 (`f61cdc6`, 2026-08-30) | **In no merged PR.** Superseded, not ported (below). |
+
+`f61cdc6` ("collaboration in the workspace, presence, and shared-with-me") adds `CollaborationBar.tsx`, `components/SharedWithMe.tsx`, `ui/popover.tsx`, `useWorkspaceCollaboration.ts` and `pages/CollaborativeNote.tsx`; none of those five files exist on `main`. `main` has a different implementation of the same feature set: `pages/SharedWithMe.tsx`, `pages/SharedNoteView.tsx`, `hooks/useCollaboration.ts`, `hooks/useServerPresence.ts`, `PresenceIndicators.tsx` and `CollaboratorsPanel.tsx`, each with tests, and later PRs (#240 and others) built on them. Porting the older files would add a second, parallel collaboration UI, so I recommend archiving the commit (it stays reachable through the SHA in `docs/branch-backup-2026-12-04.txt`) rather than merging it. This is a judgement about code I compared by file names and the commit's stat, not a line-by-line review; your call.
+
+**Result: 7 of 8 are safe to delete once a backup exists on GitHub. 1 (`claude/implement-todo-item-UspXU`) needs your decision.**
 
 `feat/ws-upgrade-url-clean` has no PR, but it is an ancestor of `main` (category A).
 
