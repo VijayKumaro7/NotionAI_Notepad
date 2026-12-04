@@ -912,7 +912,10 @@ export function useNotes() {
     async (query: string) => {
       const question = ++listQuestion.current;
       try {
-        const results = await searchNotes(query, encryptionKey || undefined);
+        const results = await searchNotes(
+          query.trim(),
+          encryptionKey || undefined
+        );
         if (question === listQuestion.current) setNotes(results);
       } catch (err) {
         setProblem(
