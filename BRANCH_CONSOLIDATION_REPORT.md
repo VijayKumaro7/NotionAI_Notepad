@@ -4,7 +4,9 @@
 
 Result of the analysis: **185 Merged, 5 Pending, 2 Duplicate, 1 Archived, 1 Requires Manual Review.** By destination area: frontend 101, backend 70, architecture 14, cloud 8, 1 unresolved (`claude/codeql-alerts-hur004`, a merged PR whose diff lists no files here). 57 are mixed-purpose. Every one of the 185 Merged is already in `main`, so there is nothing to migrate, only to categorise.
 
-**Not done, and why (needs your decision):**
+**Decision 2026-12-04: option 3, final.** `main` stays the one integration branch and `frontend/`, `backend/`, `architecture/` and `cloud/` are topic-branch prefixes (`docs/BRANCHING.md`, `.github/CODEOWNERS`, both merged in PR #360). The four literal branches will not be created. Nothing needs migrating: all 185 branches in the Merged status are already in `main`. What remains is cleanup only: push `backup/*` tags from a machine with push access (HTTP 403 from this session), then delete the Merged branches in batches after approval, and decide the five Pending and one manual-review branches.
+
+**Not done, and why (as it stood before that decision):**
 1. The four branches do not exist, because of two blockers. First, **a branch named `frontend` cannot coexist with `frontend/<topic>`**: Git stores refs as paths, so creating `frontend` makes every `frontend/...` branch impossible, and the rules merged in PR #360 (`docs/BRANCHING.md`) use exactly those prefixes. The trailing slash in `frontend/` is not a valid branch name either. Second, the four would each hold the same tree as `main`, since nothing is left to merge into them (see section 5, options 1 and 2).
 2. Backup tags cannot be pushed (HTTP 403), so no deletion has been approved or done.
 

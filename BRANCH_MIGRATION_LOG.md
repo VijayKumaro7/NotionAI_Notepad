@@ -2,6 +2,8 @@
 
 Every migration performed. **None have been performed.** No branch has been merged into `frontend`, `backend`, `architecture` or `cloud`, none of those four branches exists, and no original branch has been deleted or modified.
 
+Decision 2026-12-04: option 3 (`main` plus area prefixes). No migration into four literal branches will be done; this log is complete unless branches are deleted later.
+
 What was done on 2026-12-04, in order:
 
 | Date       | Action                                                         | Branches                          | Result                                                                                                                                     |
@@ -34,8 +36,8 @@ flowchart LR
   AR -. already merged into .-> M
   CL -. already merged into .-> M
   OT -.-> M
-  M -. proposed, not created .-> F[frontend]
-  M -. proposed, not created .-> B[backend]
-  M -. proposed, not created .-> A[architecture]
-  M -. proposed, not created .-> C[cloud]
+  M --> F["frontend/* topic branches"]
+  M --> B["backend/* topic branches"]
+  M --> A["architecture/* topic branches"]
+  M --> C["cloud/* topic branches"]
 ```
