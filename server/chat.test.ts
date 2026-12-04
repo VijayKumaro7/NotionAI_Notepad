@@ -5,6 +5,7 @@ vi.mock("./db", () => ({
   getChatMessages: vi.fn(),
   createChatConversation: vi.fn(),
   appendChatMessages: vi.fn(),
+  deleteChatConversation: vi.fn(),
 }));
 
 import { invokeLLM } from "./_core/llm";
@@ -384,6 +385,24 @@ describe("runChat", () => {
       { role: "user", content: "and a stoat?" },
       { role: "assistant", content: "smaller" },
     ]);
+  });
+
+  it("removes the new conversation when its turns cannot be stored", async () => {
+    // The conversation row is written first; a failed insert of the turns
+    // (a reply too large for the column, a dropped connection) used to leave
+    // it in the list with nothing in it.
+    mockedInvoke.mockResolvedValue(reply("hi"));
+    mockedDb.createChatConversation.mockResolvedValue(9);
+    mockedDb.appendChatMessages.mockRejectedValue(new Error("Data too long"));
+    mockedDb.deleteChatConversation.mockResolvedValue(true);
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const result = await runChat(17, input());
+
+    expect(result.conversationId).toBeNull();
+    expect(result.text).toBe("hi");
+    expect(mockedDb.deleteChatConversation).toHaveBeenCalledWith(17, 9);
+    error.mockRestore();
   });
 
   it("hands the request's signal to the provider", async () => {

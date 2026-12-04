@@ -362,10 +362,17 @@ async function save(
     );
     if (!conversationId) return null;
 
-    await db.appendChatMessages(conversationId, [
-      ...input.history,
-      ...exchange,
-    ]);
+    try {
+      await db.appendChatMessages(conversationId, [
+        ...input.history,
+        ...exchange,
+      ]);
+    } catch (error) {
+      // The row is already there, and the list shows every conversation of
+      // the account: leaving it makes an empty chat nobody started.
+      await db.deleteChatConversation(userId, conversationId).catch(() => {});
+      throw error;
+    }
     return conversationId;
   } catch (error) {
     console.error("[Chat] Failed to save the conversation:", error);
