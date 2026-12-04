@@ -260,6 +260,17 @@ Method: for each extra non-merge commit after the merged PR's head, test whether
 - `fix/region-probe-imds` (`ebff580`, no PR): **already in `main`.** `git cherry` marks it as present and its patch-id equals `91a33e4` on `main` (`82c90fbfb6f5` for both), so it is the same change under another commit. Safe to delete after a backup exists.
 - Side finding, not changed: that patch also edited an existing test, replacing `{ AWS_EC2_METADATA_DISABLED: "false" }` with a second `{ AWS_EC2_METADATA_DISABLED: "" }`. On `main`, `server/_core/startupChecks.test.ts` (test "asks the service with nothing set, and for empty and exactly false") therefore asserts the empty value twice and no longer exercises `"false"`, though its name says it does. The new comment in the same patch says this SDK treats `"false"` as off, which would explain the edit, but then the test name is wrong. Worth a follow-up PR (rename the test or restore the case), kept out of the consolidation.
 
+**Unrelated-history branches: content check against `main`, 2026-12-04.** `fix/cookie-parse-import`, `fix/security-audit-timeout`, `alert-autofix*` and the dependabot branch share no ancestor with `main` (the PR merge commits of #76, #87 and #93 are not ancestors of `main` either, so history was re-rooted at some point). Merging is impossible, so I compared what each PR introduced against `main`'s files and code:
+
+| PR | Branch | What it did | On `main` today |
+|---|---|---|---|
+| #76 (merged) | `claude/implement-todo-item-UspXU`, tip of `fix/cookie-parse-import` | Yjs CRDT replaces positional ops, 19 files | All 19 files exist; `shared/crdt.ts` and `yjs ^13.6.33` present. Covered. |
+| #87 (merged) | `claude/code-scanning-security-hur004`, tip of `alert-autofix*` | Rate-limit express routes with recognised middleware, 7 files | All 7 exist; `express-rate-limit ^8.7.5`, `server/_core/apiRateLimit.ts` and `server/rateLimit.ts` present. Covered. |
+| #93 (merged) | `claude/chat-api-requirements-d4ztox`, tip of `fix/security-audit-timeout` | `llm.ts` error names `BUILT_IN_FORGE_API_KEY` | `server/_core/llm.ts` throws exactly that message. Covered. |
+| #77 (closed, never merged) | dependabot branch | Bumps `@aws-sdk/client-s3` to 3.1117, `@tanstack/react-query` to 5.102, `jose` to 6.2.10, `mysql2` to 3.24.2 | `main` is far past all four (3.1179, 5.108, 6.2.18, 3.24.6). Obsolete. |
+
+Coverage was checked by file existence plus the specific identifying change, not by a line-by-line diff of every file; the tips of these branches also hold older history that was re-rooted, which I have not enumerated commit by commit. Conclusion: nothing from these six branches needs porting, and they can be archived (recorded by SHA) rather than merged.
+
 `feat/ws-upgrade-url-clean` has no PR, but it is an ancestor of `main` (category A).
 
 ## 5. Decision needed: is the four-branch split what you want?
