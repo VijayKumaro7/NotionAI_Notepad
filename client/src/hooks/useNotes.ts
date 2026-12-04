@@ -225,7 +225,7 @@ export function useNotes() {
           }
         }
       }
-      setAvailableTags(Array.from(tagSet).sort());
+      setAvailableTags(Array.from(tagSet).sort((a, b) => a.localeCompare(b)));
     } catch (err) {
       // Non-critical, silently ignore
     }
