@@ -1,4 +1,13 @@
-# Branch Consolidation Report — PLAN ONLY (nothing has been merged, moved or deleted)
+# Branch Consolidation Report — analysis complete, migration not started
+
+**Update 2026-12-04 (second request).** The repository now has **195 remote branches** (the 193 in the table below plus two of mine created since) and 24 local-only scratch branches. The full per-branch mapping, with destination, commit count and status for all 194 non-`main` branches, is in [`BRANCH_MIGRATION_MAPPING.md`](BRANCH_MIGRATION_MAPPING.md) and the log of what has been done is [`BRANCH_MIGRATION_LOG.md`](BRANCH_MIGRATION_LOG.md). The inventory table further down is the first-pass one and is superseded by the mapping file.
+
+Result of the analysis: **185 Merged, 5 Pending, 2 Duplicate, 1 Archived, 1 Requires Manual Review.** By destination area: frontend 101, backend 70, architecture 14, cloud 8, 1 unresolved (`claude/codeql-alerts-hur004`, a merged PR whose diff lists no files here). 57 are mixed-purpose. Every one of the 185 Merged is already in `main`, so there is nothing to migrate, only to categorise.
+
+**Not done, and why (needs your decision):**
+1. The four branches do not exist, because of two blockers. First, **a branch named `frontend` cannot coexist with `frontend/<topic>`**: Git stores refs as paths, so creating `frontend` makes every `frontend/...` branch impossible, and the rules merged in PR #360 (`docs/BRANCHING.md`) use exactly those prefixes. The trailing slash in `frontend/` is not a valid branch name either. Second, the four would each hold the same tree as `main`, since nothing is left to merge into them (see section 5, options 1 and 2).
+2. Backup tags cannot be pushed (HTTP 403), so no deletion has been approved or done.
+
 
 Generated read-only from `origin` on 2026-12-04. Repo: `VijayKumaro7/NotionAI_Notepad`. 193 remote branches (192 + `main`), 356 PRs (335 merged, 21 closed unmerged), **0 open PRs**, 443 commits on `main`.
 
