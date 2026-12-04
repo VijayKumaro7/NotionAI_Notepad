@@ -1003,7 +1003,11 @@ export async function createNoteVersion(
     try {
       // Get existing versions to determine version number
       const versions = await getNoteVersions(noteId);
-      const versionNumber = versions.length + 1;
+      // One past the highest, not one past the count: the history is capped
+      // and pruned from the old end, so the count stops growing at the cap and
+      // a count-based number repeats from then on.
+      const versionNumber =
+        versions.reduce((max, v) => Math.max(max, v.versionNumber), 0) + 1;
 
       // Encrypted here rather than trusted from the caller, and the flag is set
       // from what actually happened rather than copied off the note.
