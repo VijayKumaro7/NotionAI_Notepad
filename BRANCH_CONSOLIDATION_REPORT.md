@@ -254,6 +254,12 @@ Method: for each extra non-merge commit after the merged PR's head, test whether
 
 **Result: 7 of 8 are safe to delete once a backup exists on GitHub. 1 (`claude/implement-todo-item-UspXU`) needs your decision.**
 
+**Decisions recorded 2026-12-04:**
+
+- `claude/implement-todo-item-UspXU` / `f61cdc6`: **archived, not ported**, as you decided. Its tip is `f61cdc6f2e84acbbd13a373425f37b92284bfe4a`, listed in `docs/branch-backup-2026-12-04.txt`. A `archive/` tag could not be pushed (tag pushes return HTTP 403 here), so the SHA plus GitHub's retention is the only record until someone pushes a tag from a machine with access.
+- `fix/region-probe-imds` (`ebff580`, no PR): **already in `main`.** `git cherry` marks it as present and its patch-id equals `91a33e4` on `main` (`82c90fbfb6f5` for both), so it is the same change under another commit. Safe to delete after a backup exists.
+- Side finding, not changed: that patch also edited an existing test, replacing `{ AWS_EC2_METADATA_DISABLED: "false" }` with a second `{ AWS_EC2_METADATA_DISABLED: "" }`. On `main`, `server/_core/startupChecks.test.ts` (test "asks the service with nothing set, and for empty and exactly false") therefore asserts the empty value twice and no longer exercises `"false"`, though its name says it does. The new comment in the same patch says this SDK treats `"false"` as off, which would explain the edit, but then the test name is wrong. Worth a follow-up PR (rename the test or restore the case), kept out of the consolidation.
+
 `feat/ws-upgrade-url-clean` has no PR, but it is an ancestor of `main` (category A).
 
 ## 5. Decision needed: is the four-branch split what you want?
