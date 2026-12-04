@@ -66,6 +66,7 @@ A shared note open at its share link: permission level, live connection status, 
 - **Single-use codes** — Each code is refused once it has been used, so one captured in flight cannot be replayed
 - **Recovery codes** — Ten single-use codes, shown once and stored only as hashes
 - **Rate-limited** — Five wrong codes buys a fifteen-minute lockout
+- **Deletion that stays complete** — Deleting an account erases every row it owns, and a test fails if a new user-owned table is added without being covered by that deletion
 - **Audit trail and quotas** — A security log that has no field for free text (so no passwords or tokens can end up in it), and per-account ceilings on stored notes and backups
 
 ### Privacy & Storage
