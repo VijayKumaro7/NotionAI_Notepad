@@ -6117,7 +6117,7 @@ describe("AWS_EC2_METADATA_DISABLED", () => {
     it("asks the service with nothing set, and for empty and exactly false", () => {
       expect(probe({})).toBe("creds 3");
       expect(probe({ AWS_EC2_METADATA_DISABLED: "" })).toBe("creds 3");
-      expect(probe({ AWS_EC2_METADATA_DISABLED: "" })).toBe("creds 3");
+      expect(probe({ AWS_EC2_METADATA_DISABLED: "false" })).toBe("creds 3");
     });
 
     it.each([
@@ -7209,9 +7209,9 @@ describe("AWS_DEFAULT_REGION", () => {
         };
         expect(await run(where)).toBe("none=missing explicit=us-east-1");
         expect(asked).toBe(0);
-        // The control: with the service on (an empty value; this SDK treats
-        // any other, "false" included, as off), the same stand-in does supply
-        // the region, which is the thing the default must not allow.
+        // The control: with the service on (empty or exactly "false"; any
+        // other value turns it off), the same stand-in does supply the
+        // region, which is the thing the default must not allow.
         expect(await run({ ...where, AWS_EC2_METADATA_DISABLED: "" })).toBe(
           "none=us-west-2 explicit=us-east-1"
         );
