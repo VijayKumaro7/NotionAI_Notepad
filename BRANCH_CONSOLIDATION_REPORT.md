@@ -249,7 +249,7 @@ I can do it as asked, but it carries real cost for this repo. Options:
 
 ## 6. Proposed execution plan (nothing below has been run)
 
-1. Create a recovery ref for every branch: tag `backup/<branch>` at its tip for all 192, and push the tags (non-destructive). Also a `backup/main-2026-12-04` tag.
+1. Recovery refs. Decision: option 3 (keep `main`, `frontend/*` `backend/*` `architecture/*` `cloud/*` as topic-branch prefixes). Pushing `backup/*` tags was refused with HTTP 403 in this session, so `docs/branch-backup-2026-12-04.txt` records every branch tip SHA instead. Tags are still the better backup: create them from a machine with push access before any branch is deleted.
 2. Resolve section 4: diff the 8 post-PR branches and `fix/region-probe-imds` against `main`; port anything missing by PR.
 3. Decide section 5, then create the chosen structure via PRs (no force-push, no history rewrite).
 4. Delete category A (143) and the verified category B branches **in small batches**, after step 1's tags exist and you approve the list. Keep `automation/pr-visualization`, `main` and the target branches.
