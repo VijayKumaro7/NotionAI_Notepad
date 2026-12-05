@@ -433,7 +433,12 @@ export async function disableTwoFactor(userId: number) {
     .where(eq(twoFactorRecoveryCodes.userId, userId));
 }
 
-/** Replace the whole set. Issuing new codes always invalidates the old ones. */
+/**
+ * Replace the whole set. Issuing new codes always invalidates the old ones, and
+ * in one transaction: a failed insert after a committed delete would leave an
+ * account that requires a second factor with no recovery codes, the new ones
+ * never having been shown.
+ */
 export async function replaceRecoveryCodes(
   userId: number,
   codeHashes: string[]
@@ -442,15 +447,17 @@ export async function replaceRecoveryCodes(
   if (!db)
     throw new Error("Database not available: cannot store recovery codes");
 
-  await db
-    .delete(twoFactorRecoveryCodes)
-    .where(eq(twoFactorRecoveryCodes.userId, userId));
+  await db.transaction(async tx => {
+    await tx
+      .delete(twoFactorRecoveryCodes)
+      .where(eq(twoFactorRecoveryCodes.userId, userId));
 
-  if (codeHashes.length === 0) return;
+    if (codeHashes.length === 0) return;
 
-  await db
-    .insert(twoFactorRecoveryCodes)
-    .values(codeHashes.map(codeHash => ({ userId, codeHash })));
+    await tx
+      .insert(twoFactorRecoveryCodes)
+      .values(codeHashes.map(codeHash => ({ userId, codeHash })));
+  });
 }
 
 export async function countUnusedRecoveryCodes(userId: number) {
