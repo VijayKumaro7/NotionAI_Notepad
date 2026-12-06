@@ -156,10 +156,11 @@ export async function completeEnrollment(
     );
   }
 
-  await db.confirmTwoFactor(userId, result.step);
+  const codes = generateRecoveryCodes();
+  await db.confirmTwoFactor(userId, result.step, codes.map(hashRecoveryCode));
   await twoFactorManageLimiter.reset(manageKey(userId));
 
-  return { recoveryCodes: await issueRecoveryCodes(userId) };
+  return { recoveryCodes: codes };
 }
 
 /**

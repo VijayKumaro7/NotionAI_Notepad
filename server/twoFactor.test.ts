@@ -63,11 +63,14 @@ beforeEach(() => {
     enrollments.set(id, { secret, confirmedAt: null, lastUsedStep: null });
   });
 
-  vi.mocked(db.confirmTwoFactor).mockImplementation(async (id, step) => {
-    const record = enrollments.get(id)!;
-    record.confirmedAt = new Date();
-    record.lastUsedStep = step;
-  });
+  vi.mocked(db.confirmTwoFactor).mockImplementation(
+    async (id, step, hashes) => {
+      const record = enrollments.get(id)!;
+      record.confirmedAt = new Date();
+      record.lastUsedStep = step;
+      recoveryCodes.set(id, new Map(hashes.map(hash => [hash, null])));
+    }
+  );
 
   // Mirrors the conditional UPDATE: the claim only succeeds if the step is
   // actually advancing, which is what makes a code single-use under concurrency.
