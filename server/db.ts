@@ -985,6 +985,44 @@ export async function deleteInvitation(invitationId: number, noteId?: number) {
   return (result[0] as { affectedRows: number }).affectedRows > 0;
 }
 
+/**
+ * Use an invitation up and make its holder a collaborator, together.
+ *
+ * Done as two calls, a failure of the second (a dropped connection, a lock
+ * timeout) left an invitation that was already spent and access that was never
+ * given: the person saw an error, could not try again, and the owner had to
+ * invite them afresh. Returns false when another response got there first, in
+ * which case nothing is added.
+ */
+export async function acceptInvitation(
+  invitationId: number,
+  collaborator: {
+    noteId: number;
+    userId: number;
+    role: "editor" | "viewer";
+    invitedBy: number;
+  }
+) {
+  const db = await getDb();
+  if (!db)
+    throw new Error("Database not available: cannot accept the invitation");
+
+  return db.transaction(async tx => {
+    const result = await tx
+      .delete(noteInvitations)
+      .where(eq(noteInvitations.id, invitationId));
+    if ((result[0] as { affectedRows: number }).affectedRows === 0) {
+      return false;
+    }
+
+    await tx
+      .insert(noteCollaborators)
+      .values(collaborator)
+      .onDuplicateKeyUpdate({ set: { role: collaborator.role } });
+    return true;
+  });
+}
+
 export async function purgeExpiredInvitations(now = new Date()) {
   const db = await getDb();
   if (!db) return 0;

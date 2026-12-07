@@ -277,7 +277,7 @@ export async function listMyInvitations(user: Invitee) {
 
 const GONE = "That invitation is no longer available.";
 
-async function claimInvitation(user: Invitee, invitationId: number) {
+async function findClaimable(user: Invitee, invitationId: number) {
   const address = verifiedAddress(user);
   const invitation = await db.getInvitation(invitationId);
 
@@ -289,6 +289,11 @@ async function claimInvitation(user: Invitee, invitationId: number) {
   ) {
     throw new CollabError("not_found", GONE);
   }
+  return invitation;
+}
+
+async function claimInvitation(user: Invitee, invitationId: number) {
+  const invitation = await findClaimable(user, invitationId);
 
   // Of two simultaneous responses only one gets to act on it.
   if (!(await db.deleteInvitation(invitation.id))) {
@@ -298,22 +303,30 @@ async function claimInvitation(user: Invitee, invitationId: number) {
 }
 
 export async function acceptInvitation(user: Invitee, invitationId: number) {
-  const invitation = await claimInvitation(user, invitationId);
+  const invitation = await findClaimable(user, invitationId);
 
   const access = await resolveNoteAccess(invitation.noteId, user.id);
-  if (access?.role === "owner") return { noteId: invitation.noteId };
+  if (access?.role === "owner") {
+    await db.deleteInvitation(invitation.id);
+    return { noteId: invitation.noteId };
+  }
 
   const note = await db.getNoteById(invitation.noteId);
   if (!note || note.deletedAt !== null) {
+    await db.deleteInvitation(invitation.id);
     throw new CollabError("not_found", GONE);
   }
 
-  await db.upsertCollaborator({
+  // Spending the invitation and granting access are one step: see
+  // db.acceptInvitation. False means someone else responded first.
+  const accepted = await db.acceptInvitation(invitation.id, {
     noteId: invitation.noteId,
     userId: user.id,
     role: invitation.role,
     invitedBy: invitation.invitedBy,
   });
+  if (!accepted) throw new CollabError("not_found", GONE);
+
   return { noteId: invitation.noteId };
 }
 

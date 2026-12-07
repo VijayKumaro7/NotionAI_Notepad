@@ -276,22 +276,29 @@ describe("responding to an invitation", () => {
   beforeEach(() => {
     vi.mocked(db.getInvitation).mockResolvedValue(invitation() as never);
     vi.mocked(db.deleteInvitation).mockResolvedValue(true as never);
+    vi.mocked(db.acceptInvitation).mockResolvedValue(true as never);
   });
 
-  it("makes the person a collaborator, with the role they were offered", async () => {
+  // The invitation is spent and the access granted by one db call, so a failure
+  // of either cannot leave a spent invitation with nothing given.
+  it("makes the person a collaborator, with the role they were offered, and uses the invitation up", async () => {
     await collab.acceptInvitation(sam(), 5);
 
-    expect(db.upsertCollaborator).toHaveBeenCalledWith({
+    expect(db.acceptInvitation).toHaveBeenCalledWith(5, {
       noteId: NOTE_ID,
       userId: STRANGER,
       role: "editor",
       invitedBy: OWNER,
     });
+    expect(db.upsertCollaborator).not.toHaveBeenCalled();
+    expect(db.deleteInvitation).not.toHaveBeenCalled();
   });
 
-  it("uses the invitation up", async () => {
-    await collab.acceptInvitation(sam(), 5);
-    expect(db.deleteInvitation).toHaveBeenCalledWith(5);
+  it("leaves the invitation to be tried again when granting access throws", async () => {
+    vi.mocked(db.acceptInvitation).mockRejectedValue(new Error("db down"));
+
+    await expect(collab.acceptInvitation(sam(), 5)).rejects.toThrow("db down");
+    expect(db.deleteInvitation).not.toHaveBeenCalled();
   });
 
   it("adds nobody when an invitation is declined", async () => {
@@ -368,12 +375,20 @@ describe("responding to an invitation", () => {
   });
 
   it("lets only one of two simultaneous responses act", async () => {
-    vi.mocked(db.deleteInvitation).mockResolvedValue(false as never);
+    vi.mocked(db.acceptInvitation).mockResolvedValue(false as never);
 
     await expect(collab.acceptInvitation(sam(), 5)).rejects.toMatchObject({
       code: "not_found",
     });
     expect(db.upsertCollaborator).not.toHaveBeenCalled();
+  });
+
+  it("lets only one of two simultaneous declines act", async () => {
+    vi.mocked(db.deleteInvitation).mockResolvedValue(false as never);
+
+    await expect(collab.declineInvitation(sam(), 5)).rejects.toMatchObject({
+      code: "not_found",
+    });
   });
 
   it("does not add anyone to a note that was deleted meanwhile", async () => {
@@ -386,6 +401,8 @@ describe("responding to an invitation", () => {
       code: "not_found",
     });
     expect(db.upsertCollaborator).not.toHaveBeenCalled();
+    expect(db.acceptInvitation).not.toHaveBeenCalled();
+    expect(db.deleteInvitation).toHaveBeenCalledWith(5);
   });
 
   it("lists nothing for an unverified account", async () => {
