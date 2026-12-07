@@ -69,9 +69,12 @@ function loadScript(): Promise<void> {
     script.addEventListener("load", () => resolve());
     // Rejecting rather than hanging: an ad blocker or an offline network should
     // surface as a message, not a checkbox that never appears.
-    script.addEventListener("error", () =>
-      reject(new Error("Could not load the robot check"))
-    );
+    script.addEventListener("error", () => {
+      // A script element the browser gave up on never fires again, so a retry
+      // that found it would wait for ever. Take it out; the retry makes a new one.
+      script.remove();
+      reject(new Error("Could not load the robot check"));
+    });
 
     if (!existing) document.head.appendChild(script);
   }).catch(error => {
