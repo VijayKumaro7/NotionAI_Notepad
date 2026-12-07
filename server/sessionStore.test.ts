@@ -342,6 +342,22 @@ describe("describeDevice", () => {
     ).toBe("Edge on Windows");
   });
 
+  it("names the browser on iOS and Android, not the engine it wraps", () => {
+    const ios = (token: string) =>
+      `Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ${token} Mobile/15E148 Safari/604.1`;
+
+    expect(describeDevice(ios("CriOS/120.0.6099.119"))).toBe("Chrome on iOS");
+    expect(describeDevice(ios("FxiOS/121.0"))).toBe("Firefox on iOS");
+    expect(describeDevice(ios("Version/17.0 EdgiOS/120.0.2210.126"))).toBe(
+      "Edge on iOS"
+    );
+    expect(
+      describeDevice(
+        "Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36 EdgA/120.0.2210.84"
+      )
+    ).toBe("Edge on Android");
+  });
+
   it("keeps none of the string it was given", () => {
     const ua =
       "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:109.0) Gecko/20100101 Firefox/121.0";
