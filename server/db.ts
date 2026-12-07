@@ -439,10 +439,12 @@ export async function disableTwoFactor(userId: number) {
       "Database not available: cannot disable two-step verification"
     );
 
-  await db.delete(userTwoFactor).where(eq(userTwoFactor.userId, userId));
-  await db
-    .delete(twoFactorRecoveryCodes)
-    .where(eq(twoFactorRecoveryCodes.userId, userId));
+  await db.transaction(async tx => {
+    await tx.delete(userTwoFactor).where(eq(userTwoFactor.userId, userId));
+    await tx
+      .delete(twoFactorRecoveryCodes)
+      .where(eq(twoFactorRecoveryCodes.userId, userId));
+  });
 }
 
 /**
@@ -1248,13 +1250,15 @@ export async function appendChatMessages(
   const db = await getDb();
   if (!db || turns.length === 0) return;
 
-  await db
-    .insert(chatMessages)
-    .values(turns.map(turn => ({ conversationId, ...turn })));
-  await db
-    .update(chatConversations)
-    .set({ updatedAt: new Date() })
-    .where(eq(chatConversations.id, conversationId));
+  await db.transaction(async tx => {
+    await tx
+      .insert(chatMessages)
+      .values(turns.map(turn => ({ conversationId, ...turn })));
+    await tx
+      .update(chatConversations)
+      .set({ updatedAt: new Date() })
+      .where(eq(chatConversations.id, conversationId));
+  });
 }
 
 export async function renameChatConversation(
@@ -1305,12 +1309,14 @@ export async function deleteChatConversation(
     .limit(1);
   if (!owned[0]) return false;
 
-  await db
-    .delete(chatMessages)
-    .where(eq(chatMessages.conversationId, conversationId));
-  await db
-    .delete(chatConversations)
-    .where(eq(chatConversations.id, conversationId));
+  await db.transaction(async tx => {
+    await tx
+      .delete(chatMessages)
+      .where(eq(chatMessages.conversationId, conversationId));
+    await tx
+      .delete(chatConversations)
+      .where(eq(chatConversations.id, conversationId));
+  });
   return true;
 }
 
