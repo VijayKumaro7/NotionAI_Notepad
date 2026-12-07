@@ -377,17 +377,29 @@ export async function resealTwoFactorSecret(userId: number, secret: string) {
 }
 
 /** Finish enrolment. Only after this does the account require a second factor. */
-export async function confirmTwoFactor(userId: number, step: number) {
+export async function confirmTwoFactor(
+  userId: number,
+  step: number,
+  codeHashes: string[]
+) {
   const db = await getDb();
   if (!db)
     throw new Error(
       "Database not available: cannot confirm two-step verification"
     );
 
-  await db
-    .update(userTwoFactor)
-    .set({ confirmedAt: new Date(), lastUsedStep: step })
-    .where(eq(userTwoFactor.userId, userId));
+  await db.transaction(async tx => {
+    await tx
+      .update(userTwoFactor)
+      .set({ confirmedAt: new Date(), lastUsedStep: step })
+      .where(eq(userTwoFactor.userId, userId));
+    await tx
+      .delete(twoFactorRecoveryCodes)
+      .where(eq(twoFactorRecoveryCodes.userId, userId));
+    await tx
+      .insert(twoFactorRecoveryCodes)
+      .values(codeHashes.map(codeHash => ({ userId, codeHash })));
+  });
 }
 
 /**
