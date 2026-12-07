@@ -127,13 +127,13 @@ export function describeDevice(userAgent: string | undefined): string | null {
 
   const ua = userAgent.slice(0, 400);
 
-  const browser = /\bEdg\//.test(ua)
+  const browser = /\bEdg(?:A|iOS)?\//.test(ua)
     ? "Edge"
     : /\bOPR\/|\bOpera\b/.test(ua)
       ? "Opera"
-      : /\bFirefox\//.test(ua)
+      : /\b(?:Firefox|FxiOS)\//.test(ua)
         ? "Firefox"
-        : /\bChrome\//.test(ua)
+        : /\b(?:Chrome|CriOS)\//.test(ua)
           ? "Chrome"
           : /\bSafari\//.test(ua)
             ? "Safari"
