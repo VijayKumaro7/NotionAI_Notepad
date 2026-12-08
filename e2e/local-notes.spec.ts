@@ -301,6 +301,48 @@ test("deleting the last note with a tag ends the filter on that tag", async ({
   await expect(noteRow(page, "Plain one").first()).toBeVisible();
 });
 
+test("a search and a tag filter do not both claim the list", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+
+  const useTemplate = async (template: string, title: string) => {
+    await page
+      .getByRole("button", { name: "New note from a template" })
+      .click();
+    await page
+      .locator(".card-premium", { hasText: template })
+      .first()
+      .getByRole("button", { name: "Use Template" })
+      .click();
+    await editorTextarea(page).waitFor({ state: "visible" });
+    await page.getByPlaceholder("Note title...").fill(title);
+  };
+  await useTemplate("Blank Note", "Plain one");
+  await useTemplate("Meeting Notes", "Standup");
+
+  await page.getByRole("button", { name: "Tags" }).click();
+  await expect(page.getByRole("button", { name: "#work" })).toBeVisible({
+    timeout: 5000,
+  });
+  await page.getByRole("button", { name: "#work" }).click();
+  await expect(noteRow(page, "Plain one")).toHaveCount(0);
+
+  // Searching looks through every note, so the filter is over: no chip for a
+  // tag the results do not honour.
+  const box = page.getByPlaceholder(/search/i).first();
+  await box.fill("Plain");
+  await box.press("Enter");
+  await expect(noteRow(page, "Plain one").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Clear" })).toHaveCount(0);
+
+  // And choosing a tag ends the search, rather than leaving its text in a box
+  // that no longer describes the list.
+  await page.getByRole("button", { name: "#work" }).click();
+  await expect(noteRow(page, "Plain one")).toHaveCount(0);
+  await expect(box).toHaveValue("");
+});
+
 test("a save that fails is reported and leaves the editor, and the typed text, in place", async ({
   page,
 }) => {
