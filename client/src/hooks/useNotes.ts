@@ -78,6 +78,10 @@ export function useNotes() {
   // was asked, so one that arrives after a newer question was started is for a
   // list nobody is looking at any more.
   const listQuestion = useRef(0);
+  // What the list on screen is an answer to, so a refresh that is not a new
+  // question (a sync that pulled something in) asks the same one again instead
+  // of replacing a search or one tag's notes with the whole workspace.
+  const listView = useRef<{ query: string } | { tag: string } | null>(null);
   // `error` is only the workspace failing to open: there is nothing to show, so
   // the page replaces itself with the message. Anything later (a save that did
   // not land, a search, a delete) is a `problem`: said once, and the workspace
@@ -705,8 +709,17 @@ export function useNotes() {
         // spread across folders arrive from another device, and refreshing
         // one folder's left the rest of what had just been pulled in
         // invisible until something else happened to fetch them.
-        const refreshed = await getAllNotes(key);
-        setNotes(refreshed);
+        //
+        // But of what the list is showing: a search or a tag's notes stays
+        // that, with the incoming notes in it only if they belong there.
+        const question = ++listQuestion.current;
+        const view = listView.current;
+        const refreshed = !view
+          ? await getAllNotes(key)
+          : "query" in view
+            ? await searchNotes(view.query, key)
+            : (await getNotesByTag(view.tag, key)).filter(n => !n.isDeleted);
+        if (question === listQuestion.current) setNotes(refreshed);
         await loadAvailableTags();
       }
 
@@ -867,6 +880,7 @@ export function useNotes() {
    */
   const loadAllNotes = useCallback(async () => {
     const question = ++listQuestion.current;
+    listView.current = null;
     // The whole workspace is not a tag's share of it: with the filter left on,
     // the sidebar kept a badge naming a tag the list no longer honoured.
     setActiveTagFilter(null);
@@ -914,6 +928,7 @@ export function useNotes() {
   const performSearch = useCallback(
     async (query: string) => {
       const question = ++listQuestion.current;
+      listView.current = { query: query.trim() };
       // A search looks through every note, so a tag filter does not survive it.
       setActiveTagFilter(null);
       try {
@@ -936,6 +951,7 @@ export function useNotes() {
     async (tag: string | null) => {
       setActiveTagFilter(tag);
       const question = ++listQuestion.current;
+      listView.current = tag ? { tag } : null;
       if (!tag) {
         // Clearing the filter restores the whole workspace, not the first
         // folder's share of it.
@@ -965,6 +981,7 @@ export function useNotes() {
   useEffect(() => {
     if (!activeTagFilter || availableTags.includes(activeTagFilter)) return;
     setActiveTagFilter(null);
+    listView.current = null;
     // A question like any other, so a search or a tag chosen while this read is
     // still going is not overwritten when it lands.
     const question = ++listQuestion.current;
