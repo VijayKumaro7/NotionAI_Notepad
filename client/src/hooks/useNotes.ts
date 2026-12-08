@@ -867,6 +867,9 @@ export function useNotes() {
    */
   const loadAllNotes = useCallback(async () => {
     const question = ++listQuestion.current;
+    // The whole workspace is not a tag's share of it: with the filter left on,
+    // the sidebar kept a badge naming a tag the list no longer honoured.
+    setActiveTagFilter(null);
     try {
       const all = await getAllNotes(encryptionKey || undefined);
       if (question === listQuestion.current) setNotes(all);
@@ -911,6 +914,8 @@ export function useNotes() {
   const performSearch = useCallback(
     async (query: string) => {
       const question = ++listQuestion.current;
+      // A search looks through every note, so a tag filter does not survive it.
+      setActiveTagFilter(null);
       try {
         const results = await searchNotes(
           query.trim(),

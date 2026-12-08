@@ -749,6 +749,19 @@ export default function NotesApp() {
     if (folders.length > 0) loadAllNotes();
   }, [searchQuery, searchedQuery, folders.length, loadAllNotes]);
 
+  // Choosing a tag answers "which notes" over the search that was on, so the
+  // box and the "No matches" wording stop describing a list that is not there.
+  const handleFilterByTag = useCallback(
+    (tag: string | null) => {
+      if (tag) {
+        setSearchQuery("");
+        setSearchedQuery("");
+      }
+      return filterByTag(tag);
+    },
+    [filterByTag]
+  );
+
   const handleSearch = useCallback(async () => {
     setSearchedQuery(searchQuery.trim());
     if (!searchQuery.trim()) {
@@ -896,7 +909,7 @@ export default function NotesApp() {
           onUpdateFolder={(folderId, name) => updateFolder(folderId, { name })}
           onNotesChange={setNotes}
           onFoldersChange={setFolders}
-          onFilterByTag={filterByTag}
+          onFilterByTag={handleFilterByTag}
           onShowRecentlyDeleted={() => setShowRecentlyDeleted(true)}
         />
       </div>

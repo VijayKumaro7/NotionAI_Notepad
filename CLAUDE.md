@@ -492,6 +492,16 @@ pnpm db:push
   anything, a note restored from the bin and a backup restore. Each left a
   tagged note's tag out of the sidebar until the next autosave, so there was
   nothing to filter by (`useNotes.tagRefresh.test.tsx`).
+- **A search and a tag filter do not both claim the list.** Each replaced the
+  notes on screen and neither knew about the other. With `#work` as the filter,
+  searching showed notes without that tag under a badge naming it, and emptying
+  the box then brought the whole workspace back under the same badge. A search
+  (`performSearch`) and a whole-workspace load (`loadAllNotes`) end the tag
+  filter, and choosing a tag (`handleFilterByTag` in `NotesApp.tsx`) clears the
+  search box, so what the sidebar says is what the list is. Found by driving
+  the built app in Chromium; `useNotes.searchFilter.test.tsx` and
+  `e2e/local-notes.spec.ts` cover it. `runSync` still refreshes the list with
+  every note while a filter is on, which has the same shape and was left alone.
 - **A folder's "No notes" means the folder is empty, not that a search found
   nothing.** `Sidebar.tsx` renders that per-folder, from whatever `notes` it
   was handed — and during a search `notes` is the (possibly empty) result
