@@ -82,6 +82,18 @@ export function useNotes() {
   // question (a sync that pulled something in) asks the same one again instead
   // of replacing a search or one tag's notes with the whole workspace.
   const listView = useRef<{ query: string } | { tag: string } | null>(null);
+  // Ask again the question the list is answering (everything, one search or one
+  // tag), so a path that brings notes in refreshes that list and not another.
+  const reloadListView = useCallback(async (key?: CryptoKey) => {
+    const question = ++listQuestion.current;
+    const view = listView.current;
+    const refreshed = !view
+      ? await getAllNotes(key)
+      : "query" in view
+        ? await searchNotes(view.query, key)
+        : (await getNotesByTag(view.tag, key)).filter(n => !n.isDeleted);
+    if (question === listQuestion.current) setNotes(refreshed);
+  }, []);
   // `error` is only the workspace failing to open: there is nothing to show, so
   // the page replaces itself with the message. Anything later (a save that did
   // not land, a search, a delete) is a `problem`: said once, and the workspace
@@ -712,14 +724,7 @@ export function useNotes() {
         //
         // But of what the list is showing: a search or a tag's notes stays
         // that, with the incoming notes in it only if they belong there.
-        const question = ++listQuestion.current;
-        const view = listView.current;
-        const refreshed = !view
-          ? await getAllNotes(key)
-          : "query" in view
-            ? await searchNotes(view.query, key)
-            : (await getNotesByTag(view.tag, key)).filter(n => !n.isDeleted);
-        if (question === listQuestion.current) setNotes(refreshed);
+        await reloadListView(key);
         await loadAvailableTags();
       }
 
@@ -758,7 +763,13 @@ export function useNotes() {
       dispatchSync({ type: "settled" });
       syncing.current = false;
     }
-  }, [flushOwed, pushNoteToServer, persistPendingLocally, loadAvailableTags]);
+  }, [
+    flushOwed,
+    pushNoteToServer,
+    persistPendingLocally,
+    loadAvailableTags,
+    reloadListView,
+  ]);
 
   /**
    * When to sync.
@@ -1218,7 +1229,7 @@ export function useNotes() {
         localDeleted
       );
 
-      if (folders.length > 0) await loadAllNotes();
+      if (folders.length > 0) await reloadListView(encryptionKey);
       // The archive carries the bin too, and the list is state of its own.
       await loadDeletedNotes();
       await loadAvailableTags();
@@ -1242,7 +1253,7 @@ export function useNotes() {
       encryptionKey,
       getAllNotesForExport,
       folders,
-      loadAllNotes,
+      reloadListView,
       loadDeletedNotes,
       loadAvailableTags,
     ]
@@ -1290,7 +1301,7 @@ export function useNotes() {
         // was deleted from, which is often not the first one, and reloading
         // one folder's notes put it straight back out of sight.
         if (folders.length > 0) {
-          await loadAllNotes();
+          await reloadListView(encryptionKey ?? undefined);
         }
         await loadAvailableTags();
       } catch (err) {
@@ -1304,7 +1315,7 @@ export function useNotes() {
       encryptionKey,
       loadDeletedNotes,
       folders,
-      loadAllNotes,
+      reloadListView,
       loadAvailableTags,
       pushNoteToServer,
     ]

@@ -504,6 +504,11 @@ pnpm db:push
   which question the list answers, and a sync that pulls something in asks that
   question again rather than putting every note over a search or one tag's
   notes (`useNotes.syncView.test.tsx`).
+  `reloadListView` is that re-ask, and the two paths that bring notes back
+  (`restoreDeletedNote` from the bin, `restoreFromArchive`) use it too: both
+  called `loadAllNotes`, so restoring a note while a search or tag was on
+  swapped in the whole workspace under the same search text or badge
+  (`useNotes.restoreView.test.tsx`, which fails without it).
 - **A folder's "No notes" means the folder is empty, not that a search found
   nothing.** `Sidebar.tsx` renders that per-folder, from whatever `notes` it
   was handed — and during a search `notes` is the (possibly empty) result
