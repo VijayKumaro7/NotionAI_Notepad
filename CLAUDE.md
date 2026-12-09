@@ -509,6 +509,7 @@ pnpm db:push
   called `loadAllNotes`, so restoring a note while a search or tag was on
   swapped in the whole workspace under the same search text or badge
   (`useNotes.restoreView.test.tsx`, which fails without it).
+- **Share and Version History are closed whenever no note is open (`NotesApp.tsx`).** Both dialogs are drawn only `&& currentNote`, but `showShare` and `showVersionHistory` outlive the note: Ctrl+Shift+S or Ctrl+H pressed with nothing open (the command palette already hides those rows) set the flag silently, and so did deleting the note under an open dialog, so opening the next note brought the dialog up on its own, uninvited (reproduced in Chromium: two dialogs over a freshly created note). An effect clears both flags when `currentNote` goes null; switching straight from one note to another keeps a dialog open, as before. `e2e/local-notes.spec.ts` presses both shortcuts with no note, creates one and expects no dialog; it fails on the old build. Not covered by a jsdom test: the page is too much of the app to render for two flags.
 - **A folder's "No notes" means the folder is empty, not that a search found
   nothing.** `Sidebar.tsx` renders that per-folder, from whatever `notes` it
   was handed — and during a search `notes` is the (possibly empty) result

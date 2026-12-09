@@ -468,3 +468,17 @@ test("a note dragged to the end of the list lands there, and stays there after a
   await expect(noteRow(page, "Alpha note").first()).toBeVisible();
   expect(await order()).toEqual(expected);
 });
+
+test("Share and Version History pressed with no note open do not appear over the next note", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  await page.locator("body").click({ position: { x: 600, y: 400 } });
+  await page.keyboard.press("Control+Shift+S");
+  await page.keyboard.press("Control+h");
+
+  await createBlankNote(page);
+
+  await page.waitForTimeout(500);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});

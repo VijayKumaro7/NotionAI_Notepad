@@ -592,6 +592,16 @@ export default function NotesApp() {
     [notes, currentNote]
   );
 
+  // These two dialogs are drawn only for an open note, but their flags outlive
+  // it: the shortcut pressed with nothing open, or the note deleted under an
+  // open dialog, left the flag set and the dialog came up on its own over the
+  // next note someone opened.
+  useEffect(() => {
+    if (currentNote) return;
+    setShowShare(false);
+    setShowVersionHistory(false);
+  }, [currentNote, showShare, showVersionHistory]);
+
   const handleNewNote = useCallback(() => {
     if (folders.length > 0) {
       createNote(folders[0].id);
