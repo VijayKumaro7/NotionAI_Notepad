@@ -502,3 +502,21 @@ test("a note created during a search ends the search and joins the whole list", 
   await expect(search).toHaveValue("");
   await expect(noteRow(page, "Blank Note")).toHaveCount(2);
 });
+
+test("the share dialog fits a phone-width screen", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 700 });
+  await openLocalWorkspace(page);
+  await createBlankNote(page);
+  await page.getByTitle("Share").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("Create New Share Link")).toBeVisible();
+
+  // The permission picker and "Create Link" sat in one row that could not
+  // wrap, so the dialog's grid column grew past the dialog and the right edge
+  // of every card was cut off (a 327px column in a 293px space).
+  const { scrollWidth, clientWidth } = await dialog.evaluate(el => ({
+    scrollWidth: el.scrollWidth,
+    clientWidth: el.clientWidth,
+  }));
+  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+});
