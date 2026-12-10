@@ -190,8 +190,8 @@ export default function ShareModal({
             <h3 className="text-sm font-medium text-foreground">
               Create New Share Link
             </h3>
-            <div className="flex gap-3 items-end">
-              <div className="flex-1">
+            <div className="flex flex-wrap gap-3 items-end">
+              <div className="flex-1 min-w-40">
                 <label className="text-sm font-medium text-foreground block mb-2">
                   Permission Level
                 </label>
