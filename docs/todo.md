@@ -873,7 +873,7 @@
       notes" without the flag, "No matches" (and not "No notes") with it; live
       in real Chromium, a search for a nonsense string showed "No matches" and
       clearing it brought the real note straight back
-- [ ] Not run in CI: `pnpm test:e2e` is by hand
+- [x] Run in CI: the `Browser tests` job in `ci.yml` runs `pnpm test:e2e`
 
 ## A Search Box That Was Empty But Still Filtering
 

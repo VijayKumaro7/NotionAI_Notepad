@@ -399,7 +399,7 @@ the author can act on.
 
 A third workflow, `pr-visualization.yml`, keeps `docs/PR_BRANCH_VISUALIZATION.md` in step with the repository's pull requests; it only touches documentation and opens its own pull request.
 
-`pnpm test:e2e` is not part of CI: it needs a Chromium install on the runner, so run it by hand when a change touches what it covers.
+CI's `Browser tests` job builds the app, installs Chromium and runs `pnpm test:e2e` on every pull request and on pushes to `main`.
 
 CodeQL also runs on every pull request, as `Analyze (javascript-typescript)`,
 but from GitHub's **default setup** rather than from this repository's

@@ -520,3 +520,25 @@ test("the share dialog fits a phone-width screen", async ({ page }) => {
   }));
   expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
 });
+
+test("the shortcuts dialog's category tabs keep their full height", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  await page.locator("body").click({ position: { x: 5, y: 300 } });
+  await page.keyboard.press("Control+?");
+  const dialog = page.getByRole("dialog");
+  const tab = dialog.getByRole("button", { name: "All", exact: true });
+  await expect(tab).toBeVisible();
+
+  // The tab row is a flex child that scrolls sideways, which lets flexbox
+  // shrink it below its content: the buttons were squashed to 16px with their
+  // labels cut off. A button whose box is shorter than its content is clipped.
+  const { height, scrollHeight } = await tab.evaluate(el => ({
+    height: (el as HTMLElement).offsetHeight,
+    scrollHeight: el.scrollHeight,
+  }));
+  // Layout sizes, not `getBoundingClientRect`: the dialog is still scaling in
+  // from its open animation, which that would read.
+  expect(height).toBeGreaterThanOrEqual(scrollHeight);
+});

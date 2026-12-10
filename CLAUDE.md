@@ -513,6 +513,8 @@ pnpm db:push
 
 - **The share dialog's "Create Link" row wraps instead of widening the dialog (`ShareModal.tsx`).** `DialogContent` is a CSS grid, and a grid track sizes itself to the widest unshrinkable content in it. The permission picker and the "Create Link" button sat in a `flex` row that could not wrap, so at 375px the track was 327px in 293px of room: the dialog's own `scrollWidth` was 375 against a `clientWidth` of 341, and the right edge of every card (the sign-in notice, the picker, the active-shares box, the expiry note) was cut off, the button's right padding with it. The row is `flex-wrap` now and the picker's half `min-w-40`, so at phone width the button drops under it. Found by screenshotting each dialog at 375px and then hiding the dialog's children one at a time while reading the grid track, which named the card in one pass. `e2e/local-notes.spec.ts` opens the dialog at 375px and requires `scrollWidth <= clientWidth`; it fails on the old build (375 against 341). The other dialogs measured at that width (templates, command palette, shortcuts) do not overflow; the shortcuts tab row scrolls sideways on purpose. Version History fills the full 375px with no side margin and squeezes its list into about 105px, which was left as a layout choice. Not tried on a real phone.
 
+- **The shortcuts dialog's rows do not shrink under a long list (`ShortcutsModal.tsx`).** The dialog is a `flex-col` with `max-h-[80vh]`, and its category-tab row is a flex child with `overflow-x-auto`, which sets its automatic minimum height to 0, so flexbox squeezed it below its content whenever the list underneath was long: the "All / Navigation / Editing / Formatting" buttons were drawn 16px tall (their content is 28px) with the labels cut off, at every viewport tried (375x700, 768x600, 1280x500, 1280x800). The header, the search row and the tab row are `shrink-0` now, so the list (`flex-1 overflow-y-auto`) is the only part that gives way. Found by screenshotting the dialog at phone width and then measuring the button's box against its `scrollHeight` at four sizes. `e2e/local-notes.spec.ts` opens it with Ctrl+? and requires the "All" button's height to be at least its `scrollHeight`; it fails on the old build (16px against 28). Not a jsdom test, since jsdom does no layout. It was the only `overflow-x-auto` anywhere under `client/src` outside tests.
+
 - **Share and Version History are closed whenever no note is open (`NotesApp.tsx`).** Both dialogs are drawn only `&& currentNote`, but `showShare` and `showVersionHistory` outlive the note: Ctrl+Shift+S or Ctrl+H pressed with nothing open (the command palette already hides those rows) set the flag silently, and so did deleting the note under an open dialog, so opening the next note brought the dialog up on its own, uninvited (reproduced in Chromium: two dialogs over a freshly created note). An effect clears both flags when `currentNote` goes null; switching straight from one note to another keeps a dialog open, as before. `e2e/local-notes.spec.ts` presses both shortcuts with no note, creates one and expects no dialog; it fails on the old build. Not covered by a jsdom test: the page is too much of the app to render for two flags.
 - **A folder's "No notes" means the folder is empty, not that a search found
   nothing.** `Sidebar.tsx` renders that per-folder, from whatever `notes` it
@@ -1305,11 +1307,10 @@ backups yet."`, so a failed load said there was nothing to restore from — to
   and real `crypto.subtle` — Playwright's own `webServer` starts it, the same
   throwaway `JWT_SECRET` and no-database posture as `scripts/smoke.sh`, and
   every spec forces `lib/localMode.ts` on with `addInitScript` so nothing here
-  needs a signed-in session either. It is not wired into `ci.yml`: a CI runner
-  needs its own `playwright install chromium` first, an extra cost in time and
-  bytes that is a call for whoever owns the CI budget, not one to make
-  silently from inside a test file. It also does not run automatically before
-  a commit — run it by hand when a change touches what it covers.
+  needs a signed-in session either. CI runs it in the `Browser tests` job of
+  `ci.yml`, which builds and installs Chromium first. It does not run
+  automatically before a commit — run it by hand when a change touches what it
+  covers.
 - **The store having a row is not the same as the row holding what you just
   typed.** `e2e/local-notes.spec.ts`'s first attempt polled `readStoredNotes`
   for "any note exists," which the blank template already satisfies the

@@ -57,7 +57,7 @@ export default function ShortcutsModal({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-3xl max-h-[80vh] flex flex-col p-0 gap-0">
         {/* Header */}
-        <DialogHeader className="p-6 border-b border-border text-left">
+        <DialogHeader className="p-6 border-b border-border text-left shrink-0">
           <DialogTitle className="text-2xl font-bold text-foreground">
             Keyboard Shortcuts
           </DialogTitle>
@@ -67,7 +67,7 @@ export default function ShortcutsModal({
         </DialogHeader>
 
         {/* Search */}
-        <div className="px-6 pt-4 pb-2">
+        <div className="px-6 pt-4 pb-2 shrink-0">
           <div className="relative">
             <Search className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
             <input
@@ -81,7 +81,7 @@ export default function ShortcutsModal({
         </div>
 
         {/* Category Tabs */}
-        <div className="px-6 pt-2 pb-4 flex gap-2 overflow-x-auto">
+        <div className="px-6 pt-2 pb-4 flex gap-2 overflow-x-auto shrink-0">
           {categories.map(category => (
             <button
               key={category}
