@@ -58,3 +58,37 @@ jobs:
       # thing. See scripts/smoke.sh for what it asserts and why.
       - name: Smoke check
         run: pnpm smoke
+
+  # jsdom does no layout and fakes IndexedDB, so several fixes are only pinned
+  # by the browser suite. A job of its own, so a browser failure reads as one
+  # and the Chromium download does not delay the checks above. See
+  # playwright.config.ts: local mode only, no database, no secrets.
+  e2e:
+    name: Browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Enable corepack
+        run: corepack enable
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # The suite runs the built app and does not build it itself.
+      - name: Build
+        run: pnpm build
+
+      # The browser version follows @playwright/test in the lockfile.
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Browser tests
+        run: pnpm test:e2e

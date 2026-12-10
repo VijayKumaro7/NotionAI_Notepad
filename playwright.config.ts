@@ -18,12 +18,9 @@
  * going through the login page's own "server unreachable" detection, since a
  * server that runs but has no database is reachable, not absent.
  *
- * Not run in `pnpm test` or wired into `ci.yml`: a browser-level suite needs a
- * built app on disk (`pnpm build` first) and, in a CI runner that is not this
- * sandbox, an actual `playwright install chromium` before it can launch
- * anything — a real cost in time and bytes that is a call for whoever owns
- * the CI budget, not one to make silently from inside a test file. Run it by
- * hand with `pnpm test:e2e`.
+ * Not part of `pnpm test`: it needs a built app on disk (`pnpm build` first)
+ * and an installed browser (`pnpm exec playwright install chromium`). CI does
+ * both in its own job in `ci.yml`; by hand, run `pnpm test:e2e`.
  */
 import { defineConfig } from "@playwright/test";
 
