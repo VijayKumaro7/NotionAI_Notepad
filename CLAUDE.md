@@ -1303,11 +1303,10 @@ backups yet."`, so a failed load said there was nothing to restore from — to
   and real `crypto.subtle` — Playwright's own `webServer` starts it, the same
   throwaway `JWT_SECRET` and no-database posture as `scripts/smoke.sh`, and
   every spec forces `lib/localMode.ts` on with `addInitScript` so nothing here
-  needs a signed-in session either. It is not wired into `ci.yml`: a CI runner
-  needs its own `playwright install chromium` first, an extra cost in time and
-  bytes that is a call for whoever owns the CI budget, not one to make
-  silently from inside a test file. It also does not run automatically before
-  a commit — run it by hand when a change touches what it covers.
+  needs a signed-in session either. CI runs it in the `Browser tests` job of
+  `ci.yml`, which builds and installs Chromium first. It does not run
+  automatically before a commit — run it by hand when a change touches what it
+  covers.
 - **The store having a row is not the same as the row holding what you just
   typed.** `e2e/local-notes.spec.ts`'s first attempt polled `readStoredNotes`
   for "any note exists," which the blank template already satisfies the
