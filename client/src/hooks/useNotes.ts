@@ -831,7 +831,18 @@ export function useNotes() {
           await saveNote(newNote, encryptionKey);
           pushNoteToServer(newNote, encryptionKey);
         }
-        setNotes(prev => [...prev, newNote]);
+        if (listView.current) {
+          // A new note belongs to no search and no tag, so the list it joins
+          // is the workspace: appending it to a narrower one put a note under
+          // a badge or a query it does not match.
+          const question = ++listQuestion.current;
+          listView.current = null;
+          setActiveTagFilter(null);
+          const all = await getAllNotes(encryptionKey || undefined);
+          if (question === listQuestion.current) setNotes(all);
+        } else {
+          setNotes(prev => [...prev, newNote]);
+        }
         setCurrentNote(newNote);
         return newNote;
       } catch (err) {
