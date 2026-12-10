@@ -482,3 +482,23 @@ test("Share and Version History pressed with no note open do not appear over the
   await page.waitForTimeout(500);
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
+
+test("a note created during a search ends the search and joins the whole list", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  await createBlankNote(page);
+  await expect(noteRow(page, "Blank Note").first()).toBeVisible();
+
+  const search = page.getByPlaceholder("Search notes...");
+  await search.fill("blank");
+  await search.press("Enter");
+  await expect(noteRow(page, "Blank Note").first()).toBeVisible();
+
+  await createBlankNote(page);
+
+  // The box stops naming a query the list no longer answers, and both notes
+  // are there; the new one was a non-match appended under the search.
+  await expect(search).toHaveValue("");
+  await expect(noteRow(page, "Blank Note")).toHaveCount(2);
+});

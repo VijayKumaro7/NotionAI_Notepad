@@ -136,7 +136,7 @@ export default function NotesApp() {
     activeTagFilter,
     setNotes,
     setFolders,
-    createNote,
+    createNote: createNoteInList,
     updateCurrentNote,
     saveNow,
     loadNote,
@@ -601,6 +601,18 @@ export default function NotesApp() {
     setShowShare(false);
     setShowVersionHistory(false);
   }, [currentNote, showShare, showVersionHistory]);
+
+  // A new note ends a search (the hook ends the list's view), so the box and
+  // its "No matches" wording stop describing a list that is not there.
+  const createNote = useCallback(
+    async (...args: Parameters<typeof createNoteInList>) => {
+      const created = await createNoteInList(...args);
+      setSearchQuery("");
+      setSearchedQuery("");
+      return created;
+    },
+    [createNoteInList]
+  );
 
   const handleNewNote = useCallback(() => {
     if (folders.length > 0) {
