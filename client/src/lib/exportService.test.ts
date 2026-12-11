@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   exportAsMarkdown,
   exportAsPlainText,
@@ -10,6 +10,7 @@ import {
   exportNotesAsCSV,
   exportAsPDF,
   exportNotesAsPDF,
+  countPdfUnsupported,
   createBackup,
   getFileExtension,
   exportFilename,
@@ -238,6 +239,75 @@ describe("Export Service", () => {
       const blob = await exportAsPDF(long);
       expect(await readHeader(blob)).toBe("%PDF-");
       expect(blob.size).toBeGreaterThan((await exportAsPDF(testNote)).size);
+    });
+
+    // A standard PDF font draws Windows-1252 only. jsPDF writes a line with
+    // anything outside it as UTF-16, which a viewer shows as spaced-out
+    // mojibake for the whole line, the Latin words beside the emoji included.
+    const pdfSource = async (blob: Blob) =>
+      new TextDecoder("latin1").decode(await blob.arrayBuffer());
+
+    it("keeps the readable words on a line that also holds characters the font cannot draw", async () => {
+      const note: Note = {
+        ...testNote,
+        content: "caf\u00e9 \u65e5\u672c\u8a9e \ud83d\ude00 end",
+      };
+
+      const source = await pdfSource(await exportAsPDF(note));
+
+      expect(source).toContain("(caf\u00e9 ??? ? end) Tj");
+      expect(source).not.toContain("\u0000");
+    });
+
+    it("leaves the line breaks of ordinary content alone", async () => {
+      const note: Note = { ...testNote, content: "line one\r\nline two" };
+
+      const source = await pdfSource(await exportAsPDF(note));
+
+      expect(source).toContain("(line one) Tj");
+      expect(source).toContain("(line two) Tj");
+      expect(source).not.toContain("?");
+    });
+
+    it("does not garble the title, tags or dates either", async () => {
+      const locale = vi
+        .spyOn(Date.prototype, "toLocaleString")
+        .mockReturnValue("\u0661\u0661/\u0661\u0662/\u0662\u0660\u0662\u0666");
+      try {
+        const note: Note = {
+          ...testNote,
+          title: "\u041f\u0440\u0438\u0432\u0435\u0442 plan",
+          tags: ["caf\u00e9", "\u2713 done"],
+        };
+
+        const source = await pdfSource(await exportAsPDF(note));
+
+        expect(source).toContain("(?????? plan) Tj");
+        expect(source).toContain("Tags: caf\u00e9, ? done");
+        expect(source).toContain("Created: ??/??/????");
+        expect(source).not.toContain("\u0000");
+      } finally {
+        locale.mockRestore();
+      }
+    });
+
+    it("counts what a PDF cannot draw, and nothing it can", () => {
+      expect(
+        countPdfUnsupported({
+          ...testNote,
+          title: "\u0451",
+          tags: ["ok"],
+          content:
+            "\u65e5\u672c\u8a9e\ud83d\ude00 and \u201cquotes\u201d \u20ac \u2026 \u00e9",
+        })
+      ).toBe(5);
+      expect(
+        countPdfUnsupported({
+          ...testNote,
+          content:
+            "plain \u201csmart\u201d \u2013 \u2022 \u20ac caf\u00e9\ttab\r",
+        })
+      ).toBe(0);
     });
 
     it("should map pdf to the right extension and MIME type", () => {

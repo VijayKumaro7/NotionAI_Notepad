@@ -542,3 +542,24 @@ test("the shortcuts dialog's category tabs keep their full height", async ({
   // from its open animation, which that would read.
   expect(height).toBeGreaterThanOrEqual(scrollHeight);
 });
+
+test("a PDF export says when it had to replace characters", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  await createBlankNote(page);
+  await editorTextarea(page).fill("café 日本語 😀");
+
+  await page.getByRole("button", { name: "Export note" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("combobox").click();
+  await page.getByRole("option", { name: "PDF (.pdf)" }).click();
+  const download = page.waitForEvent("download");
+  await dialog.getByRole("button", { name: "Download" }).click();
+  expect((await download).suggestedFilename()).toBe("Blank Note.pdf");
+
+  // A PDF font draws Windows-1252 only, so the CJK and the emoji (4
+  // characters) become "?". The old build said "Note exported as pdf" and
+  // nothing else, over a file whose line was unreadable.
+  await expect(page.getByText(/4 characters a PDF cannot show/)).toBeVisible();
+});

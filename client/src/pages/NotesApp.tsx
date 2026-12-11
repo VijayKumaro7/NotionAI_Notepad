@@ -108,6 +108,7 @@ import {
   downloadFile,
   downloadBlob,
   exportAsPDF,
+  countPdfUnsupported,
   exportFilename,
   getFileExtension,
   getMimeType,
@@ -817,6 +818,13 @@ export default function NotesApp() {
       // await also covers fetching the jsPDF chunk on first use.
       if (exportFormat === "pdf") {
         downloadBlob(await exportAsPDF(currentNote), filename);
+        const replaced = countPdfUnsupported(currentNote);
+        if (replaced > 0) {
+          toast.warning(
+            `Note exported as pdf, but ${replaced} ${replaced === 1 ? "character" : "characters"} a PDF cannot show (emoji, non-Latin scripts) ${replaced === 1 ? "was" : "were"} replaced with "?". Export as Markdown or HTML to keep ${replaced === 1 ? "it" : "them"}.`
+          );
+          return;
+        }
       } else {
         downloadFile(
           exportNote(currentNote, exportFormat),
