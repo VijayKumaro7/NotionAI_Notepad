@@ -213,6 +213,20 @@ test("the sidebar shows the title as it is typed, not once the autosave lands", 
   });
 });
 
+test("a title of only spaces shows as Untitled in the sidebar", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  await createBlankNote(page);
+
+  await page.getByPlaceholder("Note title...").fill("   ");
+
+  // `"   " || "Untitled"` is the spaces, so the row drew with no name at all.
+  await expect(noteRow(page, "Untitled").first()).toBeVisible({
+    timeout: 1000,
+  });
+});
+
 test("the app still renders when the browser refuses site storage", async ({
   page,
 }) => {
