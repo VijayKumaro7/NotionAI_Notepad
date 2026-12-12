@@ -6,9 +6,9 @@
 
 This document maps every pull request in [VijayKumaro7/NotionAI_Notepad](https://github.com/VijayKumaro7/NotionAI_Notepad) to the branch it came from and the branch it targets, so you can tell at a glance which PRs originated from which branches, where they landed, and what state they are in.
 
-- **239 pull requests** (216 merged, 2 open, 21 closed without merging)
-- **134 branches** appear either in a PR or in the current branch list
-- **231 PRs target `main`**; **8** target another branch (stacked PRs, section E)
+- **380 pull requests** (358 merged, 1 open, 21 closed without merging)
+- **265 branches** appear either in a PR or in the current branch list
+- **372 PRs target `main`**; **8** target another branch (stacked PRs, section E)
 
 Everything below is read straight from GitHub's PR metadata. Where a statement is an inference rather than a recorded fact, it is labelled as one.
 
@@ -36,33 +36,33 @@ Source branches are grouped by name prefix (a naming convention, not metadata). 
 
 ```mermaid
 flowchart LR
-  g0("claude/*<br/>149 PRs"):::source
-  g1("dependabot/*<br/>46 PRs"):::source
-  g2("feat/*<br/>16 PRs"):::source
-  g3("fix/*<br/>2 PRs"):::source
-  g4("other<br/>26 PRs"):::source
-  b7[["claude/ai-collab-tests"]]:::target
-  b18[["claude/db-migration-and-verify"]]:::target
-  b20[["claude/demo-session"]]:::target
-  b24[["claude/enable-client-tests"]]:::target
-  b37[["claude/login-2fa"]]:::target
-  b46[["claude/review-fixes"]]:::target
-  b47[["claude/s3-encrypted-backup"]]:::target
-  b61[["claude/sync-merge-tests"]]:::target
-  b133[["main"]]:::target
-  g4 -->|"26 PRs: 26 merged"| b133
-  g0 -->|"141 PRs: 1 open, 139 merged, 1 closed"| b133
+  g0("claude/*<br/>200 PRs"):::source
+  g1("dependabot/*<br/>59 PRs"):::source
+  g2("feat/*<br/>88 PRs"):::source
+  g3("fix/*<br/>5 PRs"):::source
+  g4("other<br/>28 PRs"):::source
+  b8[["claude/ai-collab-tests"]]:::target
+  b24[["claude/db-migration-and-verify"]]:::target
+  b26[["claude/demo-session"]]:::target
+  b32[["claude/enable-client-tests"]]:::target
+  b49[["claude/login-2fa"]]:::target
+  b71[["claude/review-fixes"]]:::target
+  b72[["claude/s3-encrypted-backup"]]:::target
+  b92[["claude/sync-merge-tests"]]:::target
+  b264[["main"]]:::target
+  g4 -->|"28 PRs: 28 merged"| b264
+  g0 -->|"192 PRs: 1 open, 190 merged, 1 closed"| b264
+  g0 -->|"1 PRs: 1 merged"| b32
+  g0 -->|"1 PRs: 1 merged"| b92
+  g0 -->|"1 PRs: 1 merged"| b8
+  g0 -->|"1 PRs: 1 merged"| b72
+  g0 -->|"1 PRs: 1 merged"| b26
+  g1 -->|"59 PRs: 39 merged, 20 closed"| b264
+  g0 -->|"1 PRs: 1 merged"| b49
   g0 -->|"1 PRs: 1 merged"| b24
-  g0 -->|"1 PRs: 1 merged"| b61
-  g0 -->|"1 PRs: 1 merged"| b7
-  g0 -->|"1 PRs: 1 merged"| b47
-  g0 -->|"1 PRs: 1 merged"| b20
-  g1 -->|"46 PRs: 26 merged, 20 closed"| b133
-  g0 -->|"1 PRs: 1 merged"| b37
-  g0 -->|"1 PRs: 1 merged"| b18
-  g0 -->|"1 PRs: 1 merged"| b46
-  g3 -->|"2 PRs: 2 merged"| b133
-  g2 -->|"16 PRs: 1 open, 15 merged"| b133
+  g0 -->|"1 PRs: 1 merged"| b71
+  g3 -->|"5 PRs: 5 merged"| b264
+  g2 -->|"88 PRs: 88 merged"| b264
   classDef source fill:#dbeafe,stroke:#1d4ed8,color:#0b2559
   classDef target fill:#ede9fe,stroke:#6d28d9,stroke-width:3px,color:#2e1065
   classDef open fill:#fef3c7,stroke:#b45309,stroke-width:2px,color:#451a03
@@ -76,23 +76,22 @@ PRs that target a branch other than `main`, the PRs that produced those branches
 
 ```mermaid
 flowchart LR
-  b24[["claude/enable-client-tests"]]:::target
-  b133[["main"]]:::target
-  b38("claude/pdf-export"):::source
-  b61[["claude/sync-merge-tests"]]:::target
-  b60("claude/sync-delete-clock-fix"):::source
-  b7[["claude/ai-collab-tests"]]:::target
-  b14("claude/collab-disconnect-fix"):::source
-  b47[["claude/s3-encrypted-backup"]]:::target
-  b20[["claude/demo-session"]]:::target
-  b19("claude/demo-server-limit"):::source
-  b37[["claude/login-2fa"]]:::target
-  b40("claude/prune-unused-deps"):::source
-  b18[["claude/db-migration-and-verify"]]:::target
-  b46[["claude/review-fixes"]]:::target
-  b10("claude/client-review-fixes"):::source
-  b118("feat/aws-s3-us-east-1-check"):::source
-  b58("claude/storage-blocked-does-not-blank-the-app"):::source
+  b32[["claude/enable-client-tests"]]:::target
+  b264[["main"]]:::target
+  b56("claude/pdf-export"):::source
+  b92[["claude/sync-merge-tests"]]:::target
+  b90("claude/sync-delete-clock-fix"):::source
+  b8[["claude/ai-collab-tests"]]:::target
+  b19("claude/collab-disconnect-fix"):::source
+  b72[["claude/s3-encrypted-backup"]]:::target
+  b26[["claude/demo-session"]]:::target
+  b25("claude/demo-server-limit"):::source
+  b49[["claude/login-2fa"]]:::target
+  b59("claude/prune-unused-deps"):::source
+  b24[["claude/db-migration-and-verify"]]:::target
+  b71[["claude/review-fixes"]]:::target
+  b14("claude/client-review-fixes"):::source
+  b54("claude/next-bug-1797094984"):::source
   p15["✔ PR #15: test: collect the client suite, which had n…"]:::merged
   p17["✔ PR #17: feat: export notes to PDF"]:::merged
   p20["✔ PR #20: test: cover the sync merge, which decides w…"]:::merged
@@ -107,40 +106,37 @@ flowchart LR
   p46["✔ PR #46: fix: land in the workspace after a correct…"]:::merged
   p47["✔ PR #47: fix: review findings — nullable timestamps,…"]:::merged
   p49["✔ PR #49: fix: client review — init loop, 128KB encry…"]:::merged
-  p238(["● PR #238: Warn about AWS_S3_US_EAST_1_REGIONAL_ENDPOI…"]):::open
-  p239(["● PR #239: fix(storage): a browser that blocks localSt…"]):::open
-  b24 --> p15
-  p15 --> b133
-  b38 --> p17
-  p17 --> b24
-  b61 --> p20
-  p20 --> b133
-  b60 --> p21
-  p21 --> b61
-  b7 --> p24
-  p24 --> b133
-  b14 --> p25
-  p25 --> b7
-  b47 --> p28
-  p28 --> b133
-  b20 --> p29
-  p29 --> b47
-  b19 --> p30
-  p30 --> b20
-  b37 --> p32
-  p32 --> b133
-  b40 --> p33
-  p33 --> b37
-  b18 --> p46
-  p46 --> b133
-  b46 --> p47
-  p47 --> b18
-  b10 --> p49
-  p49 --> b46
-  b118 --> p238
-  p238 --> b133
-  b58 --> p239
-  p239 --> b133
+  p382(["● PR #382: Show a whitespace-only note title as Untitl…"]):::open
+  b32 --> p15
+  p15 --> b264
+  b56 --> p17
+  p17 --> b32
+  b92 --> p20
+  p20 --> b264
+  b90 --> p21
+  p21 --> b92
+  b8 --> p24
+  p24 --> b264
+  b19 --> p25
+  p25 --> b8
+  b72 --> p28
+  p28 --> b264
+  b26 --> p29
+  p29 --> b72
+  b25 --> p30
+  p30 --> b26
+  b49 --> p32
+  p32 --> b264
+  b59 --> p33
+  p33 --> b49
+  b24 --> p46
+  p46 --> b264
+  b71 --> p47
+  p47 --> b24
+  b14 --> p49
+  p49 --> b71
+  b54 --> p382
+  p382 --> b264
   classDef source fill:#dbeafe,stroke:#1d4ed8,color:#0b2559
   classDef target fill:#ede9fe,stroke:#6d28d9,stroke-width:3px,color:#2e1065
   classDef open fill:#fef3c7,stroke:#b45309,stroke-width:2px,color:#451a03
@@ -153,71 +149,109 @@ flowchart LR
 One diagram per family so each stays readable. Expand a section to see it.
 
 <details>
-<summary><b>claude/\*</b> — 149 PRs from 60 branches</summary>
+<summary><b>claude/\*</b> — 200 PRs from 98 branches</summary>
 
 ```mermaid
 flowchart LR
-  b33("claude/implement-todo-item-UspXU"):::source
-  b133[["main"]]:::target
-  b34("claude/implement-todo-item-ZxcqX"):::source
-  b30("claude/home-page-display-vxmrwh"):::source
-  b22("claude/deploy-express-server"):::source
-  b64("claude/template-selector-layout"):::source
-  b29("claude/global-heading-scale"):::source
-  b24[["claude/enable-client-tests"]]:::target
-  b57("claude/small-correctness-fixes"):::source
-  b38("claude/pdf-export"):::source
-  b12("claude/code-split-jspdf"):::source
-  b59("claude/strip-dev-runtime-prod"):::source
-  b61[["claude/sync-merge-tests"]]:::target
-  b60("claude/sync-delete-clock-fix"):::source
-  b53("claude/sharing-activity-log"):::source
-  b63("claude/template-placeholders"):::source
-  b7[["claude/ai-collab-tests"]]:::target
-  b14("claude/collab-disconnect-fix"):::source
-  b42("claude/render-deploy-config"):::source
-  b47[["claude/s3-encrypted-backup"]]:::target
-  b20[["claude/demo-session"]]:::target
-  b19("claude/demo-server-limit"):::source
-  b37[["claude/login-2fa"]]:::target
-  b40("claude/prune-unused-deps"):::source
-  b51("claude/security-updates"):::source
-  b50("claude/security-policy-ci"):::source
-  b18[["claude/db-migration-and-verify"]]:::target
-  b46[["claude/review-fixes"]]:::target
-  b10("claude/client-review-fixes"):::source
-  b41("claude/readme-accuracy"):::source
-  b21("claude/dependabot-batch"):::source
-  b31("claude/homepage-hero-image-sfiaal"):::source
-  b11("claude/code-scanning-security-hur004"):::source
-  b13("claude/codeql-alerts-hur004"):::source
-  b9("claude/chat-api-requirements-d4ztox"):::source
-  b26("claude/exciting-cori-twonpn"):::source
-  b55("claude/sharp-brahmagupta-n7ckwv"):::source
-  b32("claude/hopeful-ramanujan-8lt1no"):::source
-  b27("claude/funny-shannon-e3dmz1"):::source
-  b28("claude/funny-wright-oau8dk"):::source
-  b65("claude/upbeat-galileo-h2doxd"):::source
-  b54("claude/sharp-archimedes-cvyw57"):::source
-  b23("claude/editor-undo-external-changes"):::source
-  b8("claude/ai-insert-cursor"):::source
-  b52("claude/share-modal-stale-replies"):::source
-  b66("claude/version-history-feedback"):::source
-  b39("claude/permanent-delete-history"):::source
-  b49("claude/search-no-results"):::source
-  b48("claude/search-clear-restores"):::source
-  b35("claude/key-import-atomic"):::source
-  b44("claude/restore-refreshes-editor"):::source
-  b16("claude/collab-queue-only-updates"):::source
-  b15("claude/collab-hook-room-reset"):::source
-  b56("claude/shortcuts-reach-the-editor"):::source
-  b36("claude/line-markers-at-line-start"):::source
-  b45("claude/restore-reloads-bin"):::source
-  b62("claude/sync-reloads-bin"):::source
-  b25("claude/escape-tags-in-html-export"):::source
-  b17("claude/compassionate-hamilton-sjcjei"):::source
-  b43("claude/restore-into-existing-folder"):::source
-  b58("claude/storage-blocked-does-not-blank-the-app"):::source
+  b44("claude/implement-todo-item-UspXU"):::source
+  b264[["main"]]:::target
+  b45("claude/implement-todo-item-ZxcqX"):::source
+  b41("claude/home-page-display-vxmrwh"):::source
+  b28("claude/deploy-express-server"):::source
+  b101("claude/template-selector-layout"):::source
+  b40("claude/global-heading-scale"):::source
+  b32[["claude/enable-client-tests"]]:::target
+  b87("claude/small-correctness-fixes"):::source
+  b56("claude/pdf-export"):::source
+  b17("claude/code-split-jspdf"):::source
+  b89("claude/strip-dev-runtime-prod"):::source
+  b92[["claude/sync-merge-tests"]]:::target
+  b90("claude/sync-delete-clock-fix"):::source
+  b82("claude/sharing-activity-log"):::source
+  b100("claude/template-placeholders"):::source
+  b8[["claude/ai-collab-tests"]]:::target
+  b19("claude/collab-disconnect-fix"):::source
+  b64("claude/render-deploy-config"):::source
+  b72[["claude/s3-encrypted-backup"]]:::target
+  b26[["claude/demo-session"]]:::target
+  b25("claude/demo-server-limit"):::source
+  b49[["claude/login-2fa"]]:::target
+  b59("claude/prune-unused-deps"):::source
+  b78("claude/security-updates"):::source
+  b77("claude/security-policy-ci"):::source
+  b24[["claude/db-migration-and-verify"]]:::target
+  b71[["claude/review-fixes"]]:::target
+  b14("claude/client-review-fixes"):::source
+  b60("claude/readme-accuracy"):::source
+  b27("claude/dependabot-batch"):::source
+  b42("claude/homepage-hero-image-sfiaal"):::source
+  b16("claude/code-scanning-security-hur004"):::source
+  b18("claude/codeql-alerts-hur004"):::source
+  b12("claude/chat-api-requirements-d4ztox"):::source
+  b35("claude/exciting-cori-twonpn"):::source
+  b84("claude/sharp-brahmagupta-n7ckwv"):::source
+  b43("claude/hopeful-ramanujan-8lt1no"):::source
+  b36("claude/funny-shannon-e3dmz1"):::source
+  b37("claude/funny-wright-oau8dk"):::source
+  b104("claude/upbeat-galileo-h2doxd"):::source
+  b83("claude/sharp-archimedes-cvyw57"):::source
+  b31("claude/editor-undo-external-changes"):::source
+  b9("claude/ai-insert-cursor"):::source
+  b80("claude/share-modal-stale-replies"):::source
+  b105("claude/version-history-feedback"):::source
+  b58("claude/permanent-delete-history"):::source
+  b75("claude/search-no-results"):::source
+  b74("claude/search-clear-restores"):::source
+  b47("claude/key-import-atomic"):::source
+  b69("claude/restore-refreshes-editor"):::source
+  b21("claude/collab-queue-only-updates"):::source
+  b20("claude/collab-hook-room-reset"):::source
+  b85("claude/shortcuts-reach-the-editor"):::source
+  b48("claude/line-markers-at-line-start"):::source
+  b70("claude/restore-reloads-bin"):::source
+  b93("claude/sync-reloads-bin"):::source
+  b34("claude/escape-tags-in-html-export"):::source
+  b23("claude/compassionate-hamilton-sjcjei"):::source
+  b67("claude/restore-into-existing-folder"):::source
+  b88("claude/storage-blocked-does-not-blank-the-app"):::source
+  b81("claude/shared-with-me-load-error"):::source
+  b22("claude/collaborators-panel-load-errors"):::source
+  b15("claude/cloud-backup-list-load-error"):::source
+  b30("claude/e2e-storage-blocked"):::source
+  b86("claude/sidebar-shows-live-title"):::source
+  b46("claude/info-06-recaptcha-warning"):::source
+  b79("claude/session-storage-blocked"):::source
+  b38("claude/gitleaks-download-retry"):::source
+  b57("claude/pending-invites-load-failed"):::source
+  b94("claude/tag-filter-follows-notes"):::source
+  b76("claude/security-events-stdout"):::source
+  b96("claude/tags-refresh-on-restore-and-sync"):::source
+  b39("claude/gitleaksignore-rotation-fixture"):::source
+  b102("claude/template-selector-leak"):::source
+  b95("claude/tag-list-refresh"):::source
+  b65("claude/restore-bin-protection"):::source
+  b55("claude/orphaned-versions"):::source
+  b66("claude/restore-cross-store-split"):::source
+  b98("claude/template-back-button-leak"):::source
+  b106("claude/version-restore-busy"):::source
+  b61("claude/recently-deleted-busy-race"):::source
+  b13("claude/chat-switch-stale-reply"):::source
+  b7("claude/active-sessions-test"):::source
+  b97("claude/template-back-abandon"):::source
+  b99("claude/template-draft-abandon-test"):::source
+  b11("claude/change-password-test"):::source
+  b33("claude/encryption-key-test"):::source
+  b103("claude/two-factor-settings-test"):::source
+  b62("claude/recently-deleted-test"):::source
+  b10("claude/audit-ignore-picomatch"):::source
+  b63("claude/remove-picomatch-ignore"):::source
+  b68("claude/restore-keeps-list-view"):::source
+  b29("claude/dialogs-close-without-note"):::source
+  b50("claude/next-bug-1796901513"):::source
+  b51("claude/next-bug-1796906182"):::source
+  b52("claude/next-bug-1796907176"):::source
+  b53("claude/next-bug-1797008423"):::source
+  b54("claude/next-bug-1797094984"):::source
   p2["✔ PR #2: Implement server-side notes feature (resolv…"]:::merged
   p3["✔ PR #3: Implement filter and organize notes by tags"]:::merged
   p4["✔ PR #4: Claude/implement todo item usp xu"]:::merged
@@ -366,305 +400,458 @@ flowchart LR
   p234["✔ PR #234: Security audit and fixes for all 11 finding…"]:::merged
   p236["✔ PR #236: Enforce database TLS checks and add foreign…"]:::merged
   p237["✔ PR #237: fix(restore): file a restored note under a…"]:::merged
-  p239(["● PR #239: fix(storage): a browser that blocks localSt…"]):::open
-  b33 --> p2
-  p2 --> b133
-  b34 --> p3
-  p3 --> b133
-  b33 --> p4
-  p4 --> b133
-  b33 --> p5
-  p5 --> b133
-  b33 --> p6
-  p6 --> b133
-  b33 --> p7
-  p7 --> b133
-  b33 --> p9
-  p9 --> b133
-  b30 --> p10
-  p10 --> b133
-  b30 --> p11
-  p11 --> b133
-  b22 --> p12
-  p12 --> b133
-  b64 --> p13
-  p13 --> b133
-  b29 --> p14
-  p14 --> b133
-  b24 --> p15
-  p15 --> b133
-  b57 --> p16
-  p16 --> b133
-  b38 --> p17
-  p17 --> b24
-  b12 --> p18
-  p18 --> b133
-  b59 --> p19
-  p19 --> b133
-  b61 --> p20
-  p20 --> b133
-  b60 --> p21
-  p21 --> b61
-  b53 --> p22
-  p22 --> b133
-  b63 --> p23
-  p23 --> b133
-  b7 --> p24
-  p24 --> b133
-  b14 --> p25
-  p25 --> b7
-  b42 --> p26
-  p26 --> b133
-  b14 --> p27
-  p27 --> b133
-  b47 --> p28
-  p28 --> b133
-  b20 --> p29
-  p29 --> b47
-  b19 --> p30
-  p30 --> b20
-  b37 --> p32
-  p32 --> b133
-  b40 --> p33
-  p33 --> b37
-  b40 --> p34
-  p34 --> b133
-  b51 --> p36
-  p36 --> b133
-  b50 --> p37
-  p37 --> b133
-  b18 --> p46
-  p46 --> b133
-  b46 --> p47
-  p47 --> b18
-  b10 --> p49
-  p49 --> b46
-  b41 --> p50
-  p50 --> b133
-  b10 --> p51
-  p51 --> b133
-  b21 --> p52
-  p52 --> b133
-  b30 --> p54
-  p54 --> b133
-  b30 --> p55
-  p55 --> b133
-  b30 --> p56
-  p56 --> b133
-  b30 --> p62
-  p62 --> b133
-  b30 --> p63
-  p63 --> b133
-  b30 --> p64
-  p64 --> b133
-  b30 --> p65
-  p65 --> b133
-  b33 --> p67
-  p67 --> b133
-  b30 --> p68
-  p68 --> b133
-  b33 --> p69
-  p69 --> b133
-  b33 --> p75
-  p75 --> b133
-  b33 --> p76
-  p76 --> b133
-  b31 --> p79
-  p79 --> b133
-  b11 --> p80
-  p80 --> b133
-  b11 --> p81
-  p81 --> b133
-  b11 --> p84
-  p84 --> b133
-  b13 --> p85
-  p85 --> b133
-  b11 --> p86
-  p86 --> b133
-  b11 --> p87
-  p87 --> b133
-  b11 --> p88
-  p88 --> b133
-  b9 --> p89
-  p89 --> b133
-  b9 --> p90
-  p90 --> b133
-  b9 --> p91
-  p91 --> b133
-  b11 --> p92
-  p92 --> b133
-  b9 --> p93
-  p93 --> b133
-  b9 --> p94
-  p94 --> b133
-  b9 --> p95
-  p95 --> b133
-  b9 --> p96
-  p96 --> b133
-  b9 --> p97
-  p97 --> b133
-  b9 --> p98
-  p98 --> b133
-  b9 --> p99
-  p99 --> b133
-  b9 --> p100
-  p100 --> b133
-  b9 --> p101
-  p101 --> b133
-  b9 --> p105
-  p105 --> b133
-  b9 --> p106
-  p106 --> b133
-  b9 --> p107
-  p107 --> b133
-  b9 --> p108
-  p108 --> b133
-  b9 --> p111
-  p111 --> b133
-  b9 --> p112
-  p112 --> b133
-  b26 --> p113
-  p113 --> b133
-  b26 --> p114
-  p114 --> b133
-  b26 --> p115
-  p115 --> b133
-  b26 --> p116
-  p116 --> b133
-  b55 --> p117
-  p117 --> b133
-  b32 --> p118
-  p118 --> b133
-  b32 --> p119
-  p119 --> b133
-  b32 --> p123
-  p123 --> b133
-  b32 --> p124
-  p124 --> b133
-  b55 --> p125
-  p125 --> b133
-  b26 --> p126
-  p126 --> b133
-  b55 --> p127
-  p127 --> b133
-  b26 --> p128
-  p128 --> b133
-  b32 --> p129
-  p129 --> b133
-  b55 --> p130
-  p130 --> b133
-  b55 --> p131
-  p131 --> b133
-  b55 --> p132
-  p132 --> b133
-  b26 --> p133
-  p133 --> b133
-  b32 --> p134
-  p134 --> b133
-  b26 --> p135
-  p135 --> b133
-  b55 --> p136
-  p136 --> b133
-  b26 --> p137
-  p137 --> b133
-  b55 --> p139
-  p139 --> b133
-  b26 --> p140
-  p140 --> b133
-  b55 --> p141
-  p141 --> b133
-  b55 --> p142
-  p142 --> b133
-  b55 --> p143
-  p143 --> b133
-  b55 --> p146
-  p146 --> b133
-  b55 --> p147
-  p147 --> b133
-  b55 --> p148
-  p148 --> b133
-  b27 --> p154
-  p154 --> b133
-  b28 --> p166
-  p166 --> b133
-  b28 --> p167
-  p167 --> b133
-  b28 --> p169
-  p169 --> b133
-  b28 --> p171
-  p171 --> b133
-  b28 --> p173
-  p173 --> b133
-  b28 --> p174
-  p174 --> b133
-  b65 --> p176
-  p176 --> b133
-  b65 --> p178
-  p178 --> b133
-  b27 --> p184
-  p184 --> b133
-  b27 --> p186
-  p186 --> b133
-  b27 --> p188
-  p188 --> b133
-  b27 --> p194
-  p194 --> b133
-  b54 --> p197
-  p197 --> b133
-  b54 --> p198
-  p198 --> b133
-  b27 --> p199
-  p199 --> b133
-  b27 --> p200
-  p200 --> b133
-  b27 --> p201
-  p201 --> b133
-  b27 --> p203
-  p203 --> b133
-  b27 --> p205
-  p205 --> b133
-  b23 --> p206
-  p206 --> b133
-  b8 --> p209
-  p209 --> b133
-  b52 --> p210
-  p210 --> b133
-  b66 --> p211
-  p211 --> b133
-  b39 --> p212
-  p212 --> b133
-  b49 --> p213
-  p213 --> b133
-  b48 --> p214
-  p214 --> b133
-  b35 --> p216
-  p216 --> b133
-  b44 --> p220
-  p220 --> b133
-  b16 --> p222
-  p222 --> b133
-  b15 --> p223
-  p223 --> b133
-  b56 --> p225
-  p225 --> b133
-  b36 --> p226
-  p226 --> b133
-  b45 --> p227
-  p227 --> b133
-  b62 --> p228
-  p228 --> b133
-  b54 --> p230
-  p230 --> b133
-  b25 --> p233
-  p233 --> b133
-  b17 --> p234
-  p234 --> b133
-  b17 --> p236
-  p236 --> b133
-  b43 --> p237
-  p237 --> b133
-  b58 --> p239
-  p239 --> b133
+  p239["✔ PR #239: fix(storage): a browser that blocks localSt…"]:::merged
+  p240["✔ PR #240: fix(shared): a failed load of invitations i…"]:::merged
+  p241["✔ PR #241: docs: refresh PR snapshot to 239 PRs and au…"]:::merged
+  p243["✔ PR #243: Wrap the chat note in a per-request random…"]:::merged
+  p244["✔ PR #244: Attribute failed email sign-ins to the acco…"]:::merged
+  p245["✔ PR #245: fix(share): a share-link or people list tha…"]:::merged
+  p246["✔ PR #246: Write lastSignedIn at most every five minut…"]:::merged
+  p247["✔ PR #247: fix(backup): a failed load of cloud backups…"]:::merged
+  p249["✔ PR #249: Fix two search-filtering gaps: the sidebar'…"]:::merged
+  p250["✔ PR #250: test(e2e): the app renders when the browser…"]:::merged
+  p252["✔ PR #252: fix(sidebar): the open note's row shows the…"]:::merged
+  p253["✔ PR #253: Warn in production when no reCAPTCHA keys a…"]:::merged
+  p256["✔ PR #256: fix(storage): a refused sessionStorage no l…"]:::merged
+  p257["✔ PR #257: ci(security): retry the gitleaks download o…"]:::merged
+  p258["✔ PR #258: Pin third-party GitHub Actions to commit SH…"]:::merged
+  p259["✔ PR #259: fix(sharing): a pending-invitations list th…"]:::merged
+  p260["✔ PR #260: Give each signed token an audience, and che…"]:::merged
+  p265["✔ PR #265: fix(tags): deleting the last note with a ta…"]:::merged
+  p266["✔ PR #266: Log each security event as a JSON line on s…"]:::merged
+  p267["✔ PR #267: Test that netlify.toml repeats the security…"]:::merged
+  p268["✔ PR #268: fix(tags): the tag list follows notes that…"]:::merged
+  p269["✔ PR #269: Let JWT_SECRET be rotated without signing e…"]:::merged
+  p270["✔ PR #270: ci(security): dismiss the made-up JWT secre…"]:::merged
+  p271["✔ PR #271: Use Template from the grid no longer carrie…"]:::merged
+  p273["✔ PR #273: Refresh the tag list after a sync, an archi…"]:::merged
+  p274["✔ PR #274: Encrypt note titles at rest, not just conte…"]:::merged
+  p275["✔ PR #275: Restoring a backup no longer silently overw…"]:::merged
+  p276["✔ PR #276: Sweep version history orphaned by earlier p…"]:::merged
+  p277["✔ PR #277: A restore no longer puts the same note id i…"]:::merged
+  p278["✔ PR #278: Back then Use Template no longer discards t…"]:::merged
+  p279["✔ PR #279: Disable the version list while a restore is…"]:::merged
+  p280["✔ PR #280: Claude/sharp brahmagupta n7ckwv"]:::merged
+  p281["✔ PR #281: Recently Deleted no longer lets a race eras…"]:::merged
+  p282["✔ PR #282: AIChatBox no longer lets a stale saved-chat…"]:::merged
+  p283["✔ PR #283: Test the signed-in devices list"]:::merged
+  p285["✔ PR #285: Fix template preview Back button to properl…"]:::merged
+  p286["✔ PR #286: Test that leaving a template preview drops…"]:::merged
+  p287["✔ PR #287: Test the change-password form's guards"]:::merged
+  p288["✔ PR #288: Test the encryption key panel"]:::merged
+  p292["✔ PR #292: Test the two-step verification settings pan…"]:::merged
+  p299["✔ PR #299: Test the account panel's deletion guards"]:::merged
+  p301["✔ PR #301: docs: bring the README up to date with the…"]:::merged
+  p303["✔ PR #303: docs: retake the README screenshots from th…"]:::merged
+  p304["✔ PR #304: build: ignore GHSA-fc5q-39xc-vjpf in the au…"]:::merged
+  p313["✔ PR #313: build: remove the picomatch audit ignore"]:::merged
+  p374["✔ PR #374: Keep the list's search or tag view through…"]:::merged
+  p375["✔ PR #375: Close Share and Version History when no not…"]:::merged
+  p376["✔ PR #376: End the search or tag filter when a note is…"]:::merged
+  p378["✔ PR #378: Keep the shortcuts dialog's tab row from be…"]:::merged
+  p380["✔ PR #380: Let the share dialog's create-link row wrap…"]:::merged
+  p381["✔ PR #381: Replace characters a PDF font cannot draw,…"]:::merged
+  p382(["● PR #382: Show a whitespace-only note title as Untitl…"]):::open
+  b44 --> p2
+  p2 --> b264
+  b45 --> p3
+  p3 --> b264
+  b44 --> p4
+  p4 --> b264
+  b44 --> p5
+  p5 --> b264
+  b44 --> p6
+  p6 --> b264
+  b44 --> p7
+  p7 --> b264
+  b44 --> p9
+  p9 --> b264
+  b41 --> p10
+  p10 --> b264
+  b41 --> p11
+  p11 --> b264
+  b28 --> p12
+  p12 --> b264
+  b101 --> p13
+  p13 --> b264
+  b40 --> p14
+  p14 --> b264
+  b32 --> p15
+  p15 --> b264
+  b87 --> p16
+  p16 --> b264
+  b56 --> p17
+  p17 --> b32
+  b17 --> p18
+  p18 --> b264
+  b89 --> p19
+  p19 --> b264
+  b92 --> p20
+  p20 --> b264
+  b90 --> p21
+  p21 --> b92
+  b82 --> p22
+  p22 --> b264
+  b100 --> p23
+  p23 --> b264
+  b8 --> p24
+  p24 --> b264
+  b19 --> p25
+  p25 --> b8
+  b64 --> p26
+  p26 --> b264
+  b19 --> p27
+  p27 --> b264
+  b72 --> p28
+  p28 --> b264
+  b26 --> p29
+  p29 --> b72
+  b25 --> p30
+  p30 --> b26
+  b49 --> p32
+  p32 --> b264
+  b59 --> p33
+  p33 --> b49
+  b59 --> p34
+  p34 --> b264
+  b78 --> p36
+  p36 --> b264
+  b77 --> p37
+  p37 --> b264
+  b24 --> p46
+  p46 --> b264
+  b71 --> p47
+  p47 --> b24
+  b14 --> p49
+  p49 --> b71
+  b60 --> p50
+  p50 --> b264
+  b14 --> p51
+  p51 --> b264
+  b27 --> p52
+  p52 --> b264
+  b41 --> p54
+  p54 --> b264
+  b41 --> p55
+  p55 --> b264
+  b41 --> p56
+  p56 --> b264
+  b41 --> p62
+  p62 --> b264
+  b41 --> p63
+  p63 --> b264
+  b41 --> p64
+  p64 --> b264
+  b41 --> p65
+  p65 --> b264
+  b44 --> p67
+  p67 --> b264
+  b41 --> p68
+  p68 --> b264
+  b44 --> p69
+  p69 --> b264
+  b44 --> p75
+  p75 --> b264
+  b44 --> p76
+  p76 --> b264
+  b42 --> p79
+  p79 --> b264
+  b16 --> p80
+  p80 --> b264
+  b16 --> p81
+  p81 --> b264
+  b16 --> p84
+  p84 --> b264
+  b18 --> p85
+  p85 --> b264
+  b16 --> p86
+  p86 --> b264
+  b16 --> p87
+  p87 --> b264
+  b16 --> p88
+  p88 --> b264
+  b12 --> p89
+  p89 --> b264
+  b12 --> p90
+  p90 --> b264
+  b12 --> p91
+  p91 --> b264
+  b16 --> p92
+  p92 --> b264
+  b12 --> p93
+  p93 --> b264
+  b12 --> p94
+  p94 --> b264
+  b12 --> p95
+  p95 --> b264
+  b12 --> p96
+  p96 --> b264
+  b12 --> p97
+  p97 --> b264
+  b12 --> p98
+  p98 --> b264
+  b12 --> p99
+  p99 --> b264
+  b12 --> p100
+  p100 --> b264
+  b12 --> p101
+  p101 --> b264
+  b12 --> p105
+  p105 --> b264
+  b12 --> p106
+  p106 --> b264
+  b12 --> p107
+  p107 --> b264
+  b12 --> p108
+  p108 --> b264
+  b12 --> p111
+  p111 --> b264
+  b12 --> p112
+  p112 --> b264
+  b35 --> p113
+  p113 --> b264
+  b35 --> p114
+  p114 --> b264
+  b35 --> p115
+  p115 --> b264
+  b35 --> p116
+  p116 --> b264
+  b84 --> p117
+  p117 --> b264
+  b43 --> p118
+  p118 --> b264
+  b43 --> p119
+  p119 --> b264
+  b43 --> p123
+  p123 --> b264
+  b43 --> p124
+  p124 --> b264
+  b84 --> p125
+  p125 --> b264
+  b35 --> p126
+  p126 --> b264
+  b84 --> p127
+  p127 --> b264
+  b35 --> p128
+  p128 --> b264
+  b43 --> p129
+  p129 --> b264
+  b84 --> p130
+  p130 --> b264
+  b84 --> p131
+  p131 --> b264
+  b84 --> p132
+  p132 --> b264
+  b35 --> p133
+  p133 --> b264
+  b43 --> p134
+  p134 --> b264
+  b35 --> p135
+  p135 --> b264
+  b84 --> p136
+  p136 --> b264
+  b35 --> p137
+  p137 --> b264
+  b84 --> p139
+  p139 --> b264
+  b35 --> p140
+  p140 --> b264
+  b84 --> p141
+  p141 --> b264
+  b84 --> p142
+  p142 --> b264
+  b84 --> p143
+  p143 --> b264
+  b84 --> p146
+  p146 --> b264
+  b84 --> p147
+  p147 --> b264
+  b84 --> p148
+  p148 --> b264
+  b36 --> p154
+  p154 --> b264
+  b37 --> p166
+  p166 --> b264
+  b37 --> p167
+  p167 --> b264
+  b37 --> p169
+  p169 --> b264
+  b37 --> p171
+  p171 --> b264
+  b37 --> p173
+  p173 --> b264
+  b37 --> p174
+  p174 --> b264
+  b104 --> p176
+  p176 --> b264
+  b104 --> p178
+  p178 --> b264
+  b36 --> p184
+  p184 --> b264
+  b36 --> p186
+  p186 --> b264
+  b36 --> p188
+  p188 --> b264
+  b36 --> p194
+  p194 --> b264
+  b83 --> p197
+  p197 --> b264
+  b83 --> p198
+  p198 --> b264
+  b36 --> p199
+  p199 --> b264
+  b36 --> p200
+  p200 --> b264
+  b36 --> p201
+  p201 --> b264
+  b36 --> p203
+  p203 --> b264
+  b36 --> p205
+  p205 --> b264
+  b31 --> p206
+  p206 --> b264
+  b9 --> p209
+  p209 --> b264
+  b80 --> p210
+  p210 --> b264
+  b105 --> p211
+  p211 --> b264
+  b58 --> p212
+  p212 --> b264
+  b75 --> p213
+  p213 --> b264
+  b74 --> p214
+  p214 --> b264
+  b47 --> p216
+  p216 --> b264
+  b69 --> p220
+  p220 --> b264
+  b21 --> p222
+  p222 --> b264
+  b20 --> p223
+  p223 --> b264
+  b85 --> p225
+  p225 --> b264
+  b48 --> p226
+  p226 --> b264
+  b70 --> p227
+  p227 --> b264
+  b93 --> p228
+  p228 --> b264
+  b83 --> p230
+  p230 --> b264
+  b34 --> p233
+  p233 --> b264
+  b23 --> p234
+  p234 --> b264
+  b23 --> p236
+  p236 --> b264
+  b67 --> p237
+  p237 --> b264
+  b88 --> p239
+  p239 --> b264
+  b81 --> p240
+  p240 --> b264
+  b83 --> p241
+  p241 --> b264
+  b23 --> p243
+  p243 --> b264
+  b23 --> p244
+  p244 --> b264
+  b22 --> p245
+  p245 --> b264
+  b23 --> p246
+  p246 --> b264
+  b15 --> p247
+  p247 --> b264
+  b84 --> p249
+  p249 --> b264
+  b30 --> p250
+  p250 --> b264
+  b86 --> p252
+  p252 --> b264
+  b46 --> p253
+  p253 --> b264
+  b79 --> p256
+  p256 --> b264
+  b38 --> p257
+  p257 --> b264
+  b23 --> p258
+  p258 --> b264
+  b57 --> p259
+  p259 --> b264
+  b23 --> p260
+  p260 --> b264
+  b94 --> p265
+  p265 --> b264
+  b76 --> p266
+  p266 --> b264
+  b23 --> p267
+  p267 --> b264
+  b96 --> p268
+  p268 --> b264
+  b23 --> p269
+  p269 --> b264
+  b39 --> p270
+  p270 --> b264
+  b102 --> p271
+  p271 --> b264
+  b95 --> p273
+  p273 --> b264
+  b84 --> p274
+  p274 --> b264
+  b65 --> p275
+  p275 --> b264
+  b55 --> p276
+  p276 --> b264
+  b66 --> p277
+  p277 --> b264
+  b98 --> p278
+  p278 --> b264
+  b106 --> p279
+  p279 --> b264
+  b84 --> p280
+  p280 --> b264
+  b61 --> p281
+  p281 --> b264
+  b13 --> p282
+  p282 --> b264
+  b7 --> p283
+  p283 --> b264
+  b97 --> p285
+  p285 --> b264
+  b99 --> p286
+  p286 --> b264
+  b11 --> p287
+  p287 --> b264
+  b33 --> p288
+  p288 --> b264
+  b103 --> p292
+  p292 --> b264
+  b62 --> p299
+  p299 --> b264
+  b104 --> p301
+  p301 --> b264
+  b104 --> p303
+  p303 --> b264
+  b10 --> p304
+  p304 --> b264
+  b63 --> p313
+  p313 --> b264
+  b68 --> p374
+  p374 --> b264
+  b29 --> p375
+  p375 --> b264
+  b50 --> p376
+  p376 --> b264
+  b51 --> p378
+  p378 --> b264
+  b52 --> p380
+  p380 --> b264
+  b53 --> p381
+  p381 --> b264
+  b54 --> p382
+  p382 --> b264
   classDef source fill:#dbeafe,stroke:#1d4ed8,color:#0b2559
   classDef target fill:#ede9fe,stroke:#6d28d9,stroke-width:3px,color:#2e1065
   classDef open fill:#fef3c7,stroke:#b45309,stroke-width:2px,color:#451a03
@@ -675,57 +862,70 @@ flowchart LR
 </details>
 
 <details>
-<summary><b>dependabot/\*</b> — 46 PRs from 46 branches</summary>
+<summary><b>dependabot/\*</b> — 59 PRs from 59 branches</summary>
 
 ```mermaid
 flowchart LR
-  b88("dependabot/npm_and_yarn/npm_and_yarn-27833e7b9c"):::source
-  b133[["main"]]:::target
-  b89("dependabot/npm_and_yarn/npm_and_yarn-978e8b3dbc"):::source
-  b68("dependabot/github_actions/actions/dependency-review-action-5"):::source
-  b69("dependabot/github_actions/actions/setup-node-7"):::source
-  b67("dependabot/github_actions/actions/checkout-7"):::source
-  b90("dependabot/npm_and_yarn/production-09e46ccb0d"):::source
-  b81("dependabot/npm_and_yarn/development-9eb7ac6116"):::source
-  b87("dependabot/npm_and_yarn/nanoid-6.0.1"):::source
-  b86("dependabot/npm_and_yarn/multi-b251156d90"):::source
-  b109("dependabot/npm_and_yarn/vite-8.2.0"):::source
-  b91("dependabot/npm_and_yarn/production-2fdcc012cf"):::source
-  b73("dependabot/npm_and_yarn/development-1964815626"):::source
-  b101("dependabot/npm_and_yarn/production-c3f1864764"):::source
-  b110("dependabot/npm_and_yarn/vitejs/plugin-react-6.0.5"):::source
-  b106("dependabot/npm_and_yarn/superjson-2.2.6"):::source
-  b108("dependabot/npm_and_yarn/typescript-7.0.2"):::source
-  b107("dependabot/npm_and_yarn/types/node-26.2.0"):::source
-  b99("dependabot/npm_and_yarn/production-9c920bdf9d"):::source
-  b92("dependabot/npm_and_yarn/production-31f7a13e02"):::source
-  b79("dependabot/npm_and_yarn/development-788cdcced7"):::source
-  b111("dependabot/npm_and_yarn/vitest-4.1.11"):::source
-  b85("dependabot/npm_and_yarn/lucide-react-1.33.0"):::source
-  b70("dependabot/npm_and_yarn/cookie-2.0.1"):::source
-  b95("dependabot/npm_and_yarn/production-655c99dda2"):::source
-  b98("dependabot/npm_and_yarn/production-92a56b7ac3"):::source
-  b102("dependabot/npm_and_yarn/production-d0a67106f3"):::source
-  b83("dependabot/npm_and_yarn/development-f0a30c9284"):::source
-  b105("dependabot/npm_and_yarn/production-e6f33b74b1"):::source
-  b77("dependabot/npm_and_yarn/development-6c01857aeb"):::source
-  b112("dependabot/npm_and_yarn/vitest-5.0.0"):::source
-  b94("dependabot/npm_and_yarn/production-650828bdd8"):::source
-  b78("dependabot/npm_and_yarn/development-7287332dd0"):::source
-  b96("dependabot/npm_and_yarn/production-758d29f2c4"):::source
-  b80("dependabot/npm_and_yarn/development-82de031466"):::source
-  b84("dependabot/npm_and_yarn/dotenv-18.0.1"):::source
-  b104("dependabot/npm_and_yarn/production-dbd2f05899"):::source
-  b72("dependabot/npm_and_yarn/development-16f901862d"):::source
-  b103("dependabot/npm_and_yarn/production-db54ec02cd"):::source
-  b74("dependabot/npm_and_yarn/development-2637b4e444"):::source
-  b76("dependabot/npm_and_yarn/development-674bebbbf5"):::source
-  b100("dependabot/npm_and_yarn/production-b5409b357d"):::source
-  b75("dependabot/npm_and_yarn/development-5c9102ff68"):::source
-  b97("dependabot/npm_and_yarn/production-7655233194"):::source
-  b82("dependabot/npm_and_yarn/development-e6386c2419"):::source
-  b93("dependabot/npm_and_yarn/production-63beb193c5"):::source
-  b71("dependabot/npm_and_yarn/development-01e3ec5298"):::source
+  b137("dependabot/npm_and_yarn/npm_and_yarn-27833e7b9c"):::source
+  b264[["main"]]:::target
+  b138("dependabot/npm_and_yarn/npm_and_yarn-978e8b3dbc"):::source
+  b109("dependabot/github_actions/actions/dependency-review-action-5"):::source
+  b111("dependabot/github_actions/actions/setup-node-7"):::source
+  b108("dependabot/github_actions/actions/checkout-7"):::source
+  b139("dependabot/npm_and_yarn/production-09e46ccb0d"):::source
+  b125("dependabot/npm_and_yarn/development-9eb7ac6116"):::source
+  b136("dependabot/npm_and_yarn/nanoid-6.0.1"):::source
+  b135("dependabot/npm_and_yarn/multi-b251156d90"):::source
+  b163("dependabot/npm_and_yarn/vite-8.2.0"):::source
+  b142("dependabot/npm_and_yarn/production-2fdcc012cf"):::source
+  b116("dependabot/npm_and_yarn/development-1964815626"):::source
+  b154("dependabot/npm_and_yarn/production-c3f1864764"):::source
+  b164("dependabot/npm_and_yarn/vitejs/plugin-react-6.0.5"):::source
+  b160("dependabot/npm_and_yarn/superjson-2.2.6"):::source
+  b162("dependabot/npm_and_yarn/typescript-7.0.2"):::source
+  b161("dependabot/npm_and_yarn/types/node-26.2.0"):::source
+  b151("dependabot/npm_and_yarn/production-9c920bdf9d"):::source
+  b144("dependabot/npm_and_yarn/production-31f7a13e02"):::source
+  b122("dependabot/npm_and_yarn/development-788cdcced7"):::source
+  b165("dependabot/npm_and_yarn/vitest-4.1.11"):::source
+  b134("dependabot/npm_and_yarn/lucide-react-1.33.0"):::source
+  b112("dependabot/npm_and_yarn/cookie-2.0.1"):::source
+  b147("dependabot/npm_and_yarn/production-655c99dda2"):::source
+  b150("dependabot/npm_and_yarn/production-92a56b7ac3"):::source
+  b156("dependabot/npm_and_yarn/production-d0a67106f3"):::source
+  b130("dependabot/npm_and_yarn/development-f0a30c9284"):::source
+  b159("dependabot/npm_and_yarn/production-e6f33b74b1"):::source
+  b120("dependabot/npm_and_yarn/development-6c01857aeb"):::source
+  b166("dependabot/npm_and_yarn/vitest-5.0.0"):::source
+  b146("dependabot/npm_and_yarn/production-650828bdd8"):::source
+  b121("dependabot/npm_and_yarn/development-7287332dd0"):::source
+  b148("dependabot/npm_and_yarn/production-758d29f2c4"):::source
+  b124("dependabot/npm_and_yarn/development-82de031466"):::source
+  b132("dependabot/npm_and_yarn/dotenv-18.0.1"):::source
+  b158("dependabot/npm_and_yarn/production-dbd2f05899"):::source
+  b115("dependabot/npm_and_yarn/development-16f901862d"):::source
+  b157("dependabot/npm_and_yarn/production-db54ec02cd"):::source
+  b117("dependabot/npm_and_yarn/development-2637b4e444"):::source
+  b119("dependabot/npm_and_yarn/development-674bebbbf5"):::source
+  b153("dependabot/npm_and_yarn/production-b5409b357d"):::source
+  b118("dependabot/npm_and_yarn/development-5c9102ff68"):::source
+  b149("dependabot/npm_and_yarn/production-7655233194"):::source
+  b129("dependabot/npm_and_yarn/development-e6386c2419"):::source
+  b145("dependabot/npm_and_yarn/production-63beb193c5"):::source
+  b114("dependabot/npm_and_yarn/development-01e3ec5298"):::source
+  b152("dependabot/npm_and_yarn/production-b0467ed569"):::source
+  b127("dependabot/npm_and_yarn/development-b5a4472ed3"):::source
+  b113("dependabot/npm_and_yarn/cookie-2.0.2"):::source
+  b133("dependabot/npm_and_yarn/jsdom-31.0.0"):::source
+  b155("dependabot/npm_and_yarn/production-cb86fe7cd2"):::source
+  b131("dependabot/npm_and_yarn/development-f0e6b9aeba"):::source
+  b143("dependabot/npm_and_yarn/production-31c4f6a973"):::source
+  b126("dependabot/npm_and_yarn/development-a78d182e95"):::source
+  b110("dependabot/github_actions/actions/dependency-review-action-…"):::source
+  b141("dependabot/npm_and_yarn/production-1029ef5006"):::source
+  b128("dependabot/npm_and_yarn/development-ce3bbbcbe1"):::source
+  b140("dependabot/npm_and_yarn/production-0cb811039e"):::source
+  b123("dependabot/npm_and_yarn/development-7a7477b03e"):::source
   p31{{"✖ PR #31: chore(deps): Bump the npm_and_yarn group ac…"}}:::closed
   p35{{"✖ PR #35: chore(deps): Bump the npm_and_yarn group ac…"}}:::closed
   p38{{"✖ PR #38: chore(deps): Bump actions/dependency-review…"}}:::closed
@@ -772,98 +972,137 @@ flowchart LR
   p193["✔ PR #193: chore(deps-dev): Bump vite from 8.3.4 to 8.…"]:::merged
   p217["✔ PR #217: chore(deps): Bump the production group with…"]:::merged
   p218["✔ PR #218: chore(deps-dev): Bump the development group…"]:::merged
-  b88 --> p31
-  p31 --> b133
-  b89 --> p35
-  p35 --> b133
-  b68 --> p38
-  p38 --> b133
-  b69 --> p39
-  p39 --> b133
-  b67 --> p40
-  p40 --> b133
-  b90 --> p41
-  p41 --> b133
-  b81 --> p42
-  p42 --> b133
-  b87 --> p43
-  p43 --> b133
-  b86 --> p44
-  p44 --> b133
-  b109 --> p45
-  p45 --> b133
-  b91 --> p48
-  p48 --> b133
-  b73 --> p53
-  p53 --> b133
-  b101 --> p57
-  p57 --> b133
-  b110 --> p58
-  p58 --> b133
-  b106 --> p59
-  p59 --> b133
-  b108 --> p60
-  p60 --> b133
-  b107 --> p61
-  p61 --> b133
-  b99 --> p66
-  p66 --> b133
-  b92 --> p70
-  p70 --> b133
-  b79 --> p71
-  p71 --> b133
-  b111 --> p72
-  p72 --> b133
-  b85 --> p73
-  p73 --> b133
-  b70 --> p74
-  p74 --> b133
-  b95 --> p77
-  p77 --> b133
-  b98 --> p78
-  p78 --> b133
-  b102 --> p82
-  p82 --> b133
-  b83 --> p83
-  p83 --> b133
-  b105 --> p102
-  p102 --> b133
-  b77 --> p103
-  p103 --> b133
-  b112 --> p104
-  p104 --> b133
-  b94 --> p109
-  p109 --> b133
-  b78 --> p110
-  p110 --> b133
-  b96 --> p120
-  p120 --> b133
-  b80 --> p121
-  p121 --> b133
-  b84 --> p122
-  p122 --> b133
-  b104 --> p144
-  p144 --> b133
-  b72 --> p145
-  p145 --> b133
-  b103 --> p157
-  p157 --> b133
-  b74 --> p159
-  p159 --> b133
-  b76 --> p160
-  p160 --> b133
-  b100 --> p180
-  p180 --> b133
-  b75 --> p181
-  p181 --> b133
-  b97 --> p192
-  p192 --> b133
-  b82 --> p193
-  p193 --> b133
-  b93 --> p217
-  p217 --> b133
-  b71 --> p218
-  p218 --> b133
+  p261["✔ PR #261: build(deps): Bump the production group with…"]:::merged
+  p262["✔ PR #262: build(deps-dev): Bump the development group…"]:::merged
+  p263["✔ PR #263: build(deps): Bump cookie from 1.1.1 to 2.0.2"]:::merged
+  p264["✔ PR #264: build(deps-dev): Bump jsdom from 30.1.3 to…"]:::merged
+  p297["✔ PR #297: build(deps): Bump the production group with…"]:::merged
+  p298["✔ PR #298: build(deps-dev): Bump the development group…"]:::merged
+  p315["✔ PR #315: build(deps): Bump the production group with…"]:::merged
+  p316["✔ PR #316: build(deps-dev): Bump vitest from 5.1.0 to…"]:::merged
+  p343["✔ PR #343: build(deps): Bump actions/dependency-review…"]:::merged
+  p344["✔ PR #344: build(deps): Bump the production group with…"]:::merged
+  p345["✔ PR #345: build(deps-dev): Bump the development group…"]:::merged
+  p372["✔ PR #372: build(deps): Bump the production group with…"]:::merged
+  p373["✔ PR #373: build(deps-dev): Bump the development group…"]:::merged
+  b137 --> p31
+  p31 --> b264
+  b138 --> p35
+  p35 --> b264
+  b109 --> p38
+  p38 --> b264
+  b111 --> p39
+  p39 --> b264
+  b108 --> p40
+  p40 --> b264
+  b139 --> p41
+  p41 --> b264
+  b125 --> p42
+  p42 --> b264
+  b136 --> p43
+  p43 --> b264
+  b135 --> p44
+  p44 --> b264
+  b163 --> p45
+  p45 --> b264
+  b142 --> p48
+  p48 --> b264
+  b116 --> p53
+  p53 --> b264
+  b154 --> p57
+  p57 --> b264
+  b164 --> p58
+  p58 --> b264
+  b160 --> p59
+  p59 --> b264
+  b162 --> p60
+  p60 --> b264
+  b161 --> p61
+  p61 --> b264
+  b151 --> p66
+  p66 --> b264
+  b144 --> p70
+  p70 --> b264
+  b122 --> p71
+  p71 --> b264
+  b165 --> p72
+  p72 --> b264
+  b134 --> p73
+  p73 --> b264
+  b112 --> p74
+  p74 --> b264
+  b147 --> p77
+  p77 --> b264
+  b150 --> p78
+  p78 --> b264
+  b156 --> p82
+  p82 --> b264
+  b130 --> p83
+  p83 --> b264
+  b159 --> p102
+  p102 --> b264
+  b120 --> p103
+  p103 --> b264
+  b166 --> p104
+  p104 --> b264
+  b146 --> p109
+  p109 --> b264
+  b121 --> p110
+  p110 --> b264
+  b148 --> p120
+  p120 --> b264
+  b124 --> p121
+  p121 --> b264
+  b132 --> p122
+  p122 --> b264
+  b158 --> p144
+  p144 --> b264
+  b115 --> p145
+  p145 --> b264
+  b157 --> p157
+  p157 --> b264
+  b117 --> p159
+  p159 --> b264
+  b119 --> p160
+  p160 --> b264
+  b153 --> p180
+  p180 --> b264
+  b118 --> p181
+  p181 --> b264
+  b149 --> p192
+  p192 --> b264
+  b129 --> p193
+  p193 --> b264
+  b145 --> p217
+  p217 --> b264
+  b114 --> p218
+  p218 --> b264
+  b152 --> p261
+  p261 --> b264
+  b127 --> p262
+  p262 --> b264
+  b113 --> p263
+  p263 --> b264
+  b133 --> p264
+  p264 --> b264
+  b155 --> p297
+  p297 --> b264
+  b131 --> p298
+  p298 --> b264
+  b143 --> p315
+  p315 --> b264
+  b126 --> p316
+  p316 --> b264
+  b110 --> p343
+  p343 --> b264
+  b141 --> p344
+  p344 --> b264
+  b128 --> p345
+  p345 --> b264
+  b140 --> p372
+  p372 --> b264
+  b123 --> p373
+  p373 --> b264
   classDef source fill:#dbeafe,stroke:#1d4ed8,color:#0b2559
   classDef target fill:#ede9fe,stroke:#6d28d9,stroke-width:3px,color:#2e1065
   classDef open fill:#fef3c7,stroke:#b45309,stroke-width:2px,color:#451a03
@@ -874,27 +1113,98 @@ flowchart LR
 </details>
 
 <details>
-<summary><b>feat/\*</b> — 16 PRs from 16 branches</summary>
+<summary><b>feat/\*</b> — 88 PRs from 87 branches</summary>
 
 ```mermaid
 flowchart LR
-  b126("feat/owner-open-id-check"):::source
-  b133[["main"]]:::target
-  b120("feat/forge-api-key-check"):::source
-  b121("feat/forge-model-check"):::source
-  b122("feat/forge-transcription-model-check"):::source
-  b127("feat/render-external-url-check"):::source
-  b128("feat/vite-credential-names-check"):::source
-  b117("feat/aws-region-check"):::source
-  b125("feat/oauth-portal-url-check"):::source
-  b116("feat/aws-profile-check"):::source
-  b123("feat/http-proxy-check"):::source
-  b113("feat/all-proxy-check"):::source
-  b124("feat/no-proxy-check"):::source
-  b115("feat/aws-endpoint-url-check"):::source
-  b119("feat/aws-use-fips-check"):::source
-  b114("feat/aws-dualstack-check"):::source
-  b118("feat/aws-s3-us-east-1-check"):::source
+  b230("feat/owner-open-id-check"):::source
+  b264[["main"]]:::target
+  b197("feat/forge-api-key-check"):::source
+  b198("feat/forge-model-check"):::source
+  b199("feat/forge-transcription-model-check"):::source
+  b236("feat/render-external-url-check"):::source
+  b248("feat/vite-credential-names-check"):::source
+  b180("feat/aws-region-check"):::source
+  b226("feat/oauth-portal-url-check"):::source
+  b179("feat/aws-profile-check"):::source
+  b202("feat/http-proxy-check"):::source
+  b168("feat/all-proxy-check"):::source
+  b224("feat/no-proxy-check"):::source
+  b178("feat/aws-endpoint-url-check"):::source
+  b183("feat/aws-use-fips-check"):::source
+  b176("feat/aws-dualstack-check"):::source
+  b182("feat/aws-s3-us-east-1-check"):::source
+  b177("feat/aws-ec2-metadata-disabled-check"):::source
+  b171("feat/aws-config-file-check"):::source
+  b173("feat/aws-credentials-file-check"):::source
+  b170("feat/aws-checksum-check"):::source
+  b181("feat/aws-retry-check"):::source
+  b174("feat/aws-default-region-check"):::source
+  b184("feat/aws-web-identity-check"):::source
+  b172("feat/aws-container-credentials-check"):::source
+  b175("feat/aws-defaults-mode-check"):::source
+  b229("feat/outbound-tls-check"):::source
+  b188("feat/crash-log"):::source
+  b201("feat/graceful-shutdown"):::source
+  b245("feat/static-cache-headers"):::source
+  b169("feat/api-no-store"):::source
+  b206("feat/keepalive-timeout"):::source
+  b253("feat/ws-ping"):::source
+  b189("feat/db-pool-idle"):::source
+  b228("feat/outbound-timeout"):::source
+  b239("feat/retention-steps"):::source
+  b251("feat/ws-join-failure"):::source
+  b254("feat/ws-upgrade-url"):::source
+  b252("feat/ws-null-payload"):::source
+  b249("feat/ws-client-reconnect"):::source
+  b250("feat/ws-client-wake"):::source
+  b187("feat/collab-save-retry"):::source
+  b186("feat/collab-hold-room"):::source
+  b227("feat/offline-update-fold"):::source
+  b194("feat/flush-on-page-hide"):::source
+  b232("feat/persistent-storage"):::source
+  b238("feat/request-deadline"):::source
+  b240("feat/s3-timeout"):::source
+  b234("feat/problem-not-error"):::source
+  b244("feat/sidebar-hover-focus"):::source
+  b203("feat/icon-button-names"):::source
+  b191("feat/dialog-restore-focus"):::source
+  b196("feat/footer-singular"):::source
+  b200("feat/forgot-password-route"):::source
+  b231("feat/page-titles"):::source
+  b246("feat/sync-too-large"):::source
+  b193("feat/export-filename"):::source
+  b195("feat/folder-keyboard"):::source
+  b235("feat/recently-deleted-labels"):::source
+  b233("feat/plurals"):::source
+  b204("feat/input-labels"):::source
+  b185("feat/collab-expiry-labels"):::source
+  b241("feat/search-focus-x"):::source
+  b190("feat/deleted-list-race"):::source
+  b243("feat/shared-note-flush"):::source
+  b192("feat/drop-failure"):::source
+  b242("feat/share-activity-refresh"):::source
+  b205("feat/invite-reply-address"):::source
+  b247("feat/tag-filter-reload-race"):::source
+  b225("feat/note-reorder"):::source
+  b237("feat/reorder-e2e"):::source
+  b208("feat/next-item13"):::source
+  b207("feat/next-item10"):::source
+  b209("feat/next-item14"):::source
+  b223("feat/next-item9"):::source
+  b210("feat/next-item15"):::source
+  b211("feat/next-item17"):::source
+  b212("feat/next-item18"):::source
+  b213("feat/next-item19"):::source
+  b214("feat/next-item20"):::source
+  b215("feat/next-item21"):::source
+  b216("feat/next-item22"):::source
+  b217("feat/next-item23"):::source
+  b218("feat/next-item24"):::source
+  b219("feat/next-item25"):::source
+  b220("feat/next-item26"):::source
+  b221("feat/next-item27"):::source
+  b222("feat/next-item28"):::source
   p191["✔ PR #191: Warn when OWNER_OPEN_ID can match no account"]:::merged
   p195["✔ PR #195: Warn when BUILT_IN_FORGE_API_KEY cannot be…"]:::merged
   p196["✔ PR #196: Warn when BUILT_IN_FORGE_MODEL is not a mod…"]:::merged
@@ -910,39 +1220,255 @@ flowchart LR
   p231["✔ PR #231: Warn about AWS_ENDPOINT_URL: S3_ENDPOINT be…"]:::merged
   p232["✔ PR #232: Warn about AWS_USE_FIPS_ENDPOINT: only exac…"]:::merged
   p235["✔ PR #235: Warn about AWS_USE_DUALSTACK_ENDPOINT: only…"]:::merged
-  p238(["● PR #238: Warn about AWS_S3_US_EAST_1_REGIONAL_ENDPOI…"]):::open
-  b126 --> p191
-  p191 --> b133
-  b120 --> p195
-  p195 --> b133
-  b121 --> p196
-  p196 --> b133
-  b122 --> p202
-  p202 --> b133
-  b127 --> p204
-  p204 --> b133
-  b128 --> p207
-  p207 --> b133
-  b117 --> p208
-  p208 --> b133
-  b125 --> p215
-  p215 --> b133
-  b116 --> p219
-  p219 --> b133
-  b123 --> p221
-  p221 --> b133
-  b113 --> p224
-  p224 --> b133
-  b124 --> p229
-  p229 --> b133
-  b115 --> p231
-  p231 --> b133
-  b119 --> p232
-  p232 --> b133
-  b114 --> p235
-  p235 --> b133
-  b118 --> p238
-  p238 --> b133
+  p238["✔ PR #238: Warn about AWS_S3_US_EAST_1_REGIONAL_ENDPOI…"]:::merged
+  p242["✔ PR #242: Warn about AWS_EC2_METADATA_DISABLED values…"]:::merged
+  p248["✔ PR #248: Warn about an AWS_CONFIG_FILE the SDK canno…"]:::merged
+  p251["✔ PR #251: Warn about an AWS_SHARED_CREDENTIALS_FILE t…"]:::merged
+  p255["✔ PR #255: Warn about AWS checksum settings the SDK ig…"]:::merged
+  p272["✔ PR #272: Warn about AWS retry settings the SDK ignor…"]:::merged
+  p284["✔ PR #284: Warn when AWS_DEFAULT_REGION is set and the…"]:::merged
+  p289["✔ PR #289: Warn about a web identity role the SDK woul…"]:::merged
+  p290["✔ PR #290: Warn about container credential settings th…"]:::merged
+  p293["✔ PR #293: Warn when AWS_DEFAULTS_MODE would stop the…"]:::merged
+  p294["✔ PR #294: Warn about outbound TLS settings that disab…"]:::merged
+  p295["✔ PR #295: Say why the process is dying, then die as N…"]:::merged
+  p296["✔ PR #296: Drain on SIGTERM instead of dying mid-reque…"]:::merged
+  p300["✔ PR #300: Cache hashed build assets for a year and re…"]:::merged
+  p302["✔ PR #302: Mark every /api response no-store"]:::merged
+  p305["✔ PR #305: Keep idle connections open longer than a pr…"]:::merged
+  p306["✔ PR #306: Ping collaboration sockets and drop the one…"]:::merged
+  p307["✔ PR #307: Make the MySQL pool drop idle connections b…"]:::merged
+  p308["✔ PR #308: Give calls to Google, the email provider, r…"]:::merged
+  p309["✔ PR #309: Keep the retention job's other steps runnin…"]:::merged
+  p310["✔ PR #310: Close one socket, not the process, when joi…"]:::merged
+  p311["✔ PR #311: Stop one malformed upgrade request from end…"]:::merged
+  p312["✔ PR #312: Reject a frame whose payload is null before…"]:::merged
+  p314["✔ PR #314: Keep the collaboration client reconnecting…"]:::merged
+  p317["✔ PR #317: Reconnect the collaboration client when the…"]:::merged
+  p318["✔ PR #318: Retry a failed collaboration save on its own"]:::merged
+  p319["✔ PR #319: Hold an empty room until its last write has…"]:::merged
+  p320["✔ PR #320: Fold updates queued offline into one, up to…"]:::merged
+  p321["✔ PR #321: Flush the autosave debounce when the page i…"]:::merged
+  p322["✔ PR #322: Ask the browser to keep the notes' storage"]:::merged
+  p323["✔ PR #323: Give API requests a deadline so a stalled o…"]:::merged
+  p324["✔ PR #324: Give S3 requests a connection and idle time…"]:::merged
+  p325["✔ PR #325: Report a failed save as a message, not by r…"]:::merged
+  p326["✔ PR #326: Keep a sidebar row's buttons while the poin…"]:::merged
+  p327["✔ PR #327: Name the icon-only buttons that had no acce…"]:::merged
+  p328["✔ PR #328: Put focus back where it was when a dialog c…"]:::merged
+  p329["✔ PR #329: Say 1 word and keep the editor footer on on…"]:::merged
+  p330["✔ PR #330: Give the password-changed email's link a pa…"]:::merged
+  p331["✔ PR #331: Give each page a title of its own"]:::merged
+  p332["✔ PR #332: Say on this device that a note is too large…"]:::merged
+  p333["✔ PR #333: Name exported files with exportFilename, no…"]:::merged
+  p334["✔ PR #334: Let a folder's name expand and collapse it,…"]:::merged
+  p335["✔ PR #335: Name the Recently Deleted permanent-delete…"]:::merged
+  p336["✔ PR #336: Say 1 character, not 1 characters, in the c…"]:::merged
+  p337["✔ PR #337: Name the folder rename box and cancel an em…"]:::merged
+  p338["✔ PR #338: Say so when a note link's id is not a numbe…"]:::merged
+  p339["✔ PR #339: Drop a search or reload answer that a newer…"]:::merged
+  p340["✔ PR #340: Refuse to restore a version into a differen…"]:::merged
+  p341["✔ PR #341: Save a locally shared note's last edit when…"]:::merged
+  p342["✔ PR #342: Say so when a drag and drop move fails to s…"]:::merged
+  p346["✔ PR #346: Don't report a share created or revoked as…"]:::merged
+  p347["✔ PR #347: Name the address that was invited, not the…"]:::merged
+  p348["✔ PR #348: Number the reload that ends a tag filter"]:::merged
+  p349["✔ PR #349: Leave a reordered note where it was dropped"]:::merged
+  p350["✔ PR #350: Pin the reorder fix in real Chromium"]:::merged
+  p351["✔ PR #351: Keep a shared note's edit from splitting an…"]:::merged
+  p352["✔ PR #352: Remove imports and constants nothing reads"]:::merged
+  p353["✔ PR #353: Keep a saved chat's title from ending in ha…"]:::merged
+  p354["✔ PR #354: Correct the body-size comment on the transc…"]:::merged
+  p355["✔ PR #355: Do not cut an emoji in half in a download's…"]:::merged
+  p356["✔ PR #356: Remove a new chat's conversation row when i…"]:::merged
+  p358["✔ PR #358: Feat/next item18"]:::merged
+  p361["✔ PR #361: Map every branch to an area and record the…"]:::merged
+  p362["✔ PR #362: Sort the tag list alphabetically, not by ch…"]:::merged
+  p363["✔ PR #363: Number a version snapshot one past the high…"]:::merged
+  p364["✔ PR #364: Trim the search query before looking for it"]:::merged
+  p365["✔ PR #365: Check every user-owned table against delete…"]:::merged
+  p366["✔ PR #366: Replace recovery codes in one transaction"]:::merged
+  p367["✔ PR #367: Confirm two-step verification and store its…"]:::merged
+  p368["✔ PR #368: Write the paired chat and two-step statemen…"]:::merged
+  p369["✔ PR #369: Spend an invitation and grant access in one…"]:::merged
+  p370["✔ PR #370: Name the browser on iOS and Android in the…"]:::merged
+  p371["✔ PR #371: Let the robot check retry after its script…"]:::merged
+  b230 --> p191
+  p191 --> b264
+  b197 --> p195
+  p195 --> b264
+  b198 --> p196
+  p196 --> b264
+  b199 --> p202
+  p202 --> b264
+  b236 --> p204
+  p204 --> b264
+  b248 --> p207
+  p207 --> b264
+  b180 --> p208
+  p208 --> b264
+  b226 --> p215
+  p215 --> b264
+  b179 --> p219
+  p219 --> b264
+  b202 --> p221
+  p221 --> b264
+  b168 --> p224
+  p224 --> b264
+  b224 --> p229
+  p229 --> b264
+  b178 --> p231
+  p231 --> b264
+  b183 --> p232
+  p232 --> b264
+  b176 --> p235
+  p235 --> b264
+  b182 --> p238
+  p238 --> b264
+  b177 --> p242
+  p242 --> b264
+  b171 --> p248
+  p248 --> b264
+  b173 --> p251
+  p251 --> b264
+  b170 --> p255
+  p255 --> b264
+  b181 --> p272
+  p272 --> b264
+  b174 --> p284
+  p284 --> b264
+  b184 --> p289
+  p289 --> b264
+  b172 --> p290
+  p290 --> b264
+  b175 --> p293
+  p293 --> b264
+  b229 --> p294
+  p294 --> b264
+  b188 --> p295
+  p295 --> b264
+  b201 --> p296
+  p296 --> b264
+  b245 --> p300
+  p300 --> b264
+  b169 --> p302
+  p302 --> b264
+  b206 --> p305
+  p305 --> b264
+  b253 --> p306
+  p306 --> b264
+  b189 --> p307
+  p307 --> b264
+  b228 --> p308
+  p308 --> b264
+  b239 --> p309
+  p309 --> b264
+  b251 --> p310
+  p310 --> b264
+  b254 --> p311
+  p311 --> b264
+  b252 --> p312
+  p312 --> b264
+  b249 --> p314
+  p314 --> b264
+  b250 --> p317
+  p317 --> b264
+  b187 --> p318
+  p318 --> b264
+  b186 --> p319
+  p319 --> b264
+  b227 --> p320
+  p320 --> b264
+  b194 --> p321
+  p321 --> b264
+  b232 --> p322
+  p322 --> b264
+  b238 --> p323
+  p323 --> b264
+  b240 --> p324
+  p324 --> b264
+  b234 --> p325
+  p325 --> b264
+  b244 --> p326
+  p326 --> b264
+  b203 --> p327
+  p327 --> b264
+  b191 --> p328
+  p328 --> b264
+  b196 --> p329
+  p329 --> b264
+  b200 --> p330
+  p330 --> b264
+  b231 --> p331
+  p331 --> b264
+  b246 --> p332
+  p332 --> b264
+  b193 --> p333
+  p333 --> b264
+  b195 --> p334
+  p334 --> b264
+  b235 --> p335
+  p335 --> b264
+  b233 --> p336
+  p336 --> b264
+  b204 --> p337
+  p337 --> b264
+  b185 --> p338
+  p338 --> b264
+  b241 --> p339
+  p339 --> b264
+  b190 --> p340
+  p340 --> b264
+  b243 --> p341
+  p341 --> b264
+  b192 --> p342
+  p342 --> b264
+  b242 --> p346
+  p346 --> b264
+  b205 --> p347
+  p347 --> b264
+  b247 --> p348
+  p348 --> b264
+  b225 --> p349
+  p349 --> b264
+  b237 --> p350
+  p350 --> b264
+  b208 --> p351
+  p351 --> b264
+  b207 --> p352
+  p352 --> b264
+  b209 --> p353
+  p353 --> b264
+  b223 --> p354
+  p354 --> b264
+  b210 --> p355
+  p355 --> b264
+  b211 --> p356
+  p356 --> b264
+  b212 --> p358
+  p358 --> b264
+  b212 --> p361
+  p361 --> b264
+  b213 --> p362
+  p362 --> b264
+  b214 --> p363
+  p363 --> b264
+  b215 --> p364
+  p364 --> b264
+  b216 --> p365
+  p365 --> b264
+  b217 --> p366
+  p366 --> b264
+  b218 --> p367
+  p367 --> b264
+  b219 --> p368
+  p368 --> b264
+  b220 --> p369
+  p369 --> b264
+  b221 --> p370
+  p370 --> b264
+  b222 --> p371
+  p371 --> b264
   classDef source fill:#dbeafe,stroke:#1d4ed8,color:#0b2559
   classDef target fill:#ede9fe,stroke:#6d28d9,stroke-width:3px,color:#2e1065
   classDef open fill:#fef3c7,stroke:#b45309,stroke-width:2px,color:#451a03
@@ -953,19 +1479,31 @@ flowchart LR
 </details>
 
 <details>
-<summary><b>fix/\*</b> — 2 PRs from 2 branches</summary>
+<summary><b>fix/\*</b> — 5 PRs from 5 branches</summary>
 
 ```mermaid
 flowchart LR
-  b131("fix/follow-redirects-override"):::source
-  b133[["main"]]:::target
-  b129("fix/body-parser-lockfile"):::source
+  b260("fix/follow-redirects-override"):::source
+  b264[["main"]]:::target
+  b257("fix/body-parser-lockfile"):::source
+  b256("fix/aws-test-probes-hermetic"):::source
+  b259("fix/dompurify-audit"):::source
+  b261("fix/imds-test-case"):::source
   p185["✔ PR #185: Pin follow-redirects to 1.16.1 or later to…"]:::merged
   p189["✔ PR #189: Move body-parser to 2.4.0 to clear a high-s…"]:::merged
-  b131 --> p185
-  p185 --> b133
-  b129 --> p189
-  p189 --> b133
+  p291["✔ PR #291: test: keep the real-SDK probes from reading…"]:::merged
+  p357["✔ PR #357: Raise the dompurify override to 3.5.0 to cl…"]:::merged
+  p359["✔ PR #359: Test the metadata switch with #quot;false#quot; inste…"]:::merged
+  b260 --> p185
+  p185 --> b264
+  b257 --> p189
+  p189 --> b264
+  b256 --> p291
+  p291 --> b264
+  b259 --> p357
+  p357 --> b264
+  b261 --> p359
+  p359 --> b264
   classDef source fill:#dbeafe,stroke:#1d4ed8,color:#0b2559
   classDef target fill:#ede9fe,stroke:#6d28d9,stroke-width:3px,color:#2e1065
   classDef open fill:#fef3c7,stroke:#b45309,stroke-width:2px,color:#451a03
@@ -976,15 +1514,17 @@ flowchart LR
 </details>
 
 <details>
-<summary><b>other</b> — 26 PRs from 4 branches</summary>
+<summary><b>other</b> — 28 PRs from 6 branches</summary>
 
 ```mermaid
 flowchart LR
   b0("VijayKumaro7-patch-1"):::source
-  b133[["main"]]:::target
+  b264[["main"]]:::target
   b1("agent-page-loading-issues-5969"):::source
   b5("ccr-267c97b9-v3gdqn"):::source
   b6("ccr-843c0353-x2ge1n"):::source
+  b167("docs/branching-codeowners"):::source
+  b107("cloud/e2e-in-ci"):::source
   p1["✔ PR #1: Add files via upload"]:::merged
   p8["✔ PR #8: Troubleshooting page loading issues"]:::merged
   p138["✔ PR #138: Add an nginx reverse-proxy config for self-…"]:::merged
@@ -1011,58 +1551,64 @@ flowchart LR
   p183["✔ PR #183: Warn when AWS_SECRET_ACCESS_KEY has whitesp…"]:::merged
   p187["✔ PR #187: Warn when AWS_SESSION_TOKEN is mangled, orp…"]:::merged
   p190["✔ PR #190: Warn when BUILT_IN_FORGE_API_URL cannot be…"]:::merged
+  p360["✔ PR #360: Add CODEOWNERS and the branch prefix policy"]:::merged
+  p379["✔ PR #379: Run the browser tests in CI"]:::merged
   b0 --> p1
-  p1 --> b133
+  p1 --> b264
   b1 --> p8
-  p8 --> b133
+  p8 --> b264
   b5 --> p138
-  p138 --> b133
+  p138 --> b264
   b6 --> p149
-  p149 --> b133
+  p149 --> b264
   b6 --> p150
-  p150 --> b133
+  p150 --> b264
   b6 --> p151
-  p151 --> b133
+  p151 --> b264
   b6 --> p152
-  p152 --> b133
+  p152 --> b264
   b6 --> p153
-  p153 --> b133
+  p153 --> b264
   b6 --> p155
-  p155 --> b133
+  p155 --> b264
   b6 --> p156
-  p156 --> b133
+  p156 --> b264
   b6 --> p158
-  p158 --> b133
+  p158 --> b264
   b6 --> p161
-  p161 --> b133
+  p161 --> b264
   b6 --> p162
-  p162 --> b133
+  p162 --> b264
   b6 --> p163
-  p163 --> b133
+  p163 --> b264
   b6 --> p164
-  p164 --> b133
+  p164 --> b264
   b6 --> p165
-  p165 --> b133
+  p165 --> b264
   b6 --> p168
-  p168 --> b133
+  p168 --> b264
   b6 --> p170
-  p170 --> b133
+  p170 --> b264
   b6 --> p172
-  p172 --> b133
+  p172 --> b264
   b6 --> p175
-  p175 --> b133
+  p175 --> b264
   b6 --> p177
-  p177 --> b133
+  p177 --> b264
   b6 --> p179
-  p179 --> b133
+  p179 --> b264
   b6 --> p182
-  p182 --> b133
+  p182 --> b264
   b6 --> p183
-  p183 --> b133
+  p183 --> b264
   b6 --> p187
-  p187 --> b133
+  p187 --> b264
   b6 --> p190
-  p190 --> b133
+  p190 --> b264
+  b167 --> p360
+  p360 --> b264
+  b107 --> p379
+  p379 --> b264
   classDef source fill:#dbeafe,stroke:#1d4ed8,color:#0b2559
   classDef target fill:#ede9fe,stroke:#6d28d9,stroke-width:3px,color:#2e1065
   classDef open fill:#fef3c7,stroke:#b45309,stroke-width:2px,color:#451a03
@@ -1074,7 +1620,7 @@ flowchart LR
 
 ## C. Pull Request Inventory
 
-All 239 PRs (open, merged and closed) in VijayKumaro7/NotionAI_Notepad, oldest first. Nothing was filtered out; see section F for the retrieval details.
+All 380 PRs (open, merged and closed) in VijayKumaro7/NotionAI_Notepad, oldest first. Nothing was filtered out; see section F for the retrieval details.
 
 | PR | Title | Source Branch | Target Branch | Status | Author | PR Link | Created | Merged / Closed |
 |---|---|---|---|---|---|---|---|---|
@@ -1315,8 +1861,149 @@ All 239 PRs (open, merged and closed) in VijayKumaro7/NotionAI_Notepad, oldest f
 | #235 | Warn about AWS\_USE\_DUALSTACK\_ENDPOINT: only exactly true turns it on, and it cannot be combined with a custom endpoint | `feat/aws-dualstack-check` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/235) | 2026-11-04 | 2026-11-05 (merged) |
 | #236 | Enforce database TLS checks and add foreign keys to the collaboration tables | `claude/compassionate-hamilton-sjcjei` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/236) | 2026-11-05 | 2026-11-05 (merged) |
 | #237 | fix(restore): file a restored note under a folder that exists | `claude/restore-into-existing-folder` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/237) | 2026-11-05 | 2026-11-05 (merged) |
-| #238 | Warn about AWS\_S3\_US\_EAST\_1\_REGIONAL\_ENDPOINT: the installed SDK never reads it | `feat/aws-s3-us-east-1-check` | `main` | Open | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/238) | 2026-11-05 | — |
-| #239 | fix(storage): a browser that blocks localStorage no longer blanks the app | `claude/storage-blocked-does-not-blank-the-app` | `main` | Open | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/239) | 2026-11-05 | — |
+| #238 | Warn about AWS\_S3\_US\_EAST\_1\_REGIONAL\_ENDPOINT: the installed SDK never reads it | `feat/aws-s3-us-east-1-check` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/238) | 2026-11-05 | 2026-11-06 (merged) |
+| #239 | fix(storage): a browser that blocks localStorage no longer blanks the app | `claude/storage-blocked-does-not-blank-the-app` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/239) | 2026-11-05 | 2026-11-06 (merged) |
+| #240 | fix(shared): a failed load of invitations is not reported as none | `claude/shared-with-me-load-error` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/240) | 2026-11-05 | 2026-11-06 (merged) |
+| #241 | docs: refresh PR snapshot to 239 PRs and automate the refresh | `claude/sharp-archimedes-cvyw57` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/241) | 2026-11-05 | 2026-11-06 (merged) |
+| #242 | Warn about AWS\_EC2\_METADATA\_DISABLED values that read as off but disable the instance role | `feat/aws-ec2-metadata-disabled-check` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/242) | 2026-11-05 | 2026-11-06 (merged) |
+| #243 | Wrap the chat note in a per-request random tag (INFO-10) | `claude/compassionate-hamilton-sjcjei` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/243) | 2026-11-05 | 2026-11-06 (merged) |
+| #244 | Attribute failed email sign-ins to the account they targeted (INFO-11) | `claude/compassionate-hamilton-sjcjei` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/244) | 2026-11-06 | 2026-11-06 (merged) |
+| #245 | fix(share): a share-link or people list that has not loaded is not reported as empty | `claude/collaborators-panel-load-errors` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/245) | 2026-11-06 | 2026-11-06 (merged) |
+| #246 | Write lastSignedIn at most every five minutes (INFO-12) | `claude/compassionate-hamilton-sjcjei` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/246) | 2026-11-06 | 2026-11-07 (merged) |
+| #247 | fix(backup): a failed load of cloud backups is not reported as none | `claude/cloud-backup-list-load-error` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/247) | 2026-11-06 | 2026-11-07 (merged) |
+| #248 | Warn about an AWS\_CONFIG\_FILE the SDK cannot read | `feat/aws-config-file-check` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/248) | 2026-11-06 | 2026-11-07 (merged) |
+| #249 | Fix two search-filtering gaps: the sidebar's wording and the backup schedule | `claude/sharp-brahmagupta-n7ckwv` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/249) | 2026-11-06 | 2026-11-07 (merged) |
+| #250 | test(e2e): the app renders when the browser refuses site storage | `claude/e2e-storage-blocked` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/250) | 2026-11-06 | 2026-11-09 (merged) |
+| #251 | Warn about an AWS\_SHARED\_CREDENTIALS\_FILE the SDK cannot read | `feat/aws-credentials-file-check` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/251) | 2026-11-06 | 2026-11-08 (merged) |
+| #252 | fix(sidebar): the open note's row shows the title as it is typed | `claude/sidebar-shows-live-title` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/252) | 2026-11-06 | 2026-11-09 (merged) |
+| #253 | Warn in production when no reCAPTCHA keys are set (INFO-06) | `claude/info-06-recaptcha-warning` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/253) | 2026-11-06 | 2026-11-09 (merged) |
+| #255 | Warn about AWS checksum settings the SDK ignores | `feat/aws-checksum-check` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/255) | 2026-11-07 | 2026-11-09 (merged) |
+| #256 | fix(storage): a refused sessionStorage no longer blanks the workspace | `claude/session-storage-blocked` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/256) | 2026-11-08 | 2026-11-09 (merged) |
+| #257 | ci(security): retry the gitleaks download on a 5xx | `claude/gitleaks-download-retry` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/257) | 2026-11-09 | 2026-11-09 (merged) |
+| #258 | Pin third-party GitHub Actions to commit SHAs (INFO-13) | `claude/compassionate-hamilton-sjcjei` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/258) | 2026-11-09 | 2026-11-09 (merged) |
+| #259 | fix(sharing): a pending-invitations list that failed to load says so | `claude/pending-invites-load-failed` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/259) | 2026-11-09 | 2026-11-09 (merged) |
+| #260 | Give each signed token an audience, and check it (INFO-05) | `claude/compassionate-hamilton-sjcjei` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/260) | 2026-11-09 | 2026-11-10 (merged) |
+| #261 | build(deps): Bump the production group with 9 updates | `dependabot/npm_and_yarn/production-b0467ed569` | `main` | Merged | dependabot\[bot\] | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/261) | 2026-11-10 | 2026-11-10 (merged) |
+| #262 | build(deps-dev): Bump the development group with 6 updates | `dependabot/npm_and_yarn/development-b5a4472ed3` | `main` | Merged | dependabot\[bot\] | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/262) | 2026-11-10 | 2026-11-10 (merged) |
+| #263 | build(deps): Bump cookie from 1.1.1 to 2.0.2 | `dependabot/npm_and_yarn/cookie-2.0.2` | `main` | Merged | dependabot\[bot\] | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/263) | 2026-11-10 | 2026-11-10 (merged) |
+| #264 | build(deps-dev): Bump jsdom from 30.1.3 to 31.0.0 | `dependabot/npm_and_yarn/jsdom-31.0.0` | `main` | Merged | dependabot\[bot\] | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/264) | 2026-11-10 | 2026-11-10 (merged) |
+| #265 | fix(tags): deleting the last note with a tag ends its filter and drops it from the list | `claude/tag-filter-follows-notes` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/265) | 2026-11-10 | 2026-11-10 (merged) |
+| #266 | Log each security event as a JSON line on stdout as well as in the table | `claude/security-events-stdout` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/266) | 2026-11-10 | 2026-11-10 (merged) |
+| #267 | Test that netlify.toml repeats the security headers the server sends (INFO-04) | `claude/compassionate-hamilton-sjcjei` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/267) | 2026-11-10 | 2026-11-10 (merged) |
+| #268 | fix(tags): the tag list follows notes that arrive by sync, restore or backup | `claude/tags-refresh-on-restore-and-sync` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/268) | 2026-11-10 | 2026-11-10 (merged) |
+| #269 | Let JWT\_SECRET be rotated without signing everyone out (JWT\_SECRET\_PREVIOUS) | `claude/compassionate-hamilton-sjcjei` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/269) | 2026-11-10 | 2026-11-11 (merged) |
+| #270 | ci(security): dismiss the made-up JWT secret in the rotation tests | `claude/gitleaksignore-rotation-fixture` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/270) | 2026-11-10 | 2026-11-11 (merged) |
+| #271 | Use Template from the grid no longer carries another template's blanks | `claude/template-selector-leak` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/271) | 2026-11-10 | 2026-11-11 (merged) |
+| #272 | Warn about AWS retry settings the SDK ignores or misreads | `feat/aws-retry-check` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/272) | 2026-11-10 | 2026-11-11 (merged) |
+| #273 | Refresh the tag list after a sync, an archive restore and a restore from the bin | `claude/tag-list-refresh` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/273) | 2026-11-10 | 2026-11-11 (merged) |
+| #274 | Encrypt note titles at rest, not just content | `claude/sharp-brahmagupta-n7ckwv` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/274) | 2026-11-10 | 2026-11-12 (merged) |
+| #275 | Restoring a backup no longer silently overwrites a newer bin entry | `claude/restore-bin-protection` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/275) | 2026-11-11 | 2026-11-12 (merged) |
+| #276 | Sweep version history orphaned by earlier permanent deletes | `claude/orphaned-versions` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/276) | 2026-11-12 | 2026-11-12 (merged) |
+| #277 | A restore no longer puts the same note id in both stores at once | `claude/restore-cross-store-split` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/277) | 2026-11-12 | 2026-11-12 (merged) |
+| #278 | Back then Use Template no longer discards that template's own typed values | `claude/template-back-button-leak` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/278) | 2026-11-12 | 2026-11-12 (merged) |
+| #279 | Disable the version list while a restore is running | `claude/version-restore-busy` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/279) | 2026-11-12 | 2026-11-12 (merged) |
+| #280 | Claude/sharp brahmagupta n7ckwv | `claude/sharp-brahmagupta-n7ckwv` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/280) | 2026-11-12 | 2026-11-12 (merged) |
+| #281 | Recently Deleted no longer lets a race erase a restored note's history | `claude/recently-deleted-busy-race` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/281) | 2026-11-12 | 2026-11-12 (merged) |
+| #282 | AIChatBox no longer lets a stale saved-chat reply overwrite a newer one | `claude/chat-switch-stale-reply` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/282) | 2026-11-12 | 2026-11-12 (merged) |
+| #283 | Test the signed-in devices list | `claude/active-sessions-test` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/283) | 2026-11-12 | 2026-11-12 (merged) |
+| #284 | Warn when AWS\_DEFAULT\_REGION is set and the backup client ignores it | `feat/aws-default-region-check` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/284) | 2026-11-12 | 2026-11-12 (merged) |
+| #285 | Fix template preview Back button to properly abandon in-flight drafts | `claude/template-back-abandon` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/285) | 2026-11-12 | 2026-11-12 (merged) |
+| #286 | Test that leaving a template preview drops a draft still running | `claude/template-draft-abandon-test` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/286) | 2026-11-12 | 2026-11-13 (merged) |
+| #287 | Test the change-password form's guards | `claude/change-password-test` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/287) | 2026-11-13 | 2026-11-13 (merged) |
+| #288 | Test the encryption key panel | `claude/encryption-key-test` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/288) | 2026-11-13 | 2026-11-13 (merged) |
+| #289 | Warn about a web identity role the SDK would skip or fail on | `feat/aws-web-identity-check` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/289) | 2026-11-13 | 2026-11-13 (merged) |
+| #290 | Warn about container credential settings the SDK refuses or fails on | `feat/aws-container-credentials-check` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/290) | 2026-11-13 | 2026-11-13 (merged) |
+| #291 | test: keep the real-SDK probes from reading the machine's AWS files | `fix/aws-test-probes-hermetic` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/291) | 2026-11-13 | 2026-11-13 (merged) |
+| #292 | Test the two-step verification settings panel | `claude/two-factor-settings-test` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/292) | 2026-11-13 | 2026-11-13 (merged) |
+| #293 | Warn when AWS\_DEFAULTS\_MODE would stop the server at the first backup | `feat/aws-defaults-mode-check` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/293) | 2026-11-13 | 2026-11-13 (merged) |
+| #294 | Warn about outbound TLS settings that disable or silently skip certificate checks | `feat/outbound-tls-check` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/294) | 2026-11-14 | 2026-11-14 (merged) |
+| #295 | Say why the process is dying, then die as Node would have | `feat/crash-log` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/295) | 2026-11-15 | 2026-11-15 (merged) |
+| #296 | Drain on SIGTERM instead of dying mid-request | `feat/graceful-shutdown` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/296) | 2026-11-16 | 2026-11-16 (merged) |
+| #297 | build(deps): Bump the production group with 10 updates | `dependabot/npm_and_yarn/production-cb86fe7cd2` | `main` | Merged | dependabot\[bot\] | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/297) | 2026-11-17 | 2026-11-17 (merged) |
+| #298 | build(deps-dev): Bump the development group with 6 updates | `dependabot/npm_and_yarn/development-f0e6b9aeba` | `main` | Merged | dependabot\[bot\] | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/298) | 2026-11-17 | 2026-11-17 (merged) |
+| #299 | Test the account panel's deletion guards | `claude/recently-deleted-test` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/299) | 2026-11-17 | 2026-11-17 (merged) |
+| #300 | Cache hashed build assets for a year and re-check the shell | `feat/static-cache-headers` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/300) | 2026-11-17 | 2026-11-17 (merged) |
+| #301 | docs: bring the README up to date with the current project | `claude/upbeat-galileo-h2doxd` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/301) | 2026-11-18 | 2026-11-18 (merged) |
+| #302 | Mark every /api response no-store | `feat/api-no-store` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/302) | 2026-11-18 | 2026-11-19 (merged) |
+| #303 | docs: retake the README screenshots from the current build | `claude/upbeat-galileo-h2doxd` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/303) | 2026-11-18 | 2026-11-20 (merged) |
+| #304 | build: ignore GHSA-fc5q-39xc-vjpf in the audit gate until picomatch is patched | `claude/audit-ignore-picomatch` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/304) | 2026-11-18 | 2026-11-20 (merged) |
+| #305 | Keep idle connections open longer than a proxy will | `feat/keepalive-timeout` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/305) | 2026-11-22 | 2026-11-22 (merged) |
+| #306 | Ping collaboration sockets and drop the ones that stop answering | `feat/ws-ping` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/306) | 2026-11-23 | 2026-11-23 (merged) |
+| #307 | Make the MySQL pool drop idle connections before anything else can | `feat/db-pool-idle` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/307) | 2026-11-23 | 2026-11-23 (merged) |
+| #308 | Give calls to Google, the email provider, reCAPTCHA and the notifier a deadline | `feat/outbound-timeout` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/308) | 2026-11-23 | 2026-11-23 (merged) |
+| #309 | Keep the retention job's other steps running when one fails | `feat/retention-steps` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/309) | 2026-11-23 | 2026-11-23 (merged) |
+| #310 | Close one socket, not the process, when joining a room fails | `feat/ws-join-failure` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/310) | 2026-11-23 | 2026-11-23 (merged) |
+| #311 | Stop one malformed upgrade request from ending the server | `feat/ws-upgrade-url` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/311) | 2026-11-23 | 2026-11-23 (merged) |
+| #312 | Reject a frame whose payload is null before a handler reads it | `feat/ws-null-payload` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/312) | 2026-11-23 | 2026-11-23 (merged) |
+| #313 | build: remove the picomatch audit ignore | `claude/remove-picomatch-ignore` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/313) | 2026-11-23 | 2026-11-23 (merged) |
+| #314 | Keep the collaboration client reconnecting for minutes, with jitter | `feat/ws-client-reconnect` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/314) | 2026-11-23 | 2026-11-23 (merged) |
+| #315 | build(deps): Bump the production group with 9 updates | `dependabot/npm_and_yarn/production-31c4f6a973` | `main` | Merged | dependabot\[bot\] | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/315) | 2026-11-24 | 2026-11-24 (merged) |
+| #316 | build(deps-dev): Bump vitest from 5.1.0 to 5.1.1 in the development group | `dependabot/npm_and_yarn/development-a78d182e95` | `main` | Merged | dependabot\[bot\] | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/316) | 2026-11-24 | 2026-11-24 (merged) |
+| #317 | Reconnect the collaboration client when the network or the tab returns | `feat/ws-client-wake` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/317) | 2026-11-24 | 2026-11-24 (merged) |
+| #318 | Retry a failed collaboration save on its own | `feat/collab-save-retry` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/318) | 2026-11-24 | 2026-11-24 (merged) |
+| #319 | Hold an empty room until its last write has landed | `feat/collab-hold-room` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/319) | 2026-11-24 | 2026-11-24 (merged) |
+| #320 | Fold updates queued offline into one, up to a size | `feat/offline-update-fold` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/320) | 2026-11-24 | 2026-11-24 (merged) |
+| #321 | Flush the autosave debounce when the page is hidden or goes away | `feat/flush-on-page-hide` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/321) | 2026-11-24 | 2026-11-24 (merged) |
+| #322 | Ask the browser to keep the notes' storage | `feat/persistent-storage` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/322) | 2026-11-24 | 2026-11-24 (merged) |
+| #323 | Give API requests a deadline so a stalled one cannot wedge sync | `feat/request-deadline` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/323) | 2026-11-24 | 2026-11-24 (merged) |
+| #324 | Give S3 requests a connection and idle timeout | `feat/s3-timeout` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/324) | 2026-11-24 | 2026-11-24 (merged) |
+| #325 | Report a failed save as a message, not by replacing the workspace | `feat/problem-not-error` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/325) | 2026-11-24 | 2026-11-25 (merged) |
+| #326 | Keep a sidebar row's buttons while the pointer is on it after focus leaves | `feat/sidebar-hover-focus` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/326) | 2026-11-25 | 2026-11-25 (merged) |
+| #327 | Name the icon-only buttons that had no accessible name | `feat/icon-button-names` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/327) | 2026-11-25 | 2026-11-25 (merged) |
+| #328 | Put focus back where it was when a dialog closes | `feat/dialog-restore-focus` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/328) | 2026-11-25 | 2026-11-25 (merged) |
+| #329 | Say 1 word and keep the editor footer on one line on a phone | `feat/footer-singular` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/329) | 2026-11-25 | 2026-11-25 (merged) |
+| #330 | Give the password-changed email's link a page to land on | `feat/forgot-password-route` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/330) | 2026-11-25 | 2026-11-25 (merged) |
+| #331 | Give each page a title of its own | `feat/page-titles` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/331) | 2026-11-25 | 2026-11-25 (merged) |
+| #332 | Say on this device that a note is too large to sync, instead of a validation error | `feat/sync-too-large` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/332) | 2026-11-25 | 2026-11-26 (merged) |
+| #333 | Name exported files with exportFilename, not the raw note title | `feat/export-filename` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/333) | 2026-11-27 | 2026-11-27 (merged) |
+| #334 | Let a folder's name expand and collapse it, as its chevron does | `feat/folder-keyboard` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/334) | 2026-11-28 | 2026-11-28 (merged) |
+| #335 | Name the Recently Deleted permanent-delete button and fix "1 days" / "0 days" | `feat/recently-deleted-labels` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/335) | 2026-11-28 | 2026-11-29 (merged) |
+| #336 | Say 1 character, not 1 characters, in the chat box selection note | `feat/plurals` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/336) | 2026-11-29 | 2026-11-29 (merged) |
+| #337 | Name the folder rename box and cancel an emptied rename on blur | `feat/input-labels` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/337) | 2026-11-30 | 2026-11-30 (merged) |
+| #338 | Say so when a note link's id is not a number, instead of a blank page | `feat/collab-expiry-labels` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/338) | 2026-11-30 | 2026-11-30 (merged) |
+| #339 | Drop a search or reload answer that a newer question has replaced | `feat/search-focus-x` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/339) | 2026-11-30 | 2026-11-30 (merged) |
+| #340 | Refuse to restore a version into a different note, and drop a stale version list | `feat/deleted-list-race` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/340) | 2026-11-30 | 2026-11-30 (merged) |
+| #341 | Save a locally shared note's last edit when the page is left | `feat/shared-note-flush` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/341) | 2026-11-30 | 2026-11-30 (merged) |
+| #342 | Say so when a drag and drop move fails to save | `feat/drop-failure` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/342) | 2026-11-30 | 2026-12-01 (merged) |
+| #343 | build(deps): Bump actions/dependency-review-action from 5.0.0 to 5.0.1 | `dependabot/github_actions/actions/dependency-review-action-5.0.1` | `main` | Merged | dependabot\[bot\] | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/343) | 2026-12-01 | 2026-12-01 (merged) |
+| #344 | build(deps): Bump the production group with 7 updates | `dependabot/npm_and_yarn/production-1029ef5006` | `main` | Merged | dependabot\[bot\] | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/344) | 2026-12-01 | 2026-12-01 (merged) |
+| #345 | build(deps-dev): Bump the development group across 1 directory with 4 updates | `dependabot/npm_and_yarn/development-ce3bbbcbe1` | `main` | Merged | dependabot\[bot\] | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/345) | 2026-12-01 | 2026-12-01 (merged) |
+| #346 | Don't report a share created or revoked as failed when the log refresh fails | `feat/share-activity-refresh` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/346) | 2026-12-01 | 2026-12-01 (merged) |
+| #347 | Name the address that was invited, not the one typed since | `feat/invite-reply-address` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/347) | 2026-12-02 | 2026-12-02 (merged) |
+| #348 | Number the reload that ends a tag filter | `feat/tag-filter-reload-race` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/348) | 2026-12-02 | 2026-12-03 (merged) |
+| #349 | Leave a reordered note where it was dropped | `feat/note-reorder` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/349) | 2026-12-03 | 2026-12-03 (merged) |
+| #350 | Pin the reorder fix in real Chromium | `feat/reorder-e2e` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/350) | 2026-12-03 | 2026-12-03 (merged) |
+| #351 | Keep a shared note's edit from splitting an emoji in half | `feat/next-item13` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/351) | 2026-12-03 | 2026-12-03 (merged) |
+| #352 | Remove imports and constants nothing reads | `feat/next-item10` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/352) | 2026-12-03 | 2026-12-03 (merged) |
+| #353 | Keep a saved chat's title from ending in half an emoji | `feat/next-item14` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/353) | 2026-12-03 | 2026-12-03 (merged) |
+| #354 | Correct the body-size comment on the transcribe input | `feat/next-item9` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/354) | 2026-12-03 | 2026-12-03 (merged) |
+| #355 | Do not cut an emoji in half in a download's file name | `feat/next-item15` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/355) | 2026-12-03 | 2026-12-03 (merged) |
+| #356 | Remove a new chat's conversation row when its turns cannot be stored | `feat/next-item17` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/356) | 2026-12-04 | 2026-12-04 (merged) |
+| #357 | Raise the dompurify override to 3.5.0 to clear the dependency audit | `fix/dompurify-audit` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/357) | 2026-12-04 | 2026-12-04 (merged) |
+| #358 | Feat/next item18 | `feat/next-item18` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/358) | 2026-12-04 | 2026-12-04 (merged) |
+| #359 | Test the metadata switch with "false" instead of the empty value twice | `fix/imds-test-case` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/359) | 2026-12-04 | 2026-12-04 (merged) |
+| #360 | Add CODEOWNERS and the branch prefix policy | `docs/branching-codeowners` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/360) | 2026-12-04 | 2026-12-04 (merged) |
+| #361 | Map every branch to an area and record the consolidation decision | `feat/next-item18` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/361) | 2026-12-04 | 2026-12-04 (merged) |
+| #362 | Sort the tag list alphabetically, not by character code | `feat/next-item19` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/362) | 2026-12-04 | 2026-12-04 (merged) |
+| #363 | Number a version snapshot one past the highest, not the count | `feat/next-item20` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/363) | 2026-12-04 | 2026-12-04 (merged) |
+| #364 | Trim the search query before looking for it | `feat/next-item21` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/364) | 2026-12-04 | 2026-12-04 (merged) |
+| #365 | Check every user-owned table against deleteAccountData | `feat/next-item22` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/365) | 2026-12-04 | 2026-12-04 (merged) |
+| #366 | Replace recovery codes in one transaction | `feat/next-item23` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/366) | 2026-12-05 | 2026-12-05 (merged) |
+| #367 | Confirm two-step verification and store its codes in one transaction | `feat/next-item24` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/367) | 2026-12-06 | 2026-12-07 (merged) |
+| #368 | Write the paired chat and two-step statements in one transaction | `feat/next-item25` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/368) | 2026-12-07 | 2026-12-07 (merged) |
+| #369 | Spend an invitation and grant access in one transaction | `feat/next-item26` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/369) | 2026-12-07 | 2026-12-07 (merged) |
+| #370 | Name the browser on iOS and Android in the session list | `feat/next-item27` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/370) | 2026-12-07 | 2026-12-07 (merged) |
+| #371 | Let the robot check retry after its script failed to load | `feat/next-item28` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/371) | 2026-12-07 | 2026-12-07 (merged) |
+| #372 | build(deps): Bump the production group with 12 updates | `dependabot/npm_and_yarn/production-0cb811039e` | `main` | Merged | dependabot\[bot\] | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/372) | 2026-12-08 | 2026-12-08 (merged) |
+| #373 | build(deps-dev): Bump the development group with 5 updates | `dependabot/npm_and_yarn/development-7a7477b03e` | `main` | Merged | dependabot\[bot\] | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/373) | 2026-12-08 | 2026-12-08 (merged) |
+| #374 | Keep the list's search or tag view through filters, syncs and restores | `claude/restore-keeps-list-view` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/374) | 2026-12-08 | 2026-12-08 (merged) |
+| #375 | Close Share and Version History when no note is open | `claude/dialogs-close-without-note` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/375) | 2026-12-09 | 2026-12-09 (merged) |
+| #376 | End the search or tag filter when a note is created under it | `claude/next-bug-1796901513` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/376) | 2026-12-10 | 2026-12-10 (merged) |
+| #378 | Keep the shortcuts dialog's tab row from being squashed | `claude/next-bug-1796906182` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/378) | 2026-12-10 | 2026-12-10 (merged) |
+| #379 | Run the browser tests in CI | `cloud/e2e-in-ci` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/379) | 2026-12-10 | 2026-12-10 (merged) |
+| #380 | Let the share dialog's create-link row wrap on a phone | `claude/next-bug-1796907176` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/380) | 2026-12-10 | 2026-12-10 (merged) |
+| #381 | Replace characters a PDF font cannot draw, and say so | `claude/next-bug-1797008423` | `main` | Merged | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/381) | 2026-12-11 | 2026-12-12 (merged) |
+| #382 | Show a whitespace-only note title as Untitled | `claude/next-bug-1797094984` | `main` | Open | VijayKumaro7 | [Link](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/382) | 2026-12-12 | — |
 
 ## D. Branch Summary
 
@@ -1324,22 +2011,23 @@ All 239 PRs (open, merged and closed) in VijayKumaro7/NotionAI_Notepad, oldest f
 
 | Branch | PRs from it | PRs into it | On GitHub | Related PRs |
 |---|---|---|---|---|
-| `main` | 0 (0 / 0 / 0) | 231 (2 / 208 / 21) | exists | all 231 PRs targeting it — see section C |
+| `main` | 0 (0 / 0 / 0) | 372 (1 / 350 / 21) | exists | all 372 PRs targeting it — see section C |
 | `ccr-843c0353-x2ge1n` | 23 (0 / 23 / 0) | 0 (0 / 0 / 0) | exists | from: [#149](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/149), [#150](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/150), [#151](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/151), [#152](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/152), [#153](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/153), [#155](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/155), [#156](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/156), [#158](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/158), [#161](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/161), [#162](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/162), [#163](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/163), [#164](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/164), [#165](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/165), [#168](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/168), [#170](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/170), [#172](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/172), [#175](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/175), [#177](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/177), [#179](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/179), [#182](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/182), [#183](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/183), [#187](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/187), [#190](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/190) |
 | `claude/chat-api-requirements-d4ztox` | 18 (0 / 18 / 0) | 0 (0 / 0 / 0) | exists | from: [#89](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/89), [#90](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/90), [#91](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/91), [#93](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/93), [#94](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/94), [#95](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/95), [#96](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/96), [#97](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/97), [#98](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/98), [#99](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/99), [#100](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/100), [#101](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/101), [#105](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/105), [#106](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/106), [#107](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/107), [#108](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/108), [#111](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/111), [#112](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/112) |
-| `claude/sharp-brahmagupta-n7ckwv` | 14 (0 / 13 / 1) | 0 (0 / 0 / 0) | exists | from: [#117](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/117), [#125](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/125), [#127](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/127), [#130](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/130), [#131](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/131), [#132](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/132), [#136](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/136), [#139](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/139), [#141](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/141), [#142](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/142), [#143](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/143), [#146](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/146), [#147](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/147), [#148](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/148) |
+| `claude/sharp-brahmagupta-n7ckwv` | 17 (0 / 16 / 1) | 0 (0 / 0 / 0) | exists | from: [#117](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/117), [#125](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/125), [#127](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/127), [#130](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/130), [#131](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/131), [#132](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/132), [#136](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/136), [#139](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/139), [#141](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/141), [#142](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/142), [#143](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/143), [#146](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/146), [#147](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/147), [#148](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/148), [#249](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/249), [#274](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/274), [#280](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/280) |
 | `claude/exciting-cori-twonpn` | 10 (0 / 10 / 0) | 0 (0 / 0 / 0) | exists | from: [#113](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/113), [#114](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/114), [#115](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/115), [#116](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/116), [#126](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/126), [#128](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/128), [#133](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/133), [#135](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/135), [#137](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/137), [#140](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/140) |
 | `claude/funny-shannon-e3dmz1` | 10 (0 / 10 / 0) | 0 (0 / 0 / 0) | exists | from: [#154](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/154), [#184](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/184), [#186](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/186), [#188](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/188), [#194](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/194), [#199](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/199), [#200](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/200), [#201](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/201), [#203](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/203), [#205](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/205) |
 | `claude/home-page-display-vxmrwh` | 10 (0 / 10 / 0) | 0 (0 / 0 / 0) | exists | from: [#10](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/10), [#11](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/11), [#54](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/54), [#55](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/55), [#56](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/56), [#62](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/62), [#63](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/63), [#64](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/64), [#65](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/65), [#68](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/68) |
 | `claude/implement-todo-item-UspXU` | 10 (0 / 10 / 0) | 0 (0 / 0 / 0) | exists | from: [#2](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/2), [#4](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/4), [#5](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/5), [#6](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/6), [#7](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/7), [#9](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/9), [#67](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/67), [#69](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/69), [#75](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/75), [#76](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/76) |
+| `claude/compassionate-hamilton-sjcjei` | 9 (0 / 9 / 0) | 0 (0 / 0 / 0) | exists | from: [#234](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/234), [#236](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/236), [#243](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/243), [#244](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/244), [#246](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/246), [#258](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/258), [#260](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/260), [#267](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/267), [#269](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/269) |
 | `claude/code-scanning-security-hur004` | 7 (0 / 7 / 0) | 0 (0 / 0 / 0) | exists | from: [#80](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/80), [#81](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/81), [#84](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/84), [#86](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/86), [#87](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/87), [#88](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/88), [#92](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/92) |
 | `claude/funny-wright-oau8dk` | 6 (0 / 6 / 0) | 0 (0 / 0 / 0) | exists | from: [#166](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/166), [#167](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/167), [#169](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/169), [#171](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/171), [#173](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/173), [#174](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/174) |
 | `claude/hopeful-ramanujan-8lt1no` | 6 (0 / 6 / 0) | 0 (0 / 0 / 0) | exists | from: [#118](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/118), [#119](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/119), [#123](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/123), [#124](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/124), [#129](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/129), [#134](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/134) |
-| `claude/sharp-archimedes-cvyw57` | 3 (0 / 3 / 0) | 0 (0 / 0 / 0) | exists | from: [#197](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/197), [#198](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/198), [#230](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/230) |
+| `claude/sharp-archimedes-cvyw57` | 4 (0 / 4 / 0) | 0 (0 / 0 / 0) | exists | from: [#197](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/197), [#198](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/198), [#230](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/230), [#241](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/241) |
+| `claude/upbeat-galileo-h2doxd` | 4 (0 / 4 / 0) | 0 (0 / 0 / 0) | exists | from: [#176](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/176), [#178](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/178), [#301](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/301), [#303](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/303) |
 | `claude/ai-collab-tests` | 1 (0 / 1 / 0) | 1 (0 / 1 / 0) | exists | from: [#24](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/24); into: [#25](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/25) |
 | `claude/client-review-fixes` | 2 (0 / 2 / 0) | 0 (0 / 0 / 0) | exists | from: [#49](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/49), [#51](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/51) |
 | `claude/collab-disconnect-fix` | 2 (0 / 2 / 0) | 0 (0 / 0 / 0) | exists | from: [#25](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/25), [#27](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/27) |
-| `claude/compassionate-hamilton-sjcjei` | 2 (0 / 2 / 0) | 0 (0 / 0 / 0) | exists | from: [#234](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/234), [#236](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/236) |
 | `claude/db-migration-and-verify` | 1 (0 / 1 / 0) | 1 (0 / 1 / 0) | exists | from: [#46](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/46); into: [#47](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/47) |
 | `claude/demo-session` | 1 (0 / 1 / 0) | 1 (0 / 1 / 0) | exists | from: [#29](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/29); into: [#30](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/30) |
 | `claude/enable-client-tests` | 1 (0 / 1 / 0) | 1 (0 / 1 / 0) | exists | from: [#15](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/15); into: [#17](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/17) |
@@ -1348,50 +2036,91 @@ All 239 PRs (open, merged and closed) in VijayKumaro7/NotionAI_Notepad, oldest f
 | `claude/review-fixes` | 1 (0 / 1 / 0) | 1 (0 / 1 / 0) | exists | from: [#47](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/47); into: [#49](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/49) |
 | `claude/s3-encrypted-backup` | 1 (0 / 1 / 0) | 1 (0 / 1 / 0) | exists | from: [#28](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/28); into: [#29](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/29) |
 | `claude/sync-merge-tests` | 1 (0 / 1 / 0) | 1 (0 / 1 / 0) | exists | from: [#20](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/20); into: [#21](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/21) |
-| `claude/upbeat-galileo-h2doxd` | 2 (0 / 2 / 0) | 0 (0 / 0 / 0) | exists | from: [#176](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/176), [#178](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/178) |
+| `feat/next-item18` | 2 (0 / 2 / 0) | 0 (0 / 0 / 0) | exists | from: [#358](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/358), [#361](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/361) |
 | `agent-page-loading-issues-5969` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#8](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/8) |
 | `ccr-267c97b9-v3gdqn` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#138](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/138) |
+| `claude/active-sessions-test` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#283](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/283) |
 | `claude/ai-insert-cursor` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#209](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/209) |
+| `claude/audit-ignore-picomatch` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#304](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/304) |
+| `claude/change-password-test` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#287](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/287) |
+| `claude/chat-switch-stale-reply` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#282](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/282) |
+| `claude/cloud-backup-list-load-error` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#247](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/247) |
 | `claude/code-split-jspdf` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#18](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/18) |
 | `claude/codeql-alerts-hur004` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#85](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/85) |
 | `claude/collab-hook-room-reset` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#223](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/223) |
 | `claude/collab-queue-only-updates` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#222](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/222) |
+| `claude/collaborators-panel-load-errors` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#245](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/245) |
 | `claude/demo-server-limit` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#30](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/30) |
 | `claude/dependabot-batch` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#52](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/52) |
 | `claude/deploy-express-server` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#12](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/12) |
+| `claude/dialogs-close-without-note` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#375](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/375) |
+| `claude/e2e-storage-blocked` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#250](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/250) |
 | `claude/editor-undo-external-changes` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#206](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/206) |
+| `claude/encryption-key-test` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#288](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/288) |
 | `claude/escape-tags-in-html-export` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#233](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/233) |
+| `claude/gitleaks-download-retry` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#257](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/257) |
+| `claude/gitleaksignore-rotation-fixture` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#270](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/270) |
 | `claude/global-heading-scale` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#14](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/14) |
 | `claude/homepage-hero-image-sfiaal` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#79](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/79) |
 | `claude/implement-todo-item-ZxcqX` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#3](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/3) |
+| `claude/info-06-recaptcha-warning` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#253](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/253) |
 | `claude/key-import-atomic` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#216](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/216) |
 | `claude/line-markers-at-line-start` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#226](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/226) |
+| `claude/next-bug-1796901513` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#376](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/376) |
+| `claude/next-bug-1796906182` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#378](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/378) |
+| `claude/next-bug-1796907176` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#380](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/380) |
+| `claude/next-bug-1797008423` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#381](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/381) |
+| `claude/next-bug-1797094984` | 1 (1 / 0 / 0) | 0 (0 / 0 / 0) | exists — active (open PR) | from: [#382](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/382) |
+| `claude/orphaned-versions` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#276](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/276) |
 | `claude/pdf-export` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#17](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/17) |
+| `claude/pending-invites-load-failed` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#259](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/259) |
 | `claude/permanent-delete-history` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#212](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/212) |
 | `claude/readme-accuracy` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#50](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/50) |
+| `claude/recently-deleted-busy-race` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#281](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/281) |
+| `claude/recently-deleted-test` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#299](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/299) |
+| `claude/remove-picomatch-ignore` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#313](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/313) |
 | `claude/render-deploy-config` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#26](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/26) |
+| `claude/restore-bin-protection` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#275](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/275) |
+| `claude/restore-cross-store-split` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#277](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/277) |
 | `claude/restore-into-existing-folder` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#237](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/237) |
+| `claude/restore-keeps-list-view` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#374](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/374) |
 | `claude/restore-refreshes-editor` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#220](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/220) |
 | `claude/restore-reloads-bin` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#227](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/227) |
 | `claude/search-clear-restores` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#214](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/214) |
 | `claude/search-no-results` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#213](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/213) |
+| `claude/security-events-stdout` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#266](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/266) |
 | `claude/security-policy-ci` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#37](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/37) |
 | `claude/security-updates` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#36](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/36) |
+| `claude/session-storage-blocked` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#256](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/256) |
 | `claude/share-modal-stale-replies` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#210](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/210) |
+| `claude/shared-with-me-load-error` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#240](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/240) |
 | `claude/sharing-activity-log` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#22](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/22) |
 | `claude/shortcuts-reach-the-editor` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#225](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/225) |
+| `claude/sidebar-shows-live-title` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#252](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/252) |
 | `claude/small-correctness-fixes` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#16](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/16) |
-| `claude/storage-blocked-does-not-blank-the-app` | 1 (1 / 0 / 0) | 0 (0 / 0 / 0) | exists — active (open PR) | from: [#239](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/239) |
+| `claude/storage-blocked-does-not-blank-the-app` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#239](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/239) |
 | `claude/strip-dev-runtime-prod` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#19](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/19) |
 | `claude/sync-delete-clock-fix` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#21](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/21) |
 | `claude/sync-reloads-bin` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#228](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/228) |
+| `claude/tag-filter-follows-notes` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#265](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/265) |
+| `claude/tag-list-refresh` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#273](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/273) |
+| `claude/tags-refresh-on-restore-and-sync` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#268](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/268) |
+| `claude/template-back-abandon` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#285](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/285) |
+| `claude/template-back-button-leak` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#278](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/278) |
+| `claude/template-draft-abandon-test` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#286](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/286) |
 | `claude/template-placeholders` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#23](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/23) |
 | `claude/template-selector-layout` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#13](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/13) |
+| `claude/template-selector-leak` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#271](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/271) |
+| `claude/two-factor-settings-test` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#292](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/292) |
 | `claude/version-history-feedback` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#211](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/211) |
+| `claude/version-restore-busy` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#279](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/279) |
+| `cloud/e2e-in-ci` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#379](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/379) |
 | `dependabot/github_actions/actions/checkout-7` | 1 (0 / 0 / 1) | 0 (0 / 0 / 0) | not listed | from: [#40](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/40) |
 | `dependabot/github_actions/actions/dependency-review-action-5` | 1 (0 / 0 / 1) | 0 (0 / 0 / 0) | not listed | from: [#38](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/38) |
+| `dependabot/github_actions/actions/dependency-review-action-5.0.1` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#343](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/343) |
 | `dependabot/github_actions/actions/setup-node-7` | 1 (0 / 0 / 1) | 0 (0 / 0 / 0) | not listed | from: [#39](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/39) |
 | `dependabot/npm_and_yarn/cookie-2.0.1` | 1 (0 / 0 / 1) | 0 (0 / 0 / 0) | not listed | from: [#74](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/74) |
+| `dependabot/npm_and_yarn/cookie-2.0.2` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#263](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/263) |
 | `dependabot/npm_and_yarn/development-01e3ec5298` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#218](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/218) |
 | `dependabot/npm_and_yarn/development-16f901862d` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#145](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/145) |
 | `dependabot/npm_and_yarn/development-1964815626` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#53](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/53) |
@@ -1401,18 +2130,27 @@ All 239 PRs (open, merged and closed) in VijayKumaro7/NotionAI_Notepad, oldest f
 | `dependabot/npm_and_yarn/development-6c01857aeb` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#103](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/103) |
 | `dependabot/npm_and_yarn/development-7287332dd0` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#110](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/110) |
 | `dependabot/npm_and_yarn/development-788cdcced7` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#71](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/71) |
+| `dependabot/npm_and_yarn/development-7a7477b03e` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#373](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/373) |
 | `dependabot/npm_and_yarn/development-82de031466` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#121](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/121) |
 | `dependabot/npm_and_yarn/development-9eb7ac6116` | 1 (0 / 0 / 1) | 0 (0 / 0 / 0) | not listed | from: [#42](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/42) |
+| `dependabot/npm_and_yarn/development-a78d182e95` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#316](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/316) |
+| `dependabot/npm_and_yarn/development-b5a4472ed3` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#262](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/262) |
+| `dependabot/npm_and_yarn/development-ce3bbbcbe1` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#345](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/345) |
 | `dependabot/npm_and_yarn/development-e6386c2419` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#193](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/193) |
 | `dependabot/npm_and_yarn/development-f0a30c9284` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#83](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/83) |
+| `dependabot/npm_and_yarn/development-f0e6b9aeba` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#298](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/298) |
 | `dependabot/npm_and_yarn/dotenv-18.0.1` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#122](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/122) |
+| `dependabot/npm_and_yarn/jsdom-31.0.0` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#264](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/264) |
 | `dependabot/npm_and_yarn/lucide-react-1.33.0` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#73](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/73) |
 | `dependabot/npm_and_yarn/multi-b251156d90` | 1 (0 / 0 / 1) | 0 (0 / 0 / 0) | not listed | from: [#44](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/44) |
 | `dependabot/npm_and_yarn/nanoid-6.0.1` | 1 (0 / 0 / 1) | 0 (0 / 0 / 0) | not listed | from: [#43](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/43) |
 | `dependabot/npm_and_yarn/npm_and_yarn-27833e7b9c` | 1 (0 / 0 / 1) | 0 (0 / 0 / 0) | not listed | from: [#31](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/31) |
 | `dependabot/npm_and_yarn/npm_and_yarn-978e8b3dbc` | 1 (0 / 0 / 1) | 0 (0 / 0 / 0) | not listed | from: [#35](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/35) |
 | `dependabot/npm_and_yarn/production-09e46ccb0d` | 1 (0 / 0 / 1) | 0 (0 / 0 / 0) | not listed | from: [#41](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/41) |
+| `dependabot/npm_and_yarn/production-0cb811039e` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#372](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/372) |
+| `dependabot/npm_and_yarn/production-1029ef5006` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#344](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/344) |
 | `dependabot/npm_and_yarn/production-2fdcc012cf` | 1 (0 / 0 / 1) | 0 (0 / 0 / 0) | not listed | from: [#48](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/48) |
+| `dependabot/npm_and_yarn/production-31c4f6a973` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#315](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/315) |
 | `dependabot/npm_and_yarn/production-31f7a13e02` | 1 (0 / 0 / 1) | 0 (0 / 0 / 0) | not listed | from: [#70](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/70) |
 | `dependabot/npm_and_yarn/production-63beb193c5` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#217](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/217) |
 | `dependabot/npm_and_yarn/production-650828bdd8` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#109](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/109) |
@@ -1421,8 +2159,10 @@ All 239 PRs (open, merged and closed) in VijayKumaro7/NotionAI_Notepad, oldest f
 | `dependabot/npm_and_yarn/production-7655233194` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#192](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/192) |
 | `dependabot/npm_and_yarn/production-92a56b7ac3` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#78](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/78) |
 | `dependabot/npm_and_yarn/production-9c920bdf9d` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#66](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/66) |
+| `dependabot/npm_and_yarn/production-b0467ed569` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#261](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/261) |
 | `dependabot/npm_and_yarn/production-b5409b357d` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#180](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/180) |
 | `dependabot/npm_and_yarn/production-c3f1864764` | 1 (0 / 0 / 1) | 0 (0 / 0 / 0) | not listed | from: [#57](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/57) |
+| `dependabot/npm_and_yarn/production-cb86fe7cd2` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#297](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/297) |
 | `dependabot/npm_and_yarn/production-d0a67106f3` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#82](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/82) |
 | `dependabot/npm_and_yarn/production-db54ec02cd` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#157](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/157) |
 | `dependabot/npm_and_yarn/production-dbd2f05899` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#144](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/144) |
@@ -1434,41 +2174,119 @@ All 239 PRs (open, merged and closed) in VijayKumaro7/NotionAI_Notepad, oldest f
 | `dependabot/npm_and_yarn/vitejs/plugin-react-6.0.5` | 1 (0 / 0 / 1) | 0 (0 / 0 / 0) | not listed | from: [#58](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/58) |
 | `dependabot/npm_and_yarn/vitest-4.1.11` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#72](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/72) |
 | `dependabot/npm_and_yarn/vitest-5.0.0` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | not listed | from: [#104](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/104) |
+| `docs/branching-codeowners` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#360](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/360) |
 | `feat/all-proxy-check` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#224](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/224) |
+| `feat/api-no-store` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#302](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/302) |
+| `feat/aws-checksum-check` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#255](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/255) |
+| `feat/aws-config-file-check` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#248](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/248) |
+| `feat/aws-container-credentials-check` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#290](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/290) |
+| `feat/aws-credentials-file-check` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#251](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/251) |
+| `feat/aws-default-region-check` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#284](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/284) |
+| `feat/aws-defaults-mode-check` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#293](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/293) |
 | `feat/aws-dualstack-check` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#235](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/235) |
+| `feat/aws-ec2-metadata-disabled-check` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#242](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/242) |
 | `feat/aws-endpoint-url-check` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#231](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/231) |
 | `feat/aws-profile-check` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#219](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/219) |
 | `feat/aws-region-check` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#208](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/208) |
-| `feat/aws-s3-us-east-1-check` | 1 (1 / 0 / 0) | 0 (0 / 0 / 0) | exists — active (open PR) | from: [#238](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/238) |
+| `feat/aws-retry-check` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#272](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/272) |
+| `feat/aws-s3-us-east-1-check` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#238](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/238) |
 | `feat/aws-use-fips-check` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#232](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/232) |
+| `feat/aws-web-identity-check` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#289](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/289) |
+| `feat/collab-expiry-labels` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#338](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/338) |
+| `feat/collab-hold-room` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#319](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/319) |
+| `feat/collab-save-retry` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#318](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/318) |
+| `feat/crash-log` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#295](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/295) |
+| `feat/db-pool-idle` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#307](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/307) |
+| `feat/deleted-list-race` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#340](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/340) |
+| `feat/dialog-restore-focus` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#328](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/328) |
+| `feat/drop-failure` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#342](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/342) |
+| `feat/export-filename` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#333](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/333) |
+| `feat/flush-on-page-hide` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#321](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/321) |
+| `feat/folder-keyboard` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#334](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/334) |
+| `feat/footer-singular` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#329](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/329) |
 | `feat/forge-api-key-check` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#195](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/195) |
 | `feat/forge-model-check` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#196](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/196) |
 | `feat/forge-transcription-model-check` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#202](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/202) |
+| `feat/forgot-password-route` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#330](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/330) |
+| `feat/graceful-shutdown` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#296](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/296) |
 | `feat/http-proxy-check` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#221](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/221) |
+| `feat/icon-button-names` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#327](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/327) |
+| `feat/input-labels` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#337](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/337) |
+| `feat/invite-reply-address` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#347](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/347) |
+| `feat/keepalive-timeout` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#305](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/305) |
+| `feat/next-item10` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#352](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/352) |
+| `feat/next-item13` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#351](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/351) |
+| `feat/next-item14` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#353](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/353) |
+| `feat/next-item15` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#355](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/355) |
+| `feat/next-item17` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#356](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/356) |
+| `feat/next-item19` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#362](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/362) |
+| `feat/next-item20` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#363](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/363) |
+| `feat/next-item21` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#364](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/364) |
+| `feat/next-item22` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#365](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/365) |
+| `feat/next-item23` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#366](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/366) |
+| `feat/next-item24` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#367](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/367) |
+| `feat/next-item25` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#368](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/368) |
+| `feat/next-item26` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#369](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/369) |
+| `feat/next-item27` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#370](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/370) |
+| `feat/next-item28` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#371](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/371) |
+| `feat/next-item9` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#354](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/354) |
 | `feat/no-proxy-check` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#229](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/229) |
+| `feat/note-reorder` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#349](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/349) |
 | `feat/oauth-portal-url-check` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#215](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/215) |
+| `feat/offline-update-fold` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#320](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/320) |
+| `feat/outbound-timeout` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#308](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/308) |
+| `feat/outbound-tls-check` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#294](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/294) |
 | `feat/owner-open-id-check` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#191](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/191) |
+| `feat/page-titles` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#331](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/331) |
+| `feat/persistent-storage` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#322](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/322) |
+| `feat/plurals` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#336](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/336) |
+| `feat/problem-not-error` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#325](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/325) |
+| `feat/recently-deleted-labels` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#335](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/335) |
 | `feat/render-external-url-check` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#204](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/204) |
+| `feat/reorder-e2e` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#350](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/350) |
+| `feat/request-deadline` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#323](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/323) |
+| `feat/retention-steps` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#309](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/309) |
+| `feat/s3-timeout` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#324](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/324) |
+| `feat/search-focus-x` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#339](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/339) |
+| `feat/share-activity-refresh` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#346](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/346) |
+| `feat/shared-note-flush` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#341](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/341) |
+| `feat/sidebar-hover-focus` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#326](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/326) |
+| `feat/static-cache-headers` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#300](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/300) |
+| `feat/sync-too-large` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#332](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/332) |
+| `feat/tag-filter-reload-race` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#348](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/348) |
 | `feat/vite-credential-names-check` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#207](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/207) |
+| `feat/ws-client-reconnect` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#314](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/314) |
+| `feat/ws-client-wake` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#317](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/317) |
+| `feat/ws-join-failure` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#310](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/310) |
+| `feat/ws-null-payload` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#312](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/312) |
+| `feat/ws-ping` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#306](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/306) |
+| `feat/ws-upgrade-url` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#311](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/311) |
+| `fix/aws-test-probes-hermetic` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#291](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/291) |
 | `fix/body-parser-lockfile` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#189](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/189) |
+| `fix/dompurify-audit` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#357](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/357) |
 | `fix/follow-redirects-override` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#185](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/185) |
+| `fix/imds-test-case` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#359](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/359) |
 | `VijayKumaro7-patch-1` | 1 (0 / 1 / 0) | 0 (0 / 0 / 0) | exists | from: [#1](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/1) |
 | `alert-autofix` | 0 (0 / 0 / 0) | 0 (0 / 0 / 0) | exists | no PRs |
 | `alert-autofix-11` | 0 (0 / 0 / 0) | 0 (0 / 0 / 0) | exists | no PRs |
 | `alert-autofix-12` | 0 (0 / 0 / 0) | 0 (0 / 0 / 0) | exists | no PRs |
+| `claude/search-and-tag-filter-exclusive` | 0 (0 / 0 / 0) | 0 (0 / 0 / 0) | exists | no PRs |
+| `claude/sync-keeps-list-view` | 0 (0 / 0 / 0) | 0 (0 / 0 / 0) | exists | no PRs |
+| `feat/ws-upgrade-url-clean` | 0 (0 / 0 / 0) | 0 (0 / 0 / 0) | exists | no PRs |
 | `fix/cookie-parse-import` | 0 (0 / 0 / 0) | 0 (0 / 0 / 0) | exists | no PRs |
+| `fix/region-probe-imds` | 0 (0 / 0 / 0) | 0 (0 / 0 / 0) | exists | no PRs |
 | `fix/security-audit-timeout` | 0 (0 / 0 / 0) | 0 (0 / 0 / 0) | exists | no PRs |
 
 ## E. Key Observations
 
 ### Facts (read directly from the metadata)
 
-- 216 of 239 PRs merged; 2 open; 21 closed without merging.
-- 231 PRs target `main`; 8 target other branches: [#17](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/17) (`claude/pdf-export` → `claude/enable-client-tests`), [#21](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/21) (`claude/sync-delete-clock-fix` → `claude/sync-merge-tests`), [#25](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/25) (`claude/collab-disconnect-fix` → `claude/ai-collab-tests`), [#29](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/29) (`claude/demo-session` → `claude/s3-encrypted-backup`), [#30](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/30) (`claude/demo-server-limit` → `claude/demo-session`), [#33](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/33) (`claude/prune-unused-deps` → `claude/login-2fa`), [#47](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/47) (`claude/review-fixes` → `claude/db-migration-and-verify`), [#49](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/49) (`claude/client-review-fixes` → `claude/review-fixes`).
-- Authors: VijayKumaro7 (192), dependabot\[bot\] (46), netlify-coding\[bot\] (1).
-- Source-branch families: `claude/*` 149, `dependabot/*` 46, `other` 26, `feat/*` 16, `fix/*` 2.
-- 16 branches are the source of more than one PR: `ccr-843c0353-x2ge1n` ([#149](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/149), [#150](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/150), [#151](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/151), [#152](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/152), [#153](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/153), [#155](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/155), [#156](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/156), [#158](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/158), [#161](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/161), [#162](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/162), [#163](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/163), [#164](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/164), [#165](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/165), [#168](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/168), [#170](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/170), [#172](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/172), [#175](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/175), [#177](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/177), [#179](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/179), [#182](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/182), [#183](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/183), [#187](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/187), [#190](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/190)); `claude/chat-api-requirements-d4ztox` ([#89](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/89), [#90](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/90), [#91](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/91), [#93](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/93), [#94](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/94), [#95](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/95), [#96](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/96), [#97](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/97), [#98](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/98), [#99](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/99), [#100](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/100), [#101](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/101), [#105](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/105), [#106](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/106), [#107](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/107), [#108](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/108), [#111](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/111), [#112](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/112)); `claude/sharp-brahmagupta-n7ckwv` ([#117](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/117), [#125](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/125), [#127](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/127), [#130](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/130), [#131](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/131), [#132](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/132), [#136](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/136), [#139](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/139), [#141](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/141), [#142](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/142), [#143](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/143), [#146](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/146), [#147](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/147), [#148](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/148)); `claude/exciting-cori-twonpn` ([#113](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/113), [#114](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/114), [#115](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/115), [#116](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/116), [#126](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/126), [#128](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/128), [#133](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/133), [#135](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/135), [#137](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/137), [#140](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/140)); `claude/funny-shannon-e3dmz1` ([#154](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/154), [#184](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/184), [#186](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/186), [#188](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/188), [#194](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/194), [#199](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/199), [#200](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/200), [#201](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/201), [#203](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/203), [#205](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/205)); `claude/home-page-display-vxmrwh` ([#10](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/10), [#11](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/11), [#54](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/54), [#55](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/55), [#56](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/56), [#62](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/62), [#63](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/63), [#64](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/64), [#65](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/65), [#68](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/68)); `claude/implement-todo-item-UspXU` ([#2](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/2), [#4](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/4), [#5](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/5), [#6](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/6), [#7](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/7), [#9](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/9), [#67](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/67), [#69](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/69), [#75](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/75), [#76](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/76)); `claude/code-scanning-security-hur004` ([#80](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/80), [#81](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/81), [#84](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/84), [#86](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/86), [#87](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/87), [#88](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/88), [#92](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/92)); `claude/funny-wright-oau8dk` ([#166](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/166), [#167](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/167), [#169](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/169), [#171](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/171), [#173](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/173), [#174](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/174)); `claude/hopeful-ramanujan-8lt1no` ([#118](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/118), [#119](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/119), [#123](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/123), [#124](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/124), [#129](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/129), [#134](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/134)); `claude/sharp-archimedes-cvyw57` ([#197](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/197), [#198](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/198), [#230](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/230)); `claude/client-review-fixes` ([#49](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/49), [#51](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/51)); `claude/collab-disconnect-fix` ([#25](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/25), [#27](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/27)); `claude/compassionate-hamilton-sjcjei` ([#234](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/234), [#236](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/236)); `claude/prune-unused-deps` ([#33](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/33), [#34](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/34)); `claude/upbeat-galileo-h2doxd` ([#176](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/176), [#178](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/178)).
-- Open PRs: [#238](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/238) `feat/aws-s3-us-east-1-check` → `main`, opened 2026-11-05; [#239](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/239) `claude/storage-blocked-does-not-blank-the-app` → `main`, opened 2026-11-05.
+- 358 of 380 PRs merged; 1 open; 21 closed without merging.
+- 372 PRs target `main`; 8 target other branches: [#17](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/17) (`claude/pdf-export` → `claude/enable-client-tests`), [#21](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/21) (`claude/sync-delete-clock-fix` → `claude/sync-merge-tests`), [#25](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/25) (`claude/collab-disconnect-fix` → `claude/ai-collab-tests`), [#29](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/29) (`claude/demo-session` → `claude/s3-encrypted-backup`), [#30](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/30) (`claude/demo-server-limit` → `claude/demo-session`), [#33](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/33) (`claude/prune-unused-deps` → `claude/login-2fa`), [#47](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/47) (`claude/review-fixes` → `claude/db-migration-and-verify`), [#49](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/49) (`claude/client-review-fixes` → `claude/review-fixes`).
+- Authors: VijayKumaro7 (320), dependabot\[bot\] (59), netlify-coding\[bot\] (1).
+- Source-branch families: `claude/*` 200, `feat/*` 88, `dependabot/*` 59, `other` 28, `fix/*` 5.
+- 17 branches are the source of more than one PR: `ccr-843c0353-x2ge1n` ([#149](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/149), [#150](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/150), [#151](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/151), [#152](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/152), [#153](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/153), [#155](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/155), [#156](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/156), [#158](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/158), [#161](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/161), [#162](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/162), [#163](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/163), [#164](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/164), [#165](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/165), [#168](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/168), [#170](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/170), [#172](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/172), [#175](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/175), [#177](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/177), [#179](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/179), [#182](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/182), [#183](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/183), [#187](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/187), [#190](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/190)); `claude/chat-api-requirements-d4ztox` ([#89](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/89), [#90](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/90), [#91](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/91), [#93](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/93), [#94](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/94), [#95](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/95), [#96](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/96), [#97](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/97), [#98](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/98), [#99](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/99), [#100](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/100), [#101](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/101), [#105](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/105), [#106](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/106), [#107](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/107), [#108](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/108), [#111](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/111), [#112](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/112)); `claude/sharp-brahmagupta-n7ckwv` ([#117](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/117), [#125](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/125), [#127](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/127), [#130](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/130), [#131](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/131), [#132](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/132), [#136](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/136), [#139](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/139), [#141](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/141), [#142](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/142), [#143](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/143), [#146](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/146), [#147](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/147), [#148](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/148), [#249](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/249), [#274](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/274), [#280](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/280)); `claude/exciting-cori-twonpn` ([#113](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/113), [#114](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/114), [#115](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/115), [#116](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/116), [#126](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/126), [#128](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/128), [#133](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/133), [#135](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/135), [#137](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/137), [#140](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/140)); `claude/funny-shannon-e3dmz1` ([#154](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/154), [#184](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/184), [#186](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/186), [#188](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/188), [#194](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/194), [#199](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/199), [#200](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/200), [#201](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/201), [#203](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/203), [#205](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/205)); `claude/home-page-display-vxmrwh` ([#10](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/10), [#11](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/11), [#54](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/54), [#55](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/55), [#56](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/56), [#62](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/62), [#63](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/63), [#64](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/64), [#65](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/65), [#68](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/68)); `claude/implement-todo-item-UspXU` ([#2](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/2), [#4](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/4), [#5](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/5), [#6](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/6), [#7](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/7), [#9](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/9), [#67](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/67), [#69](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/69), [#75](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/75), [#76](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/76)); `claude/compassionate-hamilton-sjcjei` ([#234](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/234), [#236](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/236), [#243](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/243), [#244](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/244), [#246](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/246), [#258](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/258), [#260](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/260), [#267](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/267), [#269](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/269)); `claude/code-scanning-security-hur004` ([#80](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/80), [#81](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/81), [#84](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/84), [#86](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/86), [#87](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/87), [#88](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/88), [#92](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/92)); `claude/funny-wright-oau8dk` ([#166](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/166), [#167](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/167), [#169](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/169), [#171](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/171), [#173](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/173), [#174](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/174)); `claude/hopeful-ramanujan-8lt1no` ([#118](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/118), [#119](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/119), [#123](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/123), [#124](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/124), [#129](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/129), [#134](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/134)); `claude/sharp-archimedes-cvyw57` ([#197](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/197), [#198](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/198), [#230](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/230), [#241](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/241)); `claude/upbeat-galileo-h2doxd` ([#176](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/176), [#178](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/178), [#301](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/301), [#303](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/303)); `claude/client-review-fixes` ([#49](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/49), [#51](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/51)); `claude/collab-disconnect-fix` ([#25](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/25), [#27](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/27)); `claude/prune-unused-deps` ([#33](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/33), [#34](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/34)); `feat/next-item18` ([#358](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/358), [#361](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/361)).
+- Open PRs: [#382](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/382) `claude/next-bug-1797094984` → `main`, opened 2026-12-12.
 - 21 PRs were closed without merging: [#31](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/31), [#35](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/35), [#38](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/38), [#39](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/39), [#40](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/40), [#41](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/41), [#42](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/42), [#43](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/43), [#44](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/44), [#45](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/45), [#48](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/48), [#57](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/57), [#58](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/58), [#59](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/59), [#60](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/60), [#61](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/61), [#70](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/70), [#74](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/74), [#77](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/77), [#132](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/132), [#159](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/159).
 - All PRs come from branches in this repository (no forks).
 
@@ -1489,8 +2307,7 @@ A stacked PR merges into a feature branch that itself has a PR, so landing it on
 
 ### Needs human review (potential issues, not facts)
 
-- [#238](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/238) has been open since 2026-11-05 (`feat/aws-s3-us-east-1-check` → `main`); check whether it is waiting on review or CI.
-- [#239](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/239) has been open since 2026-11-05 (`claude/storage-blocked-does-not-blank-the-app` → `main`); check whether it is waiting on review or CI.
+- [#382](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/382) has been open since 2026-12-12 (`claude/next-bug-1797094984` → `main`); check whether it is waiting on review or CI.
 - Identical titles — [#4](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/4), [#6](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/6), [#7](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/7), [#9](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/9), [#75](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/75): "Claude/implement todo item usp xu". Could be reruns of the same change or genuinely separate; compare the diffs.
 - Identical titles — [#29](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/29), [#32](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/32): "feat: 30-minute demo session for signed-out visitors". Could be reruns of the same change or genuinely separate; compare the diffs.
 - Identical titles — [#48](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/48), [#66](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/66): "chore(deps): Bump the production group across 1 directory with 2 updates". Could be reruns of the same change or genuinely separate; compare the diffs.
@@ -1500,13 +2317,15 @@ A stacked PR merges into a feature branch that itself has a PR, so landing it on
 - Identical titles — [#110](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/110), [#218](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/218): "chore(deps-dev): Bump the development group with 2 updates". Could be reruns of the same change or genuinely separate; compare the diffs.
 - Identical titles — [#120](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/120), [#144](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/144): "chore(deps): Bump the production group with 8 updates". Could be reruns of the same change or genuinely separate; compare the diffs.
 - Identical titles — [#121](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/121), [#181](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/181): "chore(deps-dev): Bump the development group with 4 updates". Could be reruns of the same change or genuinely separate; compare the diffs.
+- Identical titles — [#261](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/261), [#315](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/315): "build(deps): Bump the production group with 9 updates". Could be reruns of the same change or genuinely separate; compare the diffs.
+- Identical titles — [#262](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/262), [#298](https://github.com/VijayKumaro7/NotionAI_Notepad/pull/298): "build(deps-dev): Bump the development group with 6 updates". Could be reruns of the same change or genuinely separate; compare the diffs.
 
 ## F. Data Source and Limitations
 
 - **Retrieval method:** GitHub REST API (pulls?state=all, branches).
-- **Repository scope:** VijayKumaro7/NotionAI_Notepad, all PRs in every state (open, closed, merged) targeting any branch. 239 PRs listed, numbers #1–#239; no other numbers are missing from that range.
-- **Collected:** 2026-11-05T15:04:21Z (UTC). PRs created or changed after that are not shown; regenerate with `node scripts/pr-visualization.mjs`.
-- **Branches:** 90 branches listed at collection time. Branch existence in section D is checked against that list only.
+- **Repository scope:** VijayKumaro7/NotionAI_Notepad, all PRs in every state (open, closed, merged) targeting any branch. 380 PRs listed, numbers #1–#382; numbers missing from that range (254, 377) are not pull requests in this repository's PR list (they may be issues).
+- **Collected:** 2026-12-12T20:51:27Z (UTC). PRs created or changed after that are not shown; regenerate with `node scripts/pr-visualization.mjs`.
+- **Branches:** 214 branches listed at collection time. Branch existence in section D is checked against that list only.
 - **Not retrieved:** merge-commit SHAs, per-PR commit lists, reviewers, labels and last-commit dates for branches. Those were not part of the data pulled, so they are left out instead of guessed.
 - **Inferred, not recorded:** the branch *family* grouping (by name prefix) and the stacked-PR reading in section E. Everything else is PR metadata as returned by GitHub.
 - **Permissions:** read-only access; no credentials appear in this document or the generated files.
