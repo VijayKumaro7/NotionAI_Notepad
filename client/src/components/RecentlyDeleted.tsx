@@ -3,6 +3,7 @@ import { Note } from "@/lib/storage";
 import { Button } from "@/components/ui/button";
 import { Trash2, RotateCcw, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
+import { noteTitle } from "@/lib/noteTitle";
 
 interface RecentlyDeletedProps {
   deletedNotes: Note[];
@@ -103,7 +104,7 @@ export function RecentlyDeleted({
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1 min-w-0">
                     <h4 className="text-base font-semibold text-foreground truncate">
-                      {note.title || "Untitled Note"}
+                      {noteTitle(note.title, "Untitled Note")}
                     </h4>
                     <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
                       {note.content || "No content"}
@@ -138,7 +139,7 @@ export function RecentlyDeleted({
                       size="sm"
                       variant="ghost"
                       onClick={() => handlePermanentlyDelete(note.id)}
-                      aria-label={`Delete ${note.title || "Untitled Note"} permanently`}
+                      aria-label={`Delete ${noteTitle(note.title, "Untitled Note")} permanently`}
                       title="Delete permanently"
                       disabled={busyNoteIds.has(note.id)}
                       className="text-destructive hover:text-destructive hover:bg-destructive/10"

@@ -16,6 +16,7 @@
 
 import { MAX_SYNC_PAYLOAD_CHARS } from "@shared/sync";
 import { Note, encryptContent, decryptContent } from "./storage";
+import { noteTitle } from "./noteTitle";
 
 export interface RemoteNoteRow {
   clientId: string;
@@ -275,7 +276,7 @@ export function conflictCopy(
 /** Says what it is and when, so two conflicts on one note do not collide. */
 export function conflictCopyTitle(title: string, at: number): string {
   const when = new Date(at).toISOString().slice(0, 16).replace("T", " ");
-  return `${title || "Untitled"} (conflicting copy ${when})`;
+  return `${noteTitle(title)} (conflicting copy ${when})`;
 }
 
 /**

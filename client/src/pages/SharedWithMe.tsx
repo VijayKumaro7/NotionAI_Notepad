@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { Spinner } from "@/components/ui/spinner";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { noteTitle } from "@/lib/noteTitle";
 
 const ROLE_LABEL = { editor: "Editor", viewer: "Viewer" } as const;
 
@@ -151,7 +152,7 @@ export default function SharedWithMe() {
               >
                 <div className="min-w-0">
                   <p className="font-medium text-foreground truncate">
-                    {invitation.title || "Untitled note"}
+                    {noteTitle(invitation.title, "Untitled note")}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {invitation.ownerName || "Someone"} invited you as{" "}
@@ -166,7 +167,7 @@ export default function SharedWithMe() {
                     onClick={() =>
                       accept.mutate({ invitationId: invitation.id })
                     }
-                    aria-label={`Accept invitation to ${invitation.title || "Untitled note"}`}
+                    aria-label={`Accept invitation to ${noteTitle(invitation.title, "Untitled note")}`}
                   >
                     <Check className="w-4 h-4 sm:mr-2" />
                     <span className="hidden sm:inline">Accept</span>
@@ -177,7 +178,7 @@ export default function SharedWithMe() {
                     onClick={() =>
                       decline.mutate({ invitationId: invitation.id })
                     }
-                    aria-label={`Decline invitation to ${invitation.title || "Untitled note"}`}
+                    aria-label={`Decline invitation to ${noteTitle(invitation.title, "Untitled note")}`}
                   >
                     <X className="w-4 h-4 sm:mr-2" />
                     <span className="hidden sm:inline">Decline</span>
@@ -216,7 +217,7 @@ export default function SharedWithMe() {
                 className="w-full text-left bg-card/50 rounded-lg border border-border/50 p-4 hover:bg-card transition-colors"
               >
                 <p className="font-medium text-foreground truncate">
-                  {note.title || "Untitled note"}
+                  {noteTitle(note.title, "Untitled note")}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {ROLE_LABEL[note.role]} · from {note.ownerName || "someone"}

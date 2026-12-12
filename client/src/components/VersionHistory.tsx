@@ -9,6 +9,7 @@ import { NoteVersion } from "@/lib/storage";
 import { formatDistanceToNow } from "date-fns";
 import { Clock, RotateCcw } from "lucide-react";
 import { Spinner } from "@/components/ui/spinner";
+import { noteTitle } from "@/lib/noteTitle";
 
 interface VersionHistoryProps {
   noteId: string;
@@ -212,7 +213,7 @@ export default function VersionHistory({
                   </span>
                 </div>
                 <p className="text-xs text-muted-foreground mt-2 truncate">
-                  {version.title || "Untitled"}
+                  {noteTitle(version.title)}
                 </p>
               </button>
             ))
@@ -227,7 +228,7 @@ export default function VersionHistory({
             {/* Preview Header */}
             <div className="p-4 border-b border-border">
               <h4 className="text-lg font-semibold text-foreground">
-                {selectedVersion.title || "Untitled"}
+                {noteTitle(selectedVersion.title)}
               </h4>
               <p className="text-sm text-muted-foreground mt-1">
                 Version {selectedVersion.versionNumber} •{" "}
