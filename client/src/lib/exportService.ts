@@ -158,6 +158,28 @@ async function createPDFDocument(): Promise<jsPDF> {
   return new JsPDF({ unit: "pt", format: "a4" });
 }
 
+// The characters a standard PDF font can draw: printable ASCII, Latin-1, and
+// the Windows-1252 block (curly quotes, dashes, bullet, euro, ellipsis, ...).
+// jsPDF writes a line holding anything else as UTF-16, which a viewer shows as
+// spaced-out garbage for the whole line, so each such character becomes "?"
+// and the rest of the line stays readable. Tab is kept (jsPDF expands it), and
+// so is the newline the content is split on.
+const PDF_UNDRAWABLE =
+  /[^\t\n\u0020-\u007e\u00a0-\u00ff\u20ac\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u017d\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u017e\u0178]/gu;
+
+function pdfText(text: string): string {
+  return text.replace(/\r/g, "").replace(PDF_UNDRAWABLE, "?");
+}
+
+/**
+ * How many characters of a note a PDF cannot show (emoji, CJK, Cyrillic, ...).
+ * They are replaced with "?" in the file, so the caller says so.
+ */
+export function countPdfUnsupported(note: Note): number {
+  const text = [note.title, ...note.tags, note.content].join("\n");
+  return text.replace(/\r/g, "").match(PDF_UNDRAWABLE)?.length ?? 0;
+}
+
 const PDF_MARGIN = 56;
 const PDF_LINE_HEIGHT = 16;
 
@@ -182,7 +204,10 @@ function renderNoteToPDF(doc: jsPDF, note: Note): void {
 
   doc.setFont("helvetica", "bold");
   doc.setFontSize(18);
-  writeLines(doc.splitTextToSize(note.title || "Untitled", maxWidth), 22);
+  writeLines(
+    doc.splitTextToSize(pdfText(note.title) || "Untitled", maxWidth),
+    22
+  );
 
   y += 6;
   doc.setFont("helvetica", "normal");
@@ -190,9 +215,11 @@ function renderNoteToPDF(doc: jsPDF, note: Note): void {
   doc.setTextColor(120);
   writeLines(
     [
-      `Created: ${new Date(note.createdAt).toLocaleString()}`,
-      `Updated: ${new Date(note.updatedAt).toLocaleString()}`,
-      ...(note.tags.length > 0 ? [`Tags: ${note.tags.join(", ")}`] : []),
+      pdfText(`Created: ${new Date(note.createdAt).toLocaleString()}`),
+      pdfText(`Updated: ${new Date(note.updatedAt).toLocaleString()}`),
+      ...(note.tags.length > 0
+        ? [pdfText(`Tags: ${note.tags.join(", ")}`)]
+        : []),
     ],
     12
   );
@@ -202,7 +229,7 @@ function renderNoteToPDF(doc: jsPDF, note: Note): void {
   doc.setTextColor(0);
   // Blank lines carry paragraph structure, and splitTextToSize drops them, so
   // split on newlines first and measure each paragraph separately.
-  for (const paragraph of note.content.split("\n")) {
+  for (const paragraph of pdfText(note.content).split("\n")) {
     if (paragraph.trim() === "") {
       y += PDF_LINE_HEIGHT / 2;
       continue;
