@@ -7,27 +7,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Copy,
-  Trash2,
-  Plus,
-  Lock,
-  Eye,
-  MessageSquare,
-  Activity,
-} from "lucide-react";
+import { Copy, Trash2, Lock, Eye, MessageSquare, Activity } from "lucide-react";
 import { toast } from "sonner";
 import { CollaboratorsPanel } from "@/components/CollaboratorsPanel";
 import {
   getNoteShares,
-  createNoteShare,
   revokeShare,
   getShareActivity,
   PermissionLevel,
@@ -43,12 +27,6 @@ interface ShareModalProps {
   noteContent: string;
   onClose: () => void;
 }
-
-const permissionDescriptions: Record<PermissionLevel, string> = {
-  view: "Can view the note only",
-  comment: "Can view and add comments",
-  edit: "Can view, comment, and edit",
-};
 
 const activityLabels: Record<ShareActivity["type"], string> = {
   created: "Link created",
@@ -70,10 +48,6 @@ export default function ShareModal({
   onClose,
 }: ShareModalProps) {
   const [shares, setShares] = useState<NoteShare[]>([]);
-  const [selectedPermission, setSelectedPermission] =
-    useState<PermissionLevel>("view");
-  const [isLoading, setIsLoading] = useState(false);
-  const [isCreating, setIsCreating] = useState(false);
   const [activity, setActivity] = useState<ShareActivity[]>([]);
 
   // Every call below takes a moment, and the note can change while it does. A
@@ -88,7 +62,6 @@ export default function ShareModal({
   }, [noteId]);
 
   const loadShares = async () => {
-    setIsLoading(true);
     try {
       const [noteShares, log] = await Promise.all([
         getNoteShares(noteId),
@@ -99,8 +72,6 @@ export default function ShareModal({
       setActivity(log);
     } catch (error) {
       if (openNoteId.current === noteId) toast.error("Failed to load shares");
-    } finally {
-      if (openNoteId.current === noteId) setIsLoading(false);
     }
   };
 
@@ -113,21 +84,6 @@ export default function ShareModal({
       if (openNoteId.current === noteId) setActivity(log);
     } catch (error) {
       console.error("Failed to refresh sharing activity:", error);
-    }
-  };
-
-  const handleCreateShare = async () => {
-    setIsCreating(true);
-    try {
-      const newShare = await createNoteShare(noteId, selectedPermission, 30);
-      if (openNoteId.current !== noteId) return;
-      setShares(current => [newShare, ...current]);
-      toast.success("Share link created");
-      void refreshActivity();
-    } catch (error) {
-      toast.error("Failed to create share link");
-    } finally {
-      setIsCreating(false);
     }
   };
 
@@ -170,7 +126,7 @@ export default function ShareModal({
     <Dialog open onOpenChange={onClose}>
       {/* sm: prefix required — DialogContent's own sm:max-w-lg would otherwise
           win. Same reason as the template picker. */}
-      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto overscroll-contain">
         <DialogHeader>
           <DialogTitle className="text-xl">Share Note</DialogTitle>
           <DialogDescription>{noteTitle}</DialogDescription>
@@ -185,75 +141,16 @@ export default function ShareModal({
 
           <div className="h-px bg-border" />
 
-          {/* Create New Share */}
-          <div className="bg-card/50 rounded-lg border border-border/50 p-4 space-y-4">
-            <h3 className="text-sm font-medium text-foreground">
-              Create New Share Link
-            </h3>
-            <div className="flex flex-wrap gap-3 items-end">
-              <div className="flex-1 min-w-40">
-                <label className="text-sm font-medium text-foreground block mb-2">
-                  Permission Level
-                </label>
-                <Select
-                  value={selectedPermission}
-                  onValueChange={v =>
-                    setSelectedPermission(v as PermissionLevel)
-                  }
-                >
-                  <SelectTrigger variant="notion">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent className="bg-card border-border">
-                    <SelectItem value="view">
-                      <div className="flex items-center gap-2">
-                        <Eye className="w-4 h-4" />
-                        View Only
-                      </div>
-                    </SelectItem>
-                    <SelectItem value="comment">
-                      <div className="flex items-center gap-2">
-                        <MessageSquare className="w-4 h-4" />
-                        View & Comment
-                      </div>
-                    </SelectItem>
-                    <SelectItem value="edit">
-                      <div className="flex items-center gap-2">
-                        <Lock className="w-4 h-4" />
-                        View, Comment & Edit
-                      </div>
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-muted-foreground mt-2">
-                  {permissionDescriptions[selectedPermission]}
-                </p>
-              </div>
-              <button
-                onClick={handleCreateShare}
-                disabled={isCreating}
-                className="btn-notion"
-              >
-                <Plus className="w-4 h-4 mr-2" />
-                Create Link
-              </button>
-            </div>
-          </div>
-
-          {/* Active Shares */}
-          <div>
-            <h3 className="text-sm font-medium text-foreground mb-3">
-              Active Shares ({shares.length})
-            </h3>
-            {isLoading ? (
-              <div className="text-center py-8 text-muted-foreground">
-                Loading shares...
-              </div>
-            ) : shares.length === 0 ? (
-              <div className="text-center py-8 bg-card/50 rounded-lg border border-border/50">
-                <p className="text-muted-foreground">No active shares yet</p>
-              </div>
-            ) : (
+          {/* Links made before sharing moved to the server. They live in this
+              browser's storage, so they open nowhere else. */}
+          {shares.length > 0 && (
+            <div>
+              <h3 className="text-sm font-medium text-foreground mb-1">
+                Links that only open in this browser ({shares.length})
+              </h3>
+              <p className="text-xs text-muted-foreground mb-3">
+                Nobody else can open these. You can revoke them here.
+              </p>
               <div className="space-y-3">
                 {shares.map(share => (
                   <div
@@ -273,7 +170,7 @@ export default function ShareModal({
                         )}
                       </div>
                       <div className="flex items-center gap-2 mb-1">
-                        <code className="text-xs bg-background px-2 py-1 rounded font-mono text-foreground/70 flex-1 truncate">
+                        <code className="text-xs bg-background px-2 py-1 rounded font-mono text-foreground/70 flex-1 min-w-0 truncate">
                           {share.shareToken}
                         </code>
                         <Button
@@ -304,8 +201,8 @@ export default function ShareModal({
                   </div>
                 ))}
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
           {/* Activity log */}
           {activity.length > 0 && (
@@ -314,7 +211,7 @@ export default function ShareModal({
                 <Activity className="w-4 h-4" />
                 Sharing activity
               </h3>
-              <ul className="space-y-2 max-h-48 overflow-y-auto">
+              <ul className="space-y-2 max-h-48 overflow-y-auto overscroll-contain">
                 {activity.map(entry => (
                   <li
                     key={entry.id}
@@ -348,9 +245,8 @@ export default function ShareModal({
           {/* Info */}
           <div className="bg-accent/10 rounded-lg border border-accent/20 p-4">
             <p className="text-sm text-foreground">
-              <strong>Note:</strong> Share links expire after 30 days.
-              Recipients will see the note with the specified permission level.
-              All shared data is encrypted end-to-end.
+              <strong>Note:</strong> A note you publish for sharing is stored on
+              the server, which can read it. Your private notes stay encrypted.
             </p>
           </div>
         </div>

@@ -554,7 +554,7 @@ export const appRouter = router({
           if (!pending) {
             throw new TRPCError({
               code: "UNAUTHORIZED",
-              message: "Your sign-in attempt expired. Please start again.",
+              message: "Your sign-in attempt expired. Start again.",
             });
           }
 
@@ -562,7 +562,7 @@ export const appRouter = router({
           if (!user) {
             throw new TRPCError({
               code: "UNAUTHORIZED",
-              message: "Your sign-in attempt expired. Please start again.",
+              message: "Your sign-in attempt expired. Start again.",
             });
           }
 

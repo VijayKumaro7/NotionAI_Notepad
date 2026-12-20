@@ -136,7 +136,7 @@ export async function verifyRecaptcha(
       result?.["error-codes"] ?? "no response body"
     );
     throw new RecaptchaError(
-      "That did not pass the robot check. Please try again.",
+      "That did not pass the robot check. Try again.",
       "failed"
     );
   }
@@ -148,7 +148,7 @@ export async function verifyRecaptcha(
   if (typeof result.score === "number" && result.score < MIN_SCORE) {
     console.warn("[reCAPTCHA] score below threshold:", result.score);
     throw new RecaptchaError(
-      "That did not pass the robot check. Please try again.",
+      "That did not pass the robot check. Try again.",
       "failed"
     );
   }
@@ -181,7 +181,7 @@ function assertOurHostname(hostname: string | undefined): void {
       `[reCAPTCHA] token came from ${hostname}, expected ${expected}`
     );
     throw new RecaptchaError(
-      "That did not pass the robot check. Please try again.",
+      "That did not pass the robot check. Try again.",
       "failed"
     );
   }

@@ -1,6 +1,6 @@
 /**
- * After a link is created or revoked the modal re-reads the sharing activity.
- * That read is a convenience: the link was already made or revoked by then, so
+ * After a link is revoked the modal re-reads the sharing activity.
+ * That read is a convenience: the link was already revoked by then, so
  * a failure of the read must not be reported as a failure of the action, and a
  * reply for a note that is no longer open must not land in the new note's log.
  */
@@ -44,14 +44,6 @@ vi.mock("@/lib/storage", () => ({
       Promise.resolve([])
     );
   },
-  createNoteShare: async (noteId: string) => ({
-    id: "made",
-    noteId,
-    shareToken: "token-made",
-    permission: "view",
-    createdAt: 1,
-    isActive: true,
-  }),
   revokeShare: async () => {},
 }));
 
@@ -96,22 +88,6 @@ describe("ShareModal when the activity read fails after an action", () => {
     expect(state.toastSuccess).toHaveBeenCalledWith("Share link revoked");
     expect(state.toastError).not.toHaveBeenCalled();
     expect(document.body.textContent).not.toContain("token-s1");
-  });
-
-  it("still says the link was created", async () => {
-    render(modal("a"));
-    await settle();
-    const callsBefore = state.activityCalls;
-    state.activity.set(`a:${callsBefore + 1}`, () =>
-      Promise.reject(new Error("read failed"))
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: /create/i }));
-    await settle();
-
-    expect(state.toastSuccess).toHaveBeenCalledWith("Share link created");
-    expect(state.toastError).not.toHaveBeenCalled();
-    expect(document.body.textContent).toContain("token-made");
   });
 });
 

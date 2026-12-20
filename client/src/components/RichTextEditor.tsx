@@ -50,7 +50,7 @@ export function RichTextEditor({
   onSelectionChange,
   content,
   onChange,
-  placeholder = "Start typing...",
+  placeholder = "Start typing…",
   onShowVersionHistory,
   onShowShare,
 }: RichTextEditorProps) {
@@ -362,7 +362,7 @@ export function RichTextEditor({
 
       {/* Footer Stats */}
       <div className="flex items-center justify-between px-4 py-2 bg-card/50 border-t border-border text-xs text-muted-foreground">
-        <div className="flex gap-4 shrink-0 whitespace-nowrap">
+        <div className="flex gap-4 shrink-0 whitespace-nowrap tabular-nums">
           <span>
             {charCount} {charCount === 1 ? "character" : "characters"}
           </span>
@@ -370,7 +370,7 @@ export function RichTextEditor({
             {wordCount} {wordCount === 1 ? "word" : "words"}
           </span>
         </div>
-        <div className="text-xs min-w-0 truncate ml-4">
+        <div className="text-xs min-w-0 truncate ml-4 hidden sm:block">
           Tip: Use **bold**, *italic*, # heading, - list
         </div>
       </div>

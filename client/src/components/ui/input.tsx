@@ -66,7 +66,7 @@ function Input({
         variant === "notion"
           ? "input-notion"
           : [
-              "dark:bg-input/30 border-input h-9 w-full rounded-md border bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] md:text-sm",
+              "dark:bg-input/30 border-input-border h-9 w-full rounded-md border bg-transparent px-3 py-1 text-base shadow-xs transition-[color,box-shadow] md:text-sm",
               "focus-visible:border-ring focus-visible:ring-ring focus-visible:ring-2",
             ],
         className

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { trpc } from "@/lib/trpc";
+import { StatusPage } from "@/components/StatusPage";
 import { toast } from "sonner";
 import { CheckCircle2, Lock, XCircle } from "lucide-react";
 
@@ -27,16 +28,6 @@ function useToken(): string {
   return token;
 }
 
-function Shell({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      <div className="w-full max-w-md space-y-6 rounded-2xl border border-border bg-card p-6 sm:p-8">
-        {children}
-      </div>
-    </div>
-  );
-}
-
 export function VerifyEmail() {
   usePageTitle("Confirm your email");
   const token = useToken();
@@ -51,7 +42,7 @@ export function VerifyEmail() {
   }, [token]);
 
   return (
-    <Shell>
+    <StatusPage>
       {!token ? (
         <Message
           kind="error"
@@ -95,7 +86,7 @@ export function VerifyEmail() {
           </Button>
         </>
       )}
-    </Shell>
+    </StatusPage>
   );
 }
 
@@ -122,19 +113,19 @@ export function ResetPassword() {
 
   if (!token) {
     return (
-      <Shell>
+      <StatusPage>
         <Message
           kind="error"
           title="That link is incomplete"
           body="Open the link from your email exactly as it was sent."
         />
-      </Shell>
+      </StatusPage>
     );
   }
 
   if (reset.isSuccess) {
     return (
-      <Shell>
+      <StatusPage>
         <Message
           kind="ok"
           title="Password updated"
@@ -143,12 +134,12 @@ export function ResetPassword() {
         <Button className="w-full" onClick={() => navigate("/login")}>
           Go to sign in
         </Button>
-      </Shell>
+      </StatusPage>
     );
   }
 
   return (
-    <Shell>
+    <StatusPage>
       <div className="space-y-1">
         <h1 className="text-2xl font-bold">Choose a new password</h1>
         <p className="text-sm text-muted-foreground">
@@ -188,7 +179,7 @@ export function ResetPassword() {
           Set new password
         </Button>
       </form>
-    </Shell>
+    </StatusPage>
   );
 }
 

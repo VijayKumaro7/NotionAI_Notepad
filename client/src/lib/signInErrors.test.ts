@@ -44,7 +44,7 @@ describe("reading the reason off the URL", () => {
     const failure = readSignInError("?error=something_new");
 
     expect(failure?.reason).toBe("something_new");
-    expect(failure?.message).toBe("Sign-in failed. Please try again.");
+    expect(failure?.message).toBe("Sign-in failed. Try again.");
   });
 });
 

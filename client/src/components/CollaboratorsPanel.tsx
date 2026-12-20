@@ -100,7 +100,9 @@ export function CollaboratorsPanel({
 
   const showError = (error: unknown) =>
     toast.error(
-      error instanceof Error ? error.message : "Something went wrong"
+      error instanceof Error
+        ? error.message
+        : "Unable to complete that. Check your connection and try again."
     );
 
   const publish = trpc.collaboration.publish.useMutation({
@@ -173,7 +175,7 @@ export function CollaboratorsPanel({
   if (!isAuthenticated) {
     return (
       <div className="bg-card/50 rounded-lg border border-border/50 p-4 text-sm text-muted-foreground">
-        Sign in to invite people to edit this note with you.
+        Sharing needs an account. Sign in to share this note with other people.
       </div>
     );
   }
@@ -186,11 +188,11 @@ export function CollaboratorsPanel({
     );
   }
 
-  // Signed-out (or offline): the local link section below still works.
+  // Signed-out or offline: sharing needs the server.
   if (status.isError) {
     return (
       <div className="bg-card/50 rounded-lg border border-border/50 p-4 text-sm text-muted-foreground">
-        Sign in to invite people to edit this note with you.
+        Sharing needs an account. Sign in to share this note with other people.
       </div>
     );
   }

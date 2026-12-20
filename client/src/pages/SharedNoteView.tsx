@@ -22,6 +22,7 @@ import {
 import { useCollaboration } from "@/hooks/useCollaboration";
 import { CollaborationUser } from "@/lib/collaboration";
 import PresenceIndicators from "@/components/PresenceIndicators";
+import { StatusPage } from "@/components/StatusPage";
 import LiveCursors from "@/components/LiveCursors";
 
 /**
@@ -319,7 +320,7 @@ export default function SharedNoteView() {
       <div className="h-dvh flex items-center justify-center bg-background">
         <div className="text-center space-y-4">
           <Spinner className="size-8 mx-auto text-accent" />
-          <p className="text-foreground font-medium">Loading shared note...</p>
+          <p className="text-foreground font-medium">Loading shared note…</p>
         </div>
       </div>
     );
@@ -333,13 +334,13 @@ export default function SharedNoteView() {
 
   if (shownError) {
     return (
-      <div className="h-dvh flex items-center justify-center bg-background">
-        <div className="text-center space-y-4 max-w-md">
+      <StatusPage>
+        <div className="text-center space-y-4">
           <Lock className="w-12 h-12 text-destructive mx-auto opacity-50" />
           <div>
-            <p className="text-foreground font-semibold text-lg">
+            <h1 className="text-foreground font-semibold text-lg">
               Access Denied
-            </p>
+            </h1>
             <p className="text-muted-foreground mt-2">{shownError}</p>
           </div>
           <button
@@ -349,7 +350,7 @@ export default function SharedNoteView() {
             Back to Home
           </button>
         </div>
-      </div>
+      </StatusPage>
     );
   }
 
@@ -412,7 +413,7 @@ export default function SharedNoteView() {
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto">
+      <div role="main" className="flex-1 overflow-y-auto">
         <div className="max-w-4xl mx-auto p-4 sm:p-6">
           {canEdit ? (
             <div
@@ -457,7 +458,7 @@ export default function SharedNoteView() {
                   <textarea
                     value={newComment}
                     onChange={e => setNewComment(e.target.value)}
-                    placeholder="Add a comment..."
+                    placeholder="Add a comment…"
                     aria-label="Add a comment"
                     className="w-full bg-background border border-border rounded px-3 py-2 text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary resize-none"
                     rows={3}

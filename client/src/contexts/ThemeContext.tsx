@@ -32,11 +32,17 @@ export function ThemeProvider({
 
   useEffect(() => {
     const root = document.documentElement;
+    // Switch with every transition off so colour transitions don't all fire at once.
+    const hush = document.createElement("style");
+    hush.textContent = "*,*::before,*::after{transition:none!important}";
+    document.head.appendChild(hush);
     if (theme === "dark") {
       root.classList.add("dark");
     } else {
       root.classList.remove("dark");
     }
+    void root.offsetHeight;
+    requestAnimationFrame(() => hush.remove());
 
     if (switchable) {
       setStored("theme", theme);

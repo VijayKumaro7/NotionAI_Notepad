@@ -289,7 +289,7 @@ export function TemplateSelector({
     <Dialog open={isOpen} onOpenChange={close}>
       {/* sm: prefix required — DialogContent's own sm:max-w-lg would otherwise
           win and squeeze the three-column grid into 512px. */}
-      <DialogContent className="sm:max-w-4xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-4xl h-[min(48rem,90vh)] content-start overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
         <DialogHeader>
           <DialogTitle className="text-2xl">Choose a Template</DialogTitle>
           <DialogDescription>
@@ -302,7 +302,7 @@ export function TemplateSelector({
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <Input
-              placeholder="Search templates..."
+              placeholder="Search templates…"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
               className="input-premium pl-10"
@@ -332,7 +332,7 @@ export function TemplateSelector({
             {filteredTemplates.map(template => (
               <div
                 key={template.id}
-                className="card-premium cursor-pointer group hover:border-primary/50 transition-all duration-300 flex flex-col"
+                className="card-premium cursor-pointer group hover:border-primary/50 transition-colors duration-300 flex flex-col"
                 onClick={() => openPreview(template)}
               >
                 <TemplateIcon
@@ -369,7 +369,7 @@ export function TemplateSelector({
         {/* Preview Modal */}
         {previewTemplate && (
           <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-            <div className="bg-card rounded-sm border border-border max-w-2xl w-full max-h-[80vh] overflow-y-auto">
+            <div className="bg-card rounded-sm border border-border max-w-2xl w-full max-h-[80vh] overflow-y-auto overscroll-contain">
               <div className="sticky top-0 bg-card border-b border-border p-6 flex items-center justify-between">
                 <div>
                   <h2 className="text-2xl font-bold flex items-center gap-3">
@@ -473,7 +473,7 @@ export function TemplateSelector({
                         — anything left blank stays in the note
                       </span>
                     </label>
-                    <div className="grid sm:grid-cols-2 gap-3 max-h-52 overflow-y-auto pr-1">
+                    <div className="grid sm:grid-cols-2 gap-3 max-h-52 overflow-y-auto overscroll-contain pr-1">
                       {placeholders.map(placeholder => (
                         <div key={placeholder} className="space-y-1">
                           <label
@@ -507,7 +507,7 @@ export function TemplateSelector({
                       already scrolls, and the truncation meant the sections
                       people fill in last — the team, the metrics, the notes —
                       were never visible in the preview of their own edits. */}
-                  <div className="bg-background rounded-lg p-4 border border-border max-h-64 overflow-y-auto">
+                  <div className="bg-background rounded-lg p-4 border border-border max-h-64 overflow-y-auto overscroll-contain">
                     <pre className="text-xs text-muted-foreground whitespace-pre-wrap font-mono">
                       {resolvedContent}
                     </pre>

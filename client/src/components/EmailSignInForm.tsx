@@ -271,6 +271,16 @@ export function EmailSignInForm({
           yet.
         </p>
       )}
+
+      {/* Separates these methods from the portal button the page puts below.
+          Here because only this form knows whether there is anything above. */}
+      {(emailReady || googleReady) && (
+        <div className="flex items-center gap-3">
+          <span className="h-px flex-1 bg-border" />
+          <span className="text-xs text-muted-foreground">or</span>
+          <span className="h-px flex-1 bg-border" />
+        </div>
+      )}
     </div>
   );
 }

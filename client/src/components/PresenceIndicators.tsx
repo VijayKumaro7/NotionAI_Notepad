@@ -22,7 +22,7 @@ export default function PresenceIndicators({
       <span className="text-sm font-medium text-foreground">
         {otherUsers.length} {otherUsers.length === 1 ? "person" : "people"} here
       </span>
-      <div className="flex gap-1 ml-2">
+      <div className="flex gap-1 ms-2">
         {otherUsers.map(user => (
           <div
             key={user.id}
@@ -30,7 +30,7 @@ export default function PresenceIndicators({
             title={user.name}
           >
             <div
-              className="w-2 h-2 rounded-full"
+              className="w-2 h-2 shrink-0 rounded-full"
               style={{ backgroundColor: user.color }}
             />
             <span className="text-xs font-medium text-foreground">

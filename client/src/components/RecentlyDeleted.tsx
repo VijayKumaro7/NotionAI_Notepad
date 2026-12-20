@@ -51,7 +51,7 @@ export function RecentlyDeleted({
     setBusy(noteId, true);
     try {
       await onRestore(noteId);
-      toast.success("Note restored successfully");
+      toast.success("Note restored");
     } catch (error) {
       toast.error("Failed to restore note");
     } finally {
@@ -60,14 +60,19 @@ export function RecentlyDeleted({
   };
 
   const handlePermanentlyDelete = async (noteId: string) => {
-    if (!window.confirm("Are you sure? This cannot be undone.")) return;
+    if (
+      !window.confirm(
+        "Permanently delete this note? Its version history is deleted too, and this cannot be undone."
+      )
+    )
+      return;
 
     setBusy(noteId, true);
     try {
       await onPermanentlyDelete(noteId);
       toast.success("Note permanently deleted");
     } catch (error) {
-      toast.error("Failed to delete note");
+      toast.error("Unable to delete the note. Try again.");
     } finally {
       setBusy(noteId, false);
     }
@@ -90,7 +95,7 @@ export function RecentlyDeleted({
 
   return (
     <div className="flex flex-col h-full">
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto overscroll-contain">
         <div className="space-y-2 p-4">
           {deletedNotes.map(note => {
             const daysLeft = getDaysUntilExpiry(note.deletedAt || Date.now());
@@ -99,11 +104,14 @@ export function RecentlyDeleted({
             return (
               <div
                 key={note.id}
-                className="p-4 bg-card border border-border rounded-lg hover:border-primary/50 transition-all"
+                className="p-4 bg-card border border-border rounded-lg hover:border-primary/50 transition-colors"
               >
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex-1 min-w-0">
-                    <h4 className="text-base font-semibold text-foreground truncate">
+                    <h4
+                      className="text-base font-semibold text-foreground truncate"
+                      title={noteTitle(note.title, "Untitled Note")}
+                    >
                       {noteTitle(note.title, "Untitled Note")}
                     </h4>
                     <p className="text-sm text-muted-foreground line-clamp-2 mt-1">

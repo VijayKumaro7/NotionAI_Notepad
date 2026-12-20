@@ -45,7 +45,7 @@ afterEach(() => {
 });
 
 function getTextarea() {
-  return screen.getByPlaceholderText("Start typing...") as HTMLTextAreaElement;
+  return screen.getByPlaceholderText("Start typing…") as HTMLTextAreaElement;
 }
 
 describe("formatting shortcuts reaching the textarea", () => {
