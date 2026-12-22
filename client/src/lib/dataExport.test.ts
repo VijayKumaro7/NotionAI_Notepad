@@ -232,7 +232,7 @@ describe("the file itself", () => {
 
   // Sortable, and still legible a year later next to a dozen others.
   it("is named for when it was made", () => {
-    expect(exportFilename(AT)).toBe(
+    expect(exportFilename(new Date(2026, 8, 14, 19, 30, 5).getTime())).toBe(
       "notepad-ai-export-2026-09-14-19-30-05.json"
     );
   });

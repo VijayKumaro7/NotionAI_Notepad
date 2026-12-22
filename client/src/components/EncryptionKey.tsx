@@ -8,6 +8,7 @@ import { importRecoveryPhrase } from "@/lib/keyImport";
 import { encodeRecoveryPhrase } from "@/lib/recoveryPhrase";
 import { LOCAL_KEY_ID, readEncryptionKeyBytes } from "@/lib/storage";
 import { copyToClipboard } from "@/lib/clipboard";
+import { localDate } from "@/lib/noteTitle";
 
 /**
  * Carrying the encryption key to another browser.
@@ -83,7 +84,7 @@ export function EncryptionKey() {
 
     downloadBlob(
       new Blob([lines.join("\n")], { type: "text/plain" }),
-      `notepad-recovery-phrase-${new Date().toISOString().slice(0, 10)}.txt`
+      `notepad-recovery-phrase-${localDate(Date.now())}.txt`
     );
   };
 

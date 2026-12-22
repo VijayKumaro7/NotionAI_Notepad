@@ -15,6 +15,7 @@
  */
 
 import type { Folder, Note } from "./storage";
+import { localFileStamp } from "./noteTitle";
 
 export const EXPORT_FORMAT_VERSION = "2026-09-everything";
 
@@ -139,11 +140,7 @@ export function serializeExport(archive: ExportArchive): string {
 
 /** A filename that sorts, and that says what it is a year later. */
 export function exportFilename(generatedAt: number): string {
-  const stamp = new Date(generatedAt)
-    .toISOString()
-    .slice(0, 19)
-    .replace(/[:T]/g, "-");
-  return `notepad-ai-export-${stamp}.json`;
+  return `notepad-ai-export-${localFileStamp(generatedAt)}.json`;
 }
 
 /** One line for a toast: what actually went into the file. */
