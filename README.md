@@ -28,9 +28,21 @@ Notepad AI is a web app for writing and organising notes. Your notes are saved i
 
 Stored and synced notes are encrypted in your browser, and you hold the key. Some features need to read your text to work: the AI assistant, voice transcription and shared notes send it to the server. See [SECURITY.md](SECURITY.md) for details.
 
-## Built with
+## Tech stack
 
-React, TypeScript, Node.js, tRPC and MySQL.
+| Part            | Technology                                     |
+| --------------- | ---------------------------------------------- |
+| Frontend        | React 19, TypeScript, Vite                     |
+| Styling and UI  | Tailwind CSS v4, shadcn/ui, Radix UI           |
+| Routing         | Wouter                                         |
+| Data fetching   | TanStack Query, tRPC                           |
+| Backend         | Node.js, Express, tRPC                         |
+| Database        | MySQL with Drizzle ORM                         |
+| Real-time       | WebSockets, Yjs                                |
+| Encryption      | Web Crypto API (AES-GCM)                       |
+| Optional extras | Python and FastAPI (chat service), S3 (backup) |
+| Testing         | Vitest, Testing Library, Playwright, pytest    |
+| Package manager | pnpm                                           |
 
 ## Author
 
