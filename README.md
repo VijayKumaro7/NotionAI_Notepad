@@ -23,11 +23,9 @@ Notepad AI is a full-stack, Notion-inspired note-taking application that keeps y
 
 ## Video
 
-A 45-second introduction to Notepad AI, with sound. Click the image to open it.
+![A 45-second introduction to Notepad AI: writing a note, the AI assistant, encryption, co-editing, version history and exports](docs/media/notepad-ai-intro.webp)
 
-[![Watch the Notepad AI introduction video](docs/media/notepad-ai-intro-poster.png)](docs/media/notepad-ai-intro.mp4)
-
-> A promotional animation: its interface is stylised. The screenshots below show the app itself.
+> A promotional animation that plays silently on a loop; its interface is stylised. [Version with sound](docs/media/notepad-ai-intro.mp4). The screenshots below show the app itself.
 
 ---
 
