@@ -9,7 +9,7 @@
 [![tRPC](https://img.shields.io/badge/tRPC-v11-2596BE?style=flat-square&logo=trpc&logoColor=white)](https://trpc.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e?style=flat-square)](LICENSE)
 
-[Screenshots](#screenshots) · [Features](#features) · [Tech Stack](#tech-stack) · [Setup](#setup) · [Configuration](docs/CONFIGURATION.md) · [Security](SECURITY.md) · [Contributing](#contributing)
+[Video](#video) · [Screenshots](#screenshots) · [Features](#features) · [Tech Stack](#tech-stack) · [Setup](#setup) · [Configuration](docs/CONFIGURATION.md) · [Security](SECURITY.md) · [Contributing](#contributing)
 
 </div>
 
@@ -18,6 +18,16 @@
 ## Overview
 
 Notepad AI is a full-stack, Notion-inspired note-taking application that keeps your data private by design. Notes are encrypted client-side with AES-GCM before ever touching storage — the server never sees plaintext content. Notes work with no server at all, sync between devices as opaque encrypted blobs when you sign in, and can be shared for real-time co-editing over WebSockets.
+
+---
+
+## Video
+
+A 45-second introduction to Notepad AI, with sound. Click the image to open it.
+
+[![Watch the Notepad AI introduction video](docs/media/notepad-ai-intro-poster.png)](docs/media/notepad-ai-intro.mp4)
+
+> A promotional animation: its interface is stylised. The screenshots below show the app itself.
 
 ---
 
