@@ -9,7 +9,7 @@
 [![tRPC](https://img.shields.io/badge/tRPC-v11-2596BE?style=flat-square&logo=trpc&logoColor=white)](https://trpc.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e?style=flat-square)](LICENSE)
 
-[Video](#video) · [Screenshots](#screenshots) · [Features](#features) · [Tech Stack](#tech-stack) · [Setup](#setup) · [Configuration](docs/CONFIGURATION.md) · [Security](SECURITY.md) · [Contributing](#contributing)
+[Video](#video) · [Screenshots](#screenshots) · [Features](#features) · [Tech Stack](#tech-stack) · [Configuration](docs/CONFIGURATION.md) · [Security](SECURITY.md) · [Contributing](#contributing)
 
 </div>
 
@@ -186,31 +186,6 @@ Where to start reading: `server/routers.ts` is the whole API surface in one
 file and names every feature. Then `server/db.ts` for queries and
 `server/_core/sdk.ts` for sessions. On the client, `App.tsx` → `pages/` →
 `hooks/useNotes.ts` → `lib/storage.ts`.
-
----
-
-## Setup
-
-**Requirements:** Node.js 20.19+ or 22.12+, and pnpm 10 (`corepack enable` picks the version pinned in `package.json`).
-
-```bash
-git clone https://github.com/VijayKumaro7/NotionAI_Notepad.git
-cd NotionAI_Notepad
-pnpm install
-pnpm dev        # client + server with hot reload (port 3000 unless PORT is set)
-```
-
-Notes work with no database at all. Sign-in, sync and sharing need a MySQL
-database and environment variables; see [`docs/CONFIGURATION.md`](docs/CONFIGURATION.md).
-
-| Command                | What it does                                                  |
-| ---------------------- | ------------------------------------------------------------- |
-| `pnpm build` / `start` | Compile and serve the production build                        |
-| `pnpm check` / `test`  | Type-check and run the test suite                             |
-| `pnpm test:e2e`        | Real-browser tests against the built app (`pnpm build` first) |
-| `pnpm format`          | Format everything with Prettier                               |
-| `pnpm smoke`           | Boot the built server and check it serves                     |
-| `pnpm db:push`         | Apply the schema to the database                              |
 
 ---
 
