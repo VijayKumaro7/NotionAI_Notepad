@@ -82,13 +82,12 @@ jobs:
         run: docker build --tag notepad-chat backend
 
       # The image carries no tests (.dockerignore), so they are mounted in,
-      # read-only, along with the one non-code file a test reads.
+      # read-only.
       - name: Test inside the image
         run: |
           docker run --rm --entrypoint python \
             --volume "$PWD/backend/tests:/app/tests:ro" \
             --volume "$PWD/backend/pytest.ini:/app/pytest.ini:ro" \
-            --volume "$PWD/backend/.env.example:/app/.env.example:ro" \
             notepad-chat -m pytest -q -p no:cacheprovider
 
       - name: Start it and check it answers

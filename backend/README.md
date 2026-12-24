@@ -8,9 +8,13 @@ server; the browser never sees it.
 ```bash
 cd backend
 pip install -r requirements.txt
-cp .env.example .env   # then set NVIDIA_API_KEY
+echo "NVIDIA_API_KEY=<your key>" > .env   # git-ignored; other settings are optional
 uvicorn main:app --port 8000
 ```
+
+Every setting, with its default, is a field of `Settings` in `config/settings.py`; set one in `.env` or the
+environment under its upper-case name (for example `AI_REASONING_EFFORT`, `CHAT_RATE_LIMIT_REQUESTS`).
+Only `NVIDIA_API_KEY` is required.
 
 The Node app must be running at `AUTH_API_URL` (default `http://localhost:5000`):
 sign-in is checked by asking it who the `app_session_id` cookie belongs to.
@@ -62,7 +66,6 @@ service is deployed on (the image's, 3.13) and not whatever the runner has. To d
 docker build -t notepad-chat backend
 docker run --rm --entrypoint python \
   -v "$PWD/backend/tests:/app/tests:ro" -v "$PWD/backend/pytest.ini:/app/pytest.ini:ro" \
-  -v "$PWD/backend/.env.example:/app/.env.example:ro" \
   notepad-chat -m pytest -q -p no:cacheprovider
 ```
 

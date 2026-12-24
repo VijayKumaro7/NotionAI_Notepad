@@ -1,7 +1,6 @@
 # Secrets never enter the build context, so they cannot enter a layer.
 .env
 .env.*
-!.env.example
 *.pem
 *.key
 credentials.json
