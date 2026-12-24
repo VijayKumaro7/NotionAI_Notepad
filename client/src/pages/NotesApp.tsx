@@ -1,6 +1,7 @@
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { getStoredSession, removeStoredSession } from "@/lib/safeStorage";
+import type { Note } from "@/lib/storage";
 import { useNotes } from "@/hooks/useNotes";
 import { useWorkspaceFonts } from "@/hooks/useWorkspaceFonts";
 import { Sidebar } from "@/components/Sidebar";
@@ -876,6 +877,32 @@ export default function NotesApp() {
     [updateCurrentNote]
   );
 
+  // Dragging a note — into a new folder, or past its siblings — writes
+  // straight to the store and to this list, bypassing the open editor
+  // entirely: currentNote is separate React state, and the drag has no
+  // reason to know this note is the one on screen. Left alone, the next
+  // keystroke's autosave still carries currentNote's old folderId and
+  // order, and the write it makes a couple of seconds later overwrites the
+  // drag with them — the move undoes itself the moment anyone types.
+  // Patching just those two fields, rather than replacing currentNote with
+  // the list's copy outright, is what keeps unsaved typing from being
+  // thrown away by a drag that touched a different note's position too.
+  const handleNotesChange = useCallback(
+    (updatedNotes: Note[]) => {
+      setNotes(updatedNotes);
+      if (!currentNote) return;
+      const moved = updatedNotes.find(n => n.id === currentNote.id);
+      if (
+        moved &&
+        (moved.folderId !== currentNote.folderId ||
+          moved.order !== currentNote.order)
+      ) {
+        updateCurrentNote({ folderId: moved.folderId, order: moved.order });
+      }
+    },
+    [setNotes, currentNote, updateCurrentNote]
+  );
+
   if (isLoading) {
     return <BrandedLoader message="Initializing your workspace…" />;
   }
@@ -935,7 +962,7 @@ export default function NotesApp() {
           onDeleteNote={removeNote}
           onDeleteFolder={removeFolder}
           onUpdateFolder={(folderId, name) => updateFolder(folderId, { name })}
-          onNotesChange={setNotes}
+          onNotesChange={handleNotesChange}
           onFoldersChange={setFolders}
           onFilterByTag={handleFilterByTag}
           onShowRecentlyDeleted={() => setShowRecentlyDeleted(true)}

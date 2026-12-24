@@ -483,6 +483,56 @@ test("a note dragged to the end of the list lands there, and stays there after a
   expect(await order()).toEqual(expected);
 });
 
+test("dragging the open note to a new folder survives typing in it afterwards", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+
+  // A second folder to drag into — the default workspace starts with one.
+  await page.getByRole("button", { name: "New Folder" }).click();
+  await page.getByPlaceholder("Folder name…").fill("Archive");
+  await page.getByPlaceholder("Folder name…").press("Enter");
+  await expect(page.getByText("Archive", { exact: true })).toBeVisible();
+
+  await createBlankNote(page);
+  await expect(noteRow(page, "Blank Note").first()).toBeVisible();
+  await expect
+    .poll(async () => (await readStoredNotes(page)).length)
+    .toBeGreaterThanOrEqual(1);
+
+  const before = (await readStoredNotes(page))[0];
+  const archive = (await readStoredFolders(page)).find(
+    f => f.name === "Archive"
+  )!;
+  expect(before.folderId).not.toBe(archive.id);
+
+  // Drag the still-open note onto the new folder's row.
+  await noteRow(page, "Blank Note")
+    .first()
+    .dragTo(page.locator('div[draggable="true"]', { hasText: "Archive" }));
+  await expect
+    .poll(
+      async () =>
+        (await readStoredNotes(page)).find(n => n.id === before.id)?.folderId
+    )
+    .toBe(archive.id);
+
+  // The move landed. Now type in the note that just moved, and give the
+  // autosave its full debounce window plus margin.
+  await editorTextarea(page).fill("Filed, and still being edited.");
+  await page.waitForTimeout(2500);
+
+  // The edit must not have carried the note's old folderId back with it —
+  // the autosave writes the whole note object, and currentNote only agreed
+  // with the drag once NotesApp reconciled the two. Content is encrypted at
+  // rest, so what actually typed is checked through the editor, not the store.
+  const after = (await readStoredNotes(page)).find(n => n.id === before.id);
+  expect(after?.folderId).toBe(archive.id);
+  await expect(editorTextarea(page)).toHaveValue(
+    "Filed, and still being edited."
+  );
+});
+
 test("Share and Version History pressed with no note open do not appear over the next note", async ({
   page,
 }) => {

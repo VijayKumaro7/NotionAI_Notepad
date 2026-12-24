@@ -1164,3 +1164,51 @@ Heading, list and quote shortcuts and buttons inserted their marker at the curso
       Reproducing it needs a controllable mock of
       `templates.draftBlanks.mutate` and a signed-in `useAuth`, neither of
       which the existing test file sets up yet
+
+## A Drag That Undid Itself The Moment Anyone Typed
+
+- [x] Dragging a note into a new folder, or past its siblings in the same
+      one, writes the move straight to IndexedDB and reports the new list
+      through `onNotesChange` — wired in `NotesApp.tsx` to a bare `setNotes`.
+      `currentNote` is separate React state, and nothing told it the note it
+      is showing just moved
+- [x] Reproduced: open a note, drag its sidebar row into a different folder
+      (the row updates, the store has the new `folderId`), then type one
+      character into the editor. The autosave effect rearms on every
+      keystroke with whatever `currentNote` is, and two seconds later writes
+      that whole object — including the _old_ `folderId` — back over the row
+      the drag had just moved. The note silently lands back in its original
+      folder, with no error and nothing on screen to explain it
+- [x] `Sidebar.reorder.test.tsx` always renders with `currentNote={null}`,
+      which is exactly why this was never caught: that is the one condition
+      under which the bug cannot fire, since there is no open editor to go
+      stale
+- [x] Found via a forked investigation across Sidebar.tsx, useDragDrop.ts and
+      useNotes.ts's autosave effect, after my own pass through
+      ConflictNotice, PresenceIndicators, the WebSocket collaboration server,
+      shared/crdt.ts and AIChatBox turned up nothing new — a reminder that a
+      fresh read of a file already covered elsewhere in the sweep is sometimes
+      the one that finds something
+- [x] Fixed with `handleNotesChange` in `NotesApp.tsx`: still calls
+      `setNotes`, but also patches just `folderId` and `order` onto
+      `currentNote` (through `updateCurrentNote`, which merges rather than
+      replaces) whenever the updated list says the open note's copy of either
+      field has moved. Patching only those two fields, rather than replacing
+      `currentNote` with the list's copy outright, is what keeps an unsaved
+      edit typed in the meantime from being thrown away by a drag that moved
+      a _different_ note's position in the same list
+- [x] Prove it: content is encrypted at rest, so a store-reading unit test
+      cannot see what was actually typed. The regression test is in
+      `e2e/local-notes.spec.ts` instead — drag the open note onto a freshly
+      created folder, type into it, wait out the full autosave debounce, and
+      check the store's `folderId` (which the test can read) against the
+      editor's own displayed value (which it reads through the DOM instead
+      of the store). Confirmed it fails against the pre-fix wiring with the
+      note's `folderId` reverted to the folder it started in
+- [ ] Not checked: whether the same staleness exists for the sync path
+      pulling in a folder move from another device while this one has the
+      note open and is mid-edit. `resolveOpenNote` already reconciles a
+      sync's content/deletion against `currentNote`, but it was not audited
+      here for whether a remote `folderId` change on the open note survives
+      a concurrent local edit the same way this fix makes a local drag survive
+      one
