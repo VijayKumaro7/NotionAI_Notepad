@@ -63,7 +63,9 @@ def client():
 
 
 def post(client, content="What is 7 plus 5?", **extra):
-    return client.post("/api/chat", json={"messages": [{"role": "user", "content": content}], **extra})
+    return client.post(
+        "/api/chat", json={"messages": [{"role": "user", "content": content}], **extra}
+    )
 
 
 def test_happy_path(client):
@@ -241,6 +243,7 @@ def test_unknown_action_and_oversized_context_rejected(client):
 
 # ---- streaming ----
 
+
 def sse(*chunks: str) -> bytes:
     return "".join(f"data: {c}\n\n" for c in chunks).encode()
 
@@ -265,7 +268,9 @@ def stream_provider(body: bytes, status: int = 200):
 def events(response):
     import json
 
-    return [json.loads(line[6:]) for line in response.text.split("\n\n") if line.startswith("data: ")]
+    return [
+        json.loads(line[6:]) for line in response.text.split("\n\n") if line.startswith("data: ")
+    ]
 
 
 def post_stream(c, **extra):
@@ -351,9 +356,7 @@ STORE_SECRET = "chat-service-secret-0123456789abcdef0123456789"
 def with_store(c, handler, secret=STORE_SECRET):
     from services.chat_store import ChatStore
 
-    settings = Settings(
-        nvidia_api_key=SECRET, chat_service_secret=secret, _env_file=None
-    )
+    settings = Settings(nvidia_api_key=SECRET, chat_service_secret=secret, _env_file=None)
     app.state.chat_store = ChatStore(settings, transport=httpx.MockTransport(handler))
 
 
@@ -459,7 +462,12 @@ def test_a_cancelled_or_failed_stream_is_not_saved():
 def test_naming_a_conversation_requires_saving(client):
     r = client.post("/api/chat", json={"messages": TURNS, "conversation_id": 3})
     assert r.status_code == 422
-    assert client.post("/api/chat", json={"messages": TURNS, "conversation_id": 0, "save": True}).status_code == 422
+    assert (
+        client.post(
+            "/api/chat", json={"messages": TURNS, "conversation_id": 0, "save": True}
+        ).status_code
+        == 422
+    )
 
 
 # ---- the per-user limit counted by the Node app ----
@@ -493,13 +501,17 @@ def test_the_node_app_decides_and_is_told_the_numbers():
     ]
     for c in make_client(ok):
         app.state.rate_limiter = shared(
-            10, 60, chat_service_secret=LIMIT_SECRET,
+            10,
+            60,
+            chat_service_secret=LIMIT_SECRET,
             transport=httpx.MockTransport(limit_handler(answers, seen)),
         )
         assert post(c).status_code == 200
         r = post(c)
         assert r.status_code == 429
-        assert r.headers["retry-after"] == "43"  # the remote wait, rounded up, plus the usual second
+        assert (
+            r.headers["retry-after"] == "43"
+        )  # the remote wait, rounded up, plus the usual second
     assert seen == [{"key": "user:7", "limit": 10, "windowSeconds": 60}] * 2
 
 
@@ -508,7 +520,9 @@ def test_the_local_count_is_not_used_while_the_node_app_answers():
     answers = [{"allowed": True, "retryAfterMs": 0}] * 3
     for c in make_client(ok):
         app.state.rate_limiter = shared(
-            1, 60, chat_service_secret=LIMIT_SECRET,
+            1,
+            60,
+            chat_service_secret=LIMIT_SECRET,
             transport=httpx.MockTransport(limit_handler(answers, [])),
         )
         assert [post(c).status_code for _ in range(3)] == [200, 200, 200]
@@ -525,7 +539,9 @@ def test_when_the_node_app_cannot_answer_the_local_count_does():
         answers = [failure, failure, failure]
         for c in make_client(ok):
             app.state.rate_limiter = shared(
-                1, 60, chat_service_secret=LIMIT_SECRET,
+                1,
+                60,
+                chat_service_secret=LIMIT_SECRET,
                 transport=httpx.MockTransport(limit_handler(answers, [])),
             )
             assert post(c).status_code == 200  # counted locally
@@ -550,7 +566,9 @@ def test_the_secret_is_not_logged(caplog):
     caplog.set_level("DEBUG")
     for c in make_client(ok):
         app.state.rate_limiter = shared(
-            5, 60, chat_service_secret=LIMIT_SECRET,
+            5,
+            60,
+            chat_service_secret=LIMIT_SECRET,
             transport=httpx.MockTransport(limit_handler([httpx.ConnectError("down")], [])),
         )
         post(c)
@@ -584,7 +602,9 @@ def test_streaming_asks_for_token_counts_and_logs_them(caplog):
 
     for c in make_client(provider):
         ev = events(post_stream(c))
-        assert [e["delta"] for e in ev if "delta" in e] == ["my private reply"]  # usage chunk adds no text
+        assert [e["delta"] for e in ev if "delta" in e] == [
+            "my private reply"
+        ]  # usage chunk adds no text
         assert ev[-1]["done"] is True
 
     assert sent["stream_options"] == {"include_usage": True}
@@ -643,11 +663,15 @@ def test_a_provider_that_reports_nothing_is_not_an_error(caplog):
 def capture_effort(seen):
     def provider(request):
         seen.append(json.loads(request.content)["reasoning_effort"])
-        return httpx.Response(
-            200,
-            content=sse(delta("ok"), "[DONE]"),
-            headers={"content-type": "text/event-stream"},
-        ) if json.loads(request.content)["stream"] else ok(request)
+        return (
+            httpx.Response(
+                200,
+                content=sse(delta("ok"), "[DONE]"),
+                headers={"content-type": "text/event-stream"},
+            )
+            if json.loads(request.content)["stream"]
+            else ok(request)
+        )
 
     return provider
 
@@ -747,5 +771,8 @@ def test_folding_into_a_conversation_that_starts_with_an_assistant_turn():
     from services.ai_service import fold_instructions
 
     folded = fold_instructions([{"role": "assistant", "content": "hello"}], "RULES")
-    assert folded == [{"role": "user", "content": "RULES"}, {"role": "assistant", "content": "hello"}]
+    assert folded == [
+        {"role": "user", "content": "RULES"},
+        {"role": "assistant", "content": "hello"},
+    ]
     assert fold_instructions([], "RULES") == [{"role": "user", "content": "RULES"}]

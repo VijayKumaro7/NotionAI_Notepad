@@ -59,7 +59,10 @@ cd backend && python -m pytest
 ```
 
 The tests use mock transports for the provider and for the Node app, so they need no network, key or
-database (`tests/conftest.py` sets a placeholder key). CI runs them in the `Backend tests` job, inside the built image, so they run on the Python the
+database (`tests/conftest.py` sets a placeholder key). Lint and formatting are `ruff` (rules in `ruff.toml`, version pinned in the CI job): `pip install ruff==0.16.9`,
+then `ruff check .` and `ruff format .` from `backend/`.
+
+CI runs them in the `Backend tests` job, inside the built image, so they run on the Python the
 service is deployed on (the image's, 3.13) and not whatever the runner has. To do the same locally:
 
 ```bash

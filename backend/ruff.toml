@@ -1,0 +1,18 @@
+# Lint for the chat service. Pinned rules, not ruff's defaults, which change
+# between releases: a new ruff must not turn CI red on code nobody touched.
+line-length = 100
+target-version = "py313"
+
+[lint]
+# E/W pycodestyle, F pyflakes (unused names, undefined names), I import order,
+# B bugbear (likely bugs), UP syntax a newer Python makes simpler.
+select = ["E", "W", "F", "I", "B", "UP"]
+
+# Line length is the formatter's job; what it cannot wrap (the prompt text, long
+# log strings) is not an error.
+ignore = ["E501"]
+
+[lint.flake8-bugbear]
+# FastAPI's `Depends(...)` in a default is the framework's own idiom, not a
+# shared mutable default.
+extend-immutable-calls = ["fastapi.Depends"]

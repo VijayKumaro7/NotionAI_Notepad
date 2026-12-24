@@ -74,6 +74,17 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      # Lint and formatting first: it needs no image and is the quickest to fail.
+      # Pinned, with the rules in backend/ruff.toml, so a new ruff release
+      # cannot turn the job red on code nobody touched.
+      - name: Lint and format check
+        working-directory: backend
+        run: |
+          python3 -m venv /tmp/ruff
+          /tmp/ruff/bin/pip install --quiet ruff==0.16.9
+          /tmp/ruff/bin/ruff check .
+          /tmp/ruff/bin/ruff format --check .
+
       # The image is what gets deployed, so it is built, tested and started
       # here: a Dockerfile that stops building, a service that cannot start in
       # it, a health check that never passes, or a secret that slipped into the
