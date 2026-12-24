@@ -4,7 +4,7 @@ import superjson from "superjson";
 import type { TrpcContext } from "./context";
 
 export const INTERNAL_ERROR_MESSAGE =
-  "Something went wrong on the server. Please try again.";
+  "Something went wrong on the server. Try again.";
 
 const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,

@@ -48,7 +48,7 @@ export function CloudBackupList({
   }
 
   return (
-    <ul className="space-y-2 max-h-56 overflow-y-auto">
+    <ul className="space-y-2 max-h-56 overflow-y-auto overscroll-contain">
       {backups.map(backup => (
         <li
           key={backup.id}

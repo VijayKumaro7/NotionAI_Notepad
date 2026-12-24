@@ -74,7 +74,7 @@ describe("CommandPalette", () => {
     const { list } = commands();
     render(<CommandPalette isOpen={true} onClose={() => {}} commands={list} />);
 
-    const input = screen.getByPlaceholderText("Type a command...");
+    const input = screen.getByPlaceholderText("Type a command…");
     fireEvent.change(input, { target: { value: "folder" } });
 
     expect(screen.queryByText("New Note")).toBeNull();
@@ -85,7 +85,7 @@ describe("CommandPalette", () => {
     const { list } = commands();
     render(<CommandPalette isOpen={true} onClose={() => {}} commands={list} />);
 
-    fireEvent.change(screen.getByPlaceholderText("Type a command..."), {
+    fireEvent.change(screen.getByPlaceholderText("Type a command…"), {
       target: { value: "nonexistent" },
     });
 
@@ -108,7 +108,7 @@ describe("CommandPalette", () => {
     const { list, newFolder, newNote } = commands();
     render(<CommandPalette isOpen={true} onClose={onClose} commands={list} />);
 
-    const input = screen.getByPlaceholderText("Type a command...");
+    const input = screen.getByPlaceholderText("Type a command…");
     fireEvent.keyDown(input, { key: "ArrowDown" }); // New Note -> New Folder
     fireEvent.keyDown(input, { key: "Enter" });
 
@@ -122,7 +122,7 @@ describe("CommandPalette", () => {
     const { list, newFolder } = commands();
     render(<CommandPalette isOpen={true} onClose={onClose} commands={list} />);
 
-    const input = screen.getByPlaceholderText("Type a command...");
+    const input = screen.getByPlaceholderText("Type a command…");
     fireEvent.keyDown(input, { key: "ArrowUp" }); // New Note -> wraps to New Folder
     fireEvent.keyDown(input, { key: "Enter" });
 
@@ -135,7 +135,7 @@ describe("CommandPalette", () => {
       <CommandPalette isOpen={true} onClose={() => {}} commands={list} />
     );
 
-    fireEvent.change(screen.getByPlaceholderText("Type a command..."), {
+    fireEvent.change(screen.getByPlaceholderText("Type a command…"), {
       target: { value: "folder" },
     });
     expect(screen.queryByText("New Note")).toBeNull();
@@ -148,7 +148,7 @@ describe("CommandPalette", () => {
     );
 
     expect(
-      (screen.getByPlaceholderText("Type a command...") as HTMLInputElement)
+      (screen.getByPlaceholderText("Type a command…") as HTMLInputElement)
         .value
     ).toBe("");
     expect(screen.getByText("New Note")).toBeTruthy();

@@ -39,6 +39,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   Download,
+  Archive,
   Search,
   Lock,
   Cloud,
@@ -183,7 +184,7 @@ export default function NotesApp() {
       await logout();
       navigate("/");
     } catch {
-      toast.error("Sign out failed — please try again");
+      toast.error("Unable to sign out. Try again.");
     } finally {
       setIsSigningOut(false);
     }
@@ -618,7 +619,7 @@ export default function NotesApp() {
 
   const focusSearchInput = useCallback(() => {
     const searchInput = document.querySelector(
-      'input[placeholder="Search notes..."]'
+      'input[placeholder="Search notes…"]'
     ) as HTMLInputElement;
     if (searchInput) searchInput.focus();
   }, []);
@@ -837,7 +838,7 @@ export default function NotesApp() {
       const filename = `notes-backup-${new Date().toISOString().split("T")[0]}.json`;
 
       downloadFile(backup, filename, "application/json");
-      toast.success("Backup created successfully");
+      toast.success("Backup created");
     } catch (error) {
       toast.error("Backup failed");
     } finally {
@@ -892,6 +893,12 @@ export default function NotesApp() {
 
   return (
     <div className="h-dvh flex bg-background">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded-md focus:bg-background focus:px-3 focus:py-2 focus:text-sm focus:ring-2 focus:ring-ring"
+      >
+        Skip to content
+      </a>
       {/* Backdrop for the sidebar drawer. Below md the sidebar sits over the
           content rather than beside it — 256px of a 375px phone leaves no room
           to write in. */}
@@ -939,9 +946,11 @@ export default function NotesApp() {
           min-width:auto and refuses to shrink below its content, which is what
           pushed the search box and the buttons off the screen. */}
       <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
+        <h1 className="sr-only">Notes</h1>
+
         {/* Header */}
         <div className="bg-card/50 border-b border-border p-2 sm:p-4 space-y-3 backdrop-blur-sm">
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+          <div className="flex flex-wrap items-center gap-1.5 max-sm:[&>button]:px-2 sm:gap-3">
             <button
               onClick={() => setSidebarOpen(open => !open)}
               className="btn-notion-secondary btn-notion-sm shrink-0 md:hidden"
@@ -971,16 +980,14 @@ export default function NotesApp() {
                 squeezing it to nothing next to the buttons. */}
             <div className="order-last basis-full flex min-w-0 gap-2 sm:order-none sm:basis-auto sm:flex-1">
               <div className="flex-1 min-w-0 relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
-                  placeholder="Search notes..."
+                  placeholder="Search notes…"
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
                   onKeyDown={e => {
                     if (e.key === "Enter") handleSearch();
                   }}
                   variant="notion"
-                  className="pl-10"
                 />
               </div>
               <button
@@ -1071,7 +1078,7 @@ export default function NotesApp() {
                   {isBackingUp ? (
                     <Spinner className="sm:mr-2" />
                   ) : (
-                    <Download className="w-4 h-4 sm:mr-2" />
+                    <Archive className="w-4 h-4 sm:mr-2" />
                   )}
                   <span className="hidden sm:inline">Backup</span>
                 </button>
@@ -1453,7 +1460,12 @@ export default function NotesApp() {
         {/* Editor Area or Recently Deleted */}
         {showRecentlyDeleted ? (
           <div className="flex-1 flex overflow-hidden p-2 sm:p-4">
-            <div className="flex-1 min-w-0 bg-card rounded-lg border border-border/50 overflow-hidden flex flex-col">
+            <div
+              id="main-content"
+              role="main"
+              tabIndex={-1}
+              className="flex-1 min-w-0 bg-card rounded-lg border border-border/50 overflow-hidden flex flex-col focus:outline-none"
+            >
               <div className="p-4 border-b border-border/50 flex items-center justify-between">
                 <div>
                   <h2 className="text-lg font-semibold text-foreground">
@@ -1483,15 +1495,20 @@ export default function NotesApp() {
           // Editor and the AI/voice column. Side by side needs roughly 1024px
           // to leave the editor a usable width, so below lg they stack and the
           // whole area scrolls instead of being clipped.
-          <div className="flex-1 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden gap-4 p-2 sm:p-4">
+          <div
+            id="main-content"
+            role="main"
+            tabIndex={-1}
+            className="flex-1 flex flex-col lg:flex-row overflow-y-auto lg:overflow-hidden gap-4 p-2 sm:p-4 focus:outline-none"
+          >
             {/* Main Editor */}
-            <div className="flex-1 min-w-0 flex flex-col min-h-[60vh] lg:min-h-0">
+            <div className="flex-1 min-w-0 flex flex-col min-h-[max(60vh,24rem)] lg:min-h-0">
               {currentNote ? (
                 <>
                   <Input
                     value={currentNote.title}
                     onChange={e => updateCurrentNote({ title: e.target.value })}
-                    placeholder="Note title..."
+                    placeholder="Note title…"
                     variant="notion"
                     className="mb-3 text-2xl font-bold"
                   />
@@ -1503,7 +1520,7 @@ export default function NotesApp() {
                     }}
                     content={currentNote.content}
                     onChange={content => updateCurrentNote({ content })}
-                    placeholder="Start typing your note..."
+                    placeholder="Start typing your note…"
                     onShowVersionHistory={() => setShowVersionHistory(true)}
                     onShowShare={() => setShowShare(true)}
                   />
@@ -1556,7 +1573,7 @@ export default function NotesApp() {
         open={showVersionHistory && !!currentNote}
         onOpenChange={open => !open && setShowVersionHistory(false)}
       >
-        <DialogContent className="max-w-4xl h-5/6 flex flex-col bg-background border-border">
+        <DialogContent className="max-w-[calc(100%-2rem)] sm:max-w-4xl h-5/6 flex flex-col bg-background border-border">
           <DialogHeader>
             <DialogTitle className="text-foreground">
               Version History

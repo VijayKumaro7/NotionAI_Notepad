@@ -128,8 +128,8 @@ describe("chat API", () => {
     ],
     [
       504,
-      { detail: "The AI service took too long to answer. Please try again." },
-      "The AI service took too long to answer. Please try again.",
+      { detail: "The AI service took too long to answer. Try again." },
+      "The AI service took too long to answer. Try again.",
     ],
   ])("says something readable for a %i", async (status, body, expected) => {
     vi.stubEnv("VITE_CHAT_API_URL", "/");

@@ -546,7 +546,7 @@ export function Sidebar({
         )}
 
         <div
-          className={`flex items-center gap-1 group rounded-md transition-all duration-200${ROW_FOCUS_RING} ${
+          className={`flex items-center gap-1 group rounded-md transition-colors duration-200${ROW_FOCUS_RING} ${
             isDragging ? "opacity-50" : ""
           } ${
             // Dropping into this folder — a folder nesting inside it, or a
@@ -607,10 +607,13 @@ export function Sidebar({
             <>
               <div
                 onClick={() => toggleFolder(folder.id)}
-                className="flex items-center gap-2 flex-1 px-2 py-1 rounded-md hover:bg-muted/50 cursor-pointer transition-all duration-200"
+                className="flex items-center gap-2 flex-1 px-2 py-1 rounded-md hover:bg-muted/50 cursor-pointer transition-colors duration-200"
               >
                 <FolderPlus className="w-4 h-4 text-accent flex-shrink-0" />
-                <span className="text-sm font-medium flex-1 truncate">
+                <span
+                  className="text-sm font-medium flex-1 min-w-0 truncate"
+                  title={folder.name}
+                >
                   {folder.name}
                 </span>
               </div>
@@ -688,7 +691,7 @@ export function Sidebar({
                     if (e.key === "Escape") setSubFolderParentId(null);
                   }}
                   onBlur={() => handleCreateSubFolder(folder.id)}
-                  placeholder="Folder name..."
+                  placeholder="Folder name…"
                   autoFocus
                   variant="notion"
                   className="h-6 text-sm flex-1"
@@ -730,7 +733,7 @@ export function Sidebar({
                           handleNoteDragOver(e, folder.id, noteIndex)
                         }
                         onDrop={e => handleNoteDrop(e, folder.id, noteIndex)}
-                        className={`flex items-center gap-2 px-2 py-1.5 rounded-md cursor-pointer transition-all duration-200 group${ROW_FOCUS_RING} ${
+                        className={`flex items-center gap-2 px-2 py-1.5 rounded-md cursor-pointer transition-colors duration-200 group${ROW_FOCUS_RING} ${
                           currentNote?.id === note.id
                             ? "bg-primary/10 text-primary"
                             : "hover:bg-muted/50 text-foreground"
@@ -748,7 +751,8 @@ export function Sidebar({
                           role="button"
                           tabIndex={0}
                           onKeyDown={activateOnKey(() => onSelectNote(note))}
-                          className="text-sm truncate flex-1 font-medium focus-visible:outline-none"
+                          className="text-sm truncate flex-1 min-w-0 font-medium focus-visible:outline-none"
+                          title={noteTitle(note.title)}
                         >
                           {noteTitle(note.title)}
                         </span>
@@ -788,7 +792,7 @@ export function Sidebar({
   };
 
   return (
-    <div className="w-64 h-full bg-sidebar border-r border-sidebar-border overflow-y-auto flex flex-col">
+    <div className="w-64 h-full bg-sidebar border-r border-sidebar-border overflow-y-auto overscroll-contain flex flex-col">
       {/* Header */}
       <div className="p-4 border-b border-sidebar-border sticky top-0 bg-sidebar/95 backdrop-blur-sm">
         <div className="flex items-center gap-2 mb-3">
@@ -807,7 +811,7 @@ export function Sidebar({
       {showNewFolderInput && (
         <div className="p-3 border-b border-sidebar-border space-y-2 bg-card/50">
           <Input
-            placeholder="Folder name..."
+            placeholder="Folder name…"
             value={newFolderName}
             onChange={e => setNewFolderName(e.target.value)}
             onKeyDown={e => {
@@ -839,7 +843,7 @@ export function Sidebar({
       )}
 
       {/* Folders List or Tag-Filtered Notes */}
-      <div className="flex-1 p-3 space-y-1 overflow-y-auto">
+      <div className="flex-1 p-3 space-y-1 overflow-y-auto overscroll-contain">
         {activeTagFilter ? (
           <div>
             <div className="flex items-center justify-between mb-2 px-1">
@@ -862,7 +866,7 @@ export function Sidebar({
                   onMouseEnter={() => setHoveredItemId(note.id)}
                   onMouseLeave={() => setHoveredItemId(null)}
                   {...revealOnFocus(note.id)}
-                  className={`flex items-center gap-2 px-2 py-1.5 rounded-md cursor-pointer transition-all duration-200 group${ROW_FOCUS_RING} ${
+                  className={`flex items-center gap-2 px-2 py-1.5 rounded-md cursor-pointer transition-colors duration-200 group${ROW_FOCUS_RING} ${
                     currentNote?.id === note.id
                       ? "bg-primary/10 text-primary"
                       : "hover:bg-muted/50 text-foreground"
@@ -875,7 +879,10 @@ export function Sidebar({
                     onKeyDown={activateOnKey(() => onSelectNote(note))}
                     className="flex-1 min-w-0 focus-visible:outline-none"
                   >
-                    <p className="text-sm truncate font-medium">
+                    <p
+                      className="text-sm truncate font-medium"
+                      title={noteTitle(note.title)}
+                    >
                       {noteTitle(note.title)}
                     </p>
                     {note.tags.length > 0 && (
@@ -921,7 +928,7 @@ export function Sidebar({
         <div className="border-t border-sidebar-border p-3">
           <button
             onClick={() => setShowTags(prev => !prev)}
-            className="w-full flex items-center gap-2 px-1 py-1 rounded-md text-sm text-muted-foreground hover:text-foreground transition-all duration-200 mb-1"
+            className="w-full flex items-center gap-2 px-1 py-1 rounded-md text-sm text-muted-foreground hover:text-foreground transition-colors duration-200 mb-1"
           >
             <Tag className="w-4 h-4" />
             <span className="flex-1 text-left font-medium">Tags</span>
@@ -972,7 +979,7 @@ export function Sidebar({
       <div className="border-t border-sidebar-border p-3">
         <button
           onClick={onShowRecentlyDeleted}
-          className="w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-all duration-200"
+          className="w-full flex items-center gap-2 px-3 py-2 rounded-md text-sm text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors duration-200"
         >
           <Archive className="w-4 h-4" />
           <span>Recently Deleted</span>

@@ -21,7 +21,7 @@
 /** In the order they are checked. Only ever one arrives at a time. */
 export const SIGN_IN_ERROR_PARAMS = ["auth_error", "error"] as const;
 
-const FALLBACK = "Sign-in failed. Please try again.";
+const FALLBACK = "Sign-in failed. Try again.";
 
 /**
  * Deliberately vague where being specific would help an attacker more than a
@@ -33,7 +33,7 @@ const FALLBACK = "Sign-in failed. Please try again.";
  */
 export const SIGN_IN_ERROR_MESSAGES: Record<string, string> = {
   // Sent by both flows.
-  missing_code: "Sign-in was cancelled or the link expired. Please try again.",
+  missing_code: "Sign-in was cancelled or the link expired. Try again.",
   callback_failed: FALLBACK,
 
   // The Manus portal.
@@ -51,9 +51,9 @@ export const SIGN_IN_ERROR_MESSAGES: Record<string, string> = {
   not_configured:
     "Google sign-in is not available on this server. Try another method.",
   bad_state:
-    "That sign-in attempt is no longer valid. Please start again from this page.",
-  exchange_failed: "Google could not complete the sign-in. Please try again.",
-  bad_token: "Google's reply could not be verified. Please try again.",
+    "That sign-in attempt is no longer valid. Start again from this page.",
+  exchange_failed: "Google could not complete the sign-in. Try again.",
+  bad_token: "Google's reply could not be verified. Try again.",
   unverified_email:
     "Google has not verified that email address. Verify it with Google, then try again.",
   already_linked:

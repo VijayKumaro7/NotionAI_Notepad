@@ -73,7 +73,7 @@ export default function Landing() {
     {
       title: "Writing assistance",
       description:
-        "Summarise, rewrite or brainstorm. The instructions stay on the server and your notes stay on your device.",
+        "Summarise, rewrite or brainstorm. The text you ask about is sent to an AI provider.",
     },
     {
       title: "Encrypted locally",
@@ -107,8 +107,7 @@ export default function Landing() {
     },
     {
       name: "Pro",
-      price: "$9.99",
-      period: "/month",
+      price: "Coming soon",
       description: "For power users",
       features: [
         "Everything in Starter",
@@ -118,12 +117,13 @@ export default function Landing() {
         "Version history",
         "Priority support",
       ],
-      cta: "Start Free Trial",
+      cta: "Not available yet",
+      planned: true,
       highlighted: true,
     },
     {
       name: "Enterprise",
-      price: "Custom",
+      price: "Coming soon",
       description: "For teams and organizations",
       features: [
         "Everything in Pro",
@@ -133,22 +133,22 @@ export default function Landing() {
         "Dedicated support",
         "SLA guarantee",
       ],
-      cta: "Contact Sales",
+      cta: "Not available yet",
+      planned: true,
       highlighted: false,
     },
   ];
 
   const tutorials = [
     {
-      title: "Getting Started",
-      description:
-        "Learn the basics of creating and organizing your first notes",
+      title: "Writing",
+      description: "Create notes and organise them in folders",
       icon: BookOpen,
       crop: "editor" as const,
     },
     {
-      title: "Collaboration Guide",
-      description: "Master real-time collaboration and sharing with your team",
+      title: "Collaboration",
+      description: "Edit together in real time and share with your team",
       icon: Users,
       crop: "people" as const,
     },
@@ -163,7 +163,7 @@ export default function Landing() {
 
   const navLinks = [
     { label: "Features", href: "#features" },
-    { label: "Resources", href: "#resources" },
+    { label: "Tour", href: "#resources" },
     { label: "Pricing", href: "#pricing" },
   ];
 
@@ -303,7 +303,7 @@ export default function Landing() {
           {/* The product itself, drawn from the app's own theme tokens so it
               tracks the light/dark switch and costs no extra request. Below lg
               it crops to the AI panel, the part that stays legible small. */}
-          <div className="mt-14 border border-foreground bg-card">
+          <div className="mt-14 max-w-2xl lg:max-w-none border border-foreground bg-card">
             <HeroWorkspacePreview crop="detail" className="lg:hidden" />
             <HeroWorkspacePreview crop="full" className="hidden lg:block" />
           </div>
@@ -343,9 +343,9 @@ export default function Landing() {
           className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 border-t border-border scroll-mt-16"
         >
           <div className="max-w-2xl mb-12">
-            <h2 className="text-4xl md:text-5xl mb-4">Learn how to use it.</h2>
+            <h2 className="text-4xl md:text-5xl mb-4">A look inside.</h2>
             <p className="text-lg text-muted-foreground">
-              Short guides to the editor, sharing and the assistant.
+              The editor, sharing and the assistant.
             </p>
           </div>
           <div className="grid md:grid-cols-3 gap-6">
@@ -387,7 +387,7 @@ export default function Landing() {
               Simple, transparent pricing.
             </h2>
             <p className="text-lg text-muted-foreground">
-              Choose the plan that fits how you write.
+              Free to use today. Paid plans are not available yet.
             </p>
           </div>
           <div className="grid md:grid-cols-3 border border-foreground">
@@ -399,7 +399,7 @@ export default function Landing() {
                 <p
                   className={`text-xs font-medium uppercase tracking-[0.12em] mb-4 ${plan.highlighted ? "text-primary-foreground/80" : "text-accent"}`}
                 >
-                  {plan.highlighted ? "Most popular" : "\u00a0"}
+                  {plan.planned ? "Planned" : "\u00a0"}
                 </p>
                 <h3 className="text-2xl font-display font-medium tracking-tight mb-1">
                   {plan.name}
@@ -410,17 +410,13 @@ export default function Landing() {
                   {plan.description}
                 </p>
                 <div className="mb-6 font-display tracking-tight">
-                  <span className="text-5xl">{plan.price}</span>
-                  {plan.period && (
-                    <span
-                      className={`text-sm font-sans ml-1 ${plan.highlighted ? "text-primary-foreground/80" : "text-muted-foreground"}`}
-                    >
-                      {plan.period}
-                    </span>
-                  )}
+                  <span className={plan.planned ? "text-3xl" : "text-5xl"}>
+                    {plan.price}
+                  </span>
                 </div>
                 <Button
                   onClick={() => navigate(isAuthenticated ? "/app" : "/login")}
+                  disabled={plan.planned}
                   variant={plan.highlighted ? "secondary" : "outline"}
                   className={`w-full h-11 rounded-sm mb-8 ${plan.highlighted ? "focus-visible:ring-offset-primary" : "border-foreground"}`}
                 >
@@ -447,7 +443,7 @@ export default function Landing() {
       </main>
 
       {/* Closing call to action and footer share one dark band */}
-      <footer className="on-primary bg-primary text-primary-foreground">
+      <footer className="on-primary bg-primary text-primary-foreground pb-[var(--cookie-notice-height,0px)]">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-8">
           <h2 className="text-4xl md:text-6xl max-w-[16ch] mb-8">
             A better place to keep your thinking.

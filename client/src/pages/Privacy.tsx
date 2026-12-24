@@ -72,7 +72,10 @@ export default function Privacy() {
   const server = useServerPresence();
 
   return (
-    <div className="min-h-screen bg-background">
+    <div
+      role="main"
+      className="min-h-screen bg-background pb-[var(--cookie-notice-height,0px)]"
+    >
       <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6 sm:py-16">
         <Link
           href="/"

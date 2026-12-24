@@ -636,7 +636,7 @@ export function AIChatBox({
           )}
 
           {/* Transcript */}
-          <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-40 max-h-96">
+          <div className="flex-1 overflow-y-auto overscroll-contain p-4 space-y-3 min-h-40 max-h-96">
             {messages.length === 0 && !generating && (
               <p className="text-sm text-muted-foreground">
                 Ask about this note, or anything you are trying to write.

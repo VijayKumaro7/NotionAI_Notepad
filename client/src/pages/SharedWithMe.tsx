@@ -4,6 +4,7 @@ import { useLocation } from "wouter";
 import { toast } from "sonner";
 import { Spinner } from "@/components/ui/spinner";
 import { trpc } from "@/lib/trpc";
+import { StatusPage } from "@/components/StatusPage";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { noteTitle } from "@/lib/noteTitle";
 
@@ -51,7 +52,9 @@ export default function SharedWithMe() {
     ]);
   const showError = (error: unknown) =>
     toast.error(
-      error instanceof Error ? error.message : "Something went wrong"
+      error instanceof Error
+        ? error.message
+        : "Unable to complete that. Check your connection and try again."
     );
 
   const accept = trpc.collaboration.acceptInvitation.useMutation({
@@ -86,11 +89,11 @@ export default function SharedWithMe() {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background px-4">
-        <div className="text-center space-y-4 max-w-md">
-          <p className="text-foreground font-semibold text-lg">
+      <StatusPage>
+        <div className="text-center space-y-4">
+          <h1 className="text-foreground font-semibold text-lg">
             Sign in to see what has been shared with you
-          </p>
+          </h1>
           <p className="text-muted-foreground">
             Invitations are sent to an email address. Sign in with that address
             to accept them.
@@ -99,7 +102,7 @@ export default function SharedWithMe() {
             Sign in
           </button>
         </div>
-      </div>
+      </StatusPage>
     );
   }
 
@@ -108,7 +111,7 @@ export default function SharedWithMe() {
   const busy = accept.isPending || decline.isPending;
 
   return (
-    <div className="min-h-screen bg-background">
+    <div role="main" className="min-h-screen bg-background">
       <div className="max-w-2xl mx-auto px-4 py-8 space-y-8">
         <div className="flex items-center gap-3">
           <button

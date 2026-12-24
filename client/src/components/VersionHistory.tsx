@@ -163,11 +163,11 @@ export default function VersionHistory({
   }
 
   return (
-    <div className="flex h-full bg-background">
+    <div className="flex flex-col sm:flex-row h-full bg-background">
       {/* Version List */}
-      <div className="w-1/3 border-r border-border overflow-y-auto">
+      <div className="w-full max-h-[35%] shrink-0 border-b sm:border-b-0 sm:max-h-none sm:w-1/3 sm:border-r border-border overflow-y-auto overscroll-contain">
         <div className="p-4 border-b border-border">
-          <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+          <h3 className="text-lg font-semibold text-foreground hidden sm:flex items-center gap-2">
             <Clock className="w-5 h-5" />
             Version History
           </h3>
@@ -194,7 +194,7 @@ export default function VersionHistory({
                 }`}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex-1">
+                  <div className="flex-1 min-w-0">
                     <p className="font-medium text-foreground truncate">
                       v{version.versionNumber}
                     </p>
@@ -212,7 +212,10 @@ export default function VersionHistory({
                     {getChangeTypeLabel(version.changeType)}
                   </span>
                 </div>
-                <p className="text-xs text-muted-foreground mt-2 truncate">
+                <p
+                  className="text-xs text-muted-foreground mt-2 truncate"
+                  title={noteTitle(version.title)}
+                >
                   {noteTitle(version.title)}
                 </p>
               </button>
@@ -222,24 +225,24 @@ export default function VersionHistory({
       </div>
 
       {/* Preview & Actions */}
-      <div className="flex-1 flex flex-col">
+      <div className="flex-1 min-w-0 min-h-0 flex flex-col">
         {selectedVersion ? (
           <>
-            {/* Preview Header */}
-            <div className="p-4 border-b border-border">
-              <h4 className="text-lg font-semibold text-foreground">
-                {noteTitle(selectedVersion.title)}
-              </h4>
-              <p className="text-sm text-muted-foreground mt-1">
-                Version {selectedVersion.versionNumber} •{" "}
-                {formatDistanceToNow(selectedVersion.createdAt, {
-                  addSuffix: true,
-                })}
-              </p>
-            </div>
-
             {/* Preview Content */}
-            <div className="flex-1 overflow-y-auto p-4">
+            <div className="flex-1 overflow-y-auto overscroll-contain p-4">
+              {/* Preview Header */}
+              <div className="pb-4 mb-4 border-b border-border">
+                <h4 className="text-lg font-semibold text-foreground break-words">
+                  {noteTitle(selectedVersion.title)}
+                </h4>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Version {selectedVersion.versionNumber} •{" "}
+                  {formatDistanceToNow(selectedVersion.createdAt, {
+                    addSuffix: true,
+                  })}
+                </p>
+              </div>
+
               <div className="prose prose-sm dark:prose-invert max-w-none">
                 <div className="bg-muted rounded-lg p-4 text-muted-foreground whitespace-pre-wrap break-words text-sm">
                   {previewContent || "No content"}
@@ -248,14 +251,14 @@ export default function VersionHistory({
             </div>
 
             {/* Actions */}
-            <div className="p-4 border-t border-border flex gap-2">
+            <div className="p-2 sm:p-4 border-t border-border flex gap-2">
               <button
                 onClick={handleRestore}
                 disabled={restoring || !readable}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                className="flex-1 min-w-0 flex items-center justify-center gap-2 px-3 sm:px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
               >
                 <RotateCcw className="w-4 h-4" />
-                {restoring ? "Restoring..." : "Restore This Version"}
+                {restoring ? "Restoring…" : "Restore This Version"}
               </button>
               {onClose && (
                 <button

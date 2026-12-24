@@ -64,6 +64,7 @@ export function OtpauthQrCode({ value, size = 176 }: OtpauthQrCodeProps) {
           width={size}
           height={size}
           alt="QR code for setting up two-step verification"
+          className="outline outline-1 -outline-offset-1 outline-black/10 dark:outline-white/10"
         />
       ) : (
         <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />

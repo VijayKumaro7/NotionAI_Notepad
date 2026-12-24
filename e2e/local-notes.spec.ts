@@ -86,11 +86,11 @@ test("deleting a folder does not strand the note filed directly on it", async ({
   const sidebar = page.locator(".w-64");
 
   await page.getByRole("button", { name: "New Folder" }).click();
-  await page.getByPlaceholder("Folder name...").fill("Keep");
+  await page.getByPlaceholder("Folder name…").fill("Keep");
   await page.keyboard.press("Enter");
 
   await page.getByRole("button", { name: "New Folder" }).click();
-  await page.getByPlaceholder("Folder name...").fill("Delete Me");
+  await page.getByPlaceholder("Folder name…").fill("Delete Me");
   await page.keyboard.press("Enter");
 
   // A note filed directly on the folder about to be deleted — not in a
@@ -100,7 +100,7 @@ test("deleting a folder does not strand the note filed directly on it", async ({
   await editorTextarea(page).waitFor({ state: "visible" });
 
   const title = "Do not lose me";
-  await page.locator('input[placeholder="Note title..."]').fill(title);
+  await page.locator('input[placeholder="Note title…"]').fill(title);
   await editorTextarea(page).fill(
     "filed directly on the folder, not a child of it"
   );
@@ -137,7 +137,7 @@ test("a search with no matches shows no notes, not the whole workspace", async (
   await createBlankNote(page);
   await expect(noteRow(page, "Blank Note").first()).toBeVisible();
 
-  const search = page.getByPlaceholder("Search notes...");
+  const search = page.getByPlaceholder("Search notes…");
 
   // A term the note does match keeps it in the list: the guard that the fix
   // does not simply hide everything while a search is on.
@@ -168,7 +168,7 @@ test("emptying the search box brings the whole workspace back without pressing E
   await openLocalWorkspace(page);
   await createBlankNote(page);
 
-  const search = page.getByPlaceholder("Search notes...");
+  const search = page.getByPlaceholder("Search notes…");
   await search.fill("zzz-matches-nothing");
   await search.press("Enter");
   await expect(noteRow(page, "Blank Note")).toHaveCount(0);
@@ -204,7 +204,7 @@ test("the sidebar shows the title as it is typed, not once the autosave lands", 
   await openLocalWorkspace(page);
   await createBlankNote(page);
 
-  await page.getByPlaceholder("Note title...").fill("Typed just now");
+  await page.getByPlaceholder("Note title…").fill("Typed just now");
 
   // Well inside the two-second autosave window: the sidebar row used to keep
   // the old title (or "Untitled" for an empty one) until the write landed.
@@ -219,7 +219,7 @@ test("a title of only spaces shows as Untitled in the sidebar", async ({
   await openLocalWorkspace(page);
   await createBlankNote(page);
 
-  await page.getByPlaceholder("Note title...").fill("   ");
+  await page.getByPlaceholder("Note title…").fill("   ");
 
   // `"   " || "Untitled"` is the spaces, so the row drew with no name at all.
   await expect(noteRow(page, "Untitled").first()).toBeVisible({
@@ -292,7 +292,7 @@ test("deleting the last note with a tag ends the filter on that tag", async ({
       .getByRole("button", { name: "Use Template" })
       .click();
     await editorTextarea(page).waitFor({ state: "visible" });
-    await page.getByPlaceholder("Note title...").fill(title);
+    await page.getByPlaceholder("Note title…").fill(title);
   };
   await useTemplate("Blank Note", "Plain one");
   await useTemplate("Meeting Notes", "Standup");
@@ -330,7 +330,7 @@ test("a search and a tag filter do not both claim the list", async ({
       .getByRole("button", { name: "Use Template" })
       .click();
     await editorTextarea(page).waitFor({ state: "visible" });
-    await page.getByPlaceholder("Note title...").fill(title);
+    await page.getByPlaceholder("Note title…").fill(title);
   };
   await useTemplate("Blank Note", "Plain one");
   await useTemplate("Meeting Notes", "Standup");
@@ -444,7 +444,7 @@ test("a note dragged to the end of the list lands there, and stays there after a
 
   for (const title of ["Alpha note", "Bravo note", "Charlie note"]) {
     await createBlankNote(page);
-    await page.getByPlaceholder("Note title...").fill(title);
+    await page.getByPlaceholder("Note title…").fill(title);
     await expect(noteRow(page, title).first()).toBeVisible();
   }
   // The list only learns of a title once the autosave writes it.
@@ -504,7 +504,7 @@ test("a note created during a search ends the search and joins the whole list", 
   await createBlankNote(page);
   await expect(noteRow(page, "Blank Note").first()).toBeVisible();
 
-  const search = page.getByPlaceholder("Search notes...");
+  const search = page.getByPlaceholder("Search notes…");
   await search.fill("blank");
   await search.press("Enter");
   await expect(noteRow(page, "Blank Note").first()).toBeVisible();
@@ -523,11 +523,12 @@ test("the share dialog fits a phone-width screen", async ({ page }) => {
   await createBlankNote(page);
   await page.getByTitle("Share").click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByText("Create New Share Link")).toBeVisible();
+  await expect(
+    dialog.getByRole("heading", { name: "Share Note" })
+  ).toBeVisible();
 
-  // The permission picker and "Create Link" sat in one row that could not
-  // wrap, so the dialog's grid column grew past the dialog and the right edge
-  // of every card was cut off (a 327px column in a 293px space).
+  // A grid column sizes to its widest unshrinkable content, so one row that
+  // cannot wrap cuts off the right edge of every card.
   const { scrollWidth, clientWidth } = await dialog.evaluate(el => ({
     scrollWidth: el.scrollWidth,
     clientWidth: el.clientWidth,

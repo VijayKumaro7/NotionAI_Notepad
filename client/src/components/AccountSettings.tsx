@@ -177,7 +177,7 @@ export function AccountSettings({
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <div className="flex items-center gap-3 mb-1">
-            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+            <div className="w-10 h-10 shrink-0 rounded-full bg-primary/10 flex items-center justify-center">
               <UserRound className="w-5 h-5 text-primary" />
             </div>
             <DialogTitle className="text-xl">Account</DialogTitle>

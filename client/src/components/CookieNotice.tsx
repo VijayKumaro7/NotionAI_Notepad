@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Cookie } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -40,6 +40,27 @@ export function CookieNotice() {
     setVisible(false);
   }, []);
 
+  const bar = useRef<HTMLDivElement>(null);
+  const shown = visible && !server.pending;
+
+  // The bar is fixed, so it sits over whatever is at the bottom of the page.
+  // Publishing its height lets a page that scrolls pad its end by that much
+  // (`pb-[var(--cookie-notice-height,0px)]`), so the last links stay clickable.
+  useEffect(() => {
+    const el = bar.current;
+    if (!shown || !el) return;
+    const root = document.documentElement;
+    const publish = () =>
+      root.style.setProperty("--cookie-notice-height", `${el.offsetHeight}px`);
+    publish();
+    const observer = new ResizeObserver(publish);
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--cookie-notice-height");
+    };
+  }, [shown]);
+
   // Waiting on the answer rather than assuming one. The router is already
   // blocked on this same query, so the notice appears with the page rather
   // than after it.
@@ -47,13 +68,14 @@ export function CookieNotice() {
 
   return (
     <div
+      ref={bar}
       role="region"
       aria-label="Cookie notice"
       className="fixed inset-x-0 bottom-0 z-40 p-3 sm:p-4"
     >
-      <div className="mx-auto flex max-w-3xl flex-col gap-3 rounded-lg border border-border bg-card p-4 shadow-lg sm:flex-row sm:items-center sm:gap-4">
+      <div className="mx-auto flex max-w-3xl flex-col gap-2 rounded-lg border border-border bg-card p-3 sm:p-4 shadow-lg sm:flex-row sm:items-center sm:gap-4">
         <Cookie className="hidden h-5 w-5 shrink-0 text-primary sm:block" />
-        <p className="flex-1 text-sm text-muted-foreground">
+        <p className="flex-1 text-xs text-muted-foreground sm:text-sm">
           {server.unreachable ? (
             <>
               <span className="font-medium text-foreground">
