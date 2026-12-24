@@ -122,7 +122,7 @@ A shared note open at its share link: permission level, live connection status, 
 
 | Layer               | Technology                             |
 | ------------------- | -------------------------------------- |
-| **Frontend**        | React 19, TypeScript 7, Vite 8          |
+| **Frontend**        | React 19, TypeScript 7, Vite 8         |
 | **UI**              | shadcn/ui, Tailwind CSS v4, Radix UI   |
 | **Routing**         | Wouter                                 |
 | **Server State**    | TanStack Query v5                      |
