@@ -26,6 +26,11 @@ def auth_handler(request: httpx.Request) -> httpx.Response:
     return httpx.Response(200, json={"result": {"data": {"json": None}}})
 
 
+def settings_with(**overrides) -> Settings:
+    """Settings with the placeholder key and no .env, overridden as asked."""
+    return Settings(**{"nvidia_api_key": SECRET, "_env_file": None, **overrides})
+
+
 def shared(max_requests: int, window: float = 60, **settings) -> SharedRateLimiter:
     """The per-user limiter; local only unless the settings carry a secret."""
     transport = settings.pop("transport", None)
@@ -671,7 +676,7 @@ def test_a_mistyped_service_setting_stops_startup_instead_of_every_request():
     from pydantic import ValidationError
 
     with pytest.raises(ValidationError):
-        Settings(nvidia_api_key=SECRET, ai_reasoning_effort="extreme", _env_file=None)
+        settings_with(ai_reasoning_effort="extreme")
 
 
 def test_the_log_says_which_effort_without_the_text(caplog):
@@ -730,7 +735,7 @@ def test_a_service_wide_none_is_folded_too():
 
     for c in make_client(provider):
         app.state.ai_service = AIService(
-            Settings(nvidia_api_key=SECRET, ai_reasoning_effort="none", _env_file=None),
+            settings_with(ai_reasoning_effort="none"),
             transport=httpx.MockTransport(provider),
         )
         post(c)
