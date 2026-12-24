@@ -51,6 +51,8 @@ export async function sendChatViaApi(
     save?: boolean;
     /** The saved conversation this turn continues. */
     conversationId?: number | null;
+    /** "none" skips the model's thinking; left out, the service decides. */
+    effort?: "none";
   },
   signal: AbortSignal,
   onText?: (replySoFar: string) => void
@@ -67,6 +69,7 @@ export async function sendChatViaApi(
       stream: true,
       save: input.save || undefined,
       conversation_id: input.conversationId ?? undefined,
+      effort: input.effort,
     }),
     signal,
   });

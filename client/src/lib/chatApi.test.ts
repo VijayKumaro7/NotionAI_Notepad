@@ -244,4 +244,26 @@ describe("chat API", () => {
     ).catch(e => e);
     expect(error.name).toBe("AbortError");
   });
+
+  it("sends an effort only when one is asked for", async () => {
+    vi.stubEnv("VITE_CHAT_API_URL", "/");
+    const fetchMock = vi.fn(async () =>
+      sse([frame({ delta: "x" }), frame({ done: true })])
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const bodyOf = (n: number) =>
+      JSON.parse(
+        (fetchMock.mock.calls[n] as unknown as [string, RequestInit])[1]
+          .body as string
+      );
+
+    await sendChatViaApi({ messages: turns, action: "ask" }, signal);
+    await sendChatViaApi(
+      { messages: turns, action: "ask", effort: "none" },
+      signal
+    );
+
+    expect("effort" in bodyOf(0)).toBe(false);
+    expect(bodyOf(1).effort).toBe("none");
+  });
 });

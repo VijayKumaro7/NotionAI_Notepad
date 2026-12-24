@@ -630,3 +630,117 @@ def test_a_provider_that_reports_nothing_is_not_an_error(caplog):
     for c in make_client(stream_provider(sse(delta("ok"), "[DONE]"))):
         assert events(post_stream(c))[-1]["done"] is True
     assert "tokens: not reported" in caplog.text
+
+
+# ---- how hard the model thinks ----
+
+
+def capture_effort(seen):
+    def provider(request):
+        seen.append(json.loads(request.content)["reasoning_effort"])
+        return httpx.Response(
+            200,
+            content=sse(delta("ok"), "[DONE]"),
+            headers={"content-type": "text/event-stream"},
+        ) if json.loads(request.content)["stream"] else ok(request)
+
+    return provider
+
+
+def test_the_service_setting_is_used_unless_a_request_names_an_effort():
+    seen = []
+    for c in make_client(capture_effort(seen)):
+        post(c)
+        post_stream(c)
+        post(c, effort="none")
+        post_stream(c, effort="none")
+        post(c, effort="low")
+    assert seen == ["high", "high", "none", "none", "low"]
+
+
+def test_an_effort_the_provider_does_not_know_is_refused_before_it_is_called():
+    seen = []
+    for c in make_client(capture_effort(seen)):
+        for bad in ("extreme", "", "HIGH", 3):
+            assert post(c, effort=bad).status_code == 422
+    assert seen == []
+
+
+def test_a_mistyped_service_setting_stops_startup_instead_of_every_request():
+    import pytest
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError):
+        Settings(nvidia_api_key=SECRET, ai_reasoning_effort="extreme", _env_file=None)
+
+
+def test_the_log_says_which_effort_without_the_text(caplog):
+    caplog.set_level("INFO")
+    for c in make_client(ok):
+        post(c, content="my private diary entry", effort="none")
+    assert "effort=none" in caplog.text
+    assert "private diary" not in caplog.text
+
+
+def sent_messages(effort):
+    seen = []
+
+    def provider(request):
+        seen.append(json.loads(request.content)["messages"])
+        return ok(request)
+
+    for c in make_client(provider):
+        c.post(
+            "/api/chat",
+            json={
+                "messages": [
+                    {"role": "user", "content": "first question"},
+                    {"role": "assistant", "content": "an answer"},
+                    {"role": "user", "content": "second question"},
+                ],
+                "note_context": "the note",
+                **({"effort": effort} if effort else {}),
+            },
+        )
+    return seen[0]
+
+
+def test_thinking_off_carries_the_instructions_in_the_first_user_turn_not_a_system_message():
+    # The provider reasons whenever a system message is present, whatever the effort.
+    sent = sent_messages("none")
+    assert [m["role"] for m in sent] == ["user", "assistant", "user"]
+    assert sent[0]["content"].endswith("first question")
+    assert "assistant inside NotionAI Notepad" in sent[0]["content"]
+    assert "the note" in sent[0]["content"]
+    assert sent[1]["content"] == "an answer" and sent[2]["content"] == "second question"
+
+
+def test_other_efforts_keep_the_system_message():
+    for effort in (None, "low", "high"):
+        sent = sent_messages(effort)
+        assert [m["role"] for m in sent] == ["system", "user", "assistant", "user"]
+
+
+def test_a_service_wide_none_is_folded_too():
+    seen = []
+
+    def provider(request):
+        seen.append(json.loads(request.content))
+        return ok(request)
+
+    for c in make_client(provider):
+        app.state.ai_service = AIService(
+            Settings(nvidia_api_key=SECRET, ai_reasoning_effort="none", _env_file=None),
+            transport=httpx.MockTransport(provider),
+        )
+        post(c)
+    assert seen[0]["reasoning_effort"] == "none"
+    assert all(m["role"] != "system" for m in seen[0]["messages"])
+
+
+def test_folding_into_a_conversation_that_starts_with_an_assistant_turn():
+    from services.ai_service import fold_instructions
+
+    folded = fold_instructions([{"role": "assistant", "content": "hello"}], "RULES")
+    assert folded == [{"role": "user", "content": "RULES"}, {"role": "assistant", "content": "hello"}]
+    assert fold_instructions([], "RULES") == [{"role": "user", "content": "RULES"}]

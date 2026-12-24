@@ -6,11 +6,16 @@ tracebacks. Nothing here is ever sent to the frontend.
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
+
+# What the provider accepts for `reasoning_effort` (it answers 400 to anything else).
+# "none" skips the model's thinking altogether.
+Effort = Literal["none", "minimal", "low", "medium", "high"]
 
 
 class Settings(BaseSettings):
@@ -25,7 +30,7 @@ class Settings(BaseSettings):
 
     nvidia_api_url: str = "https://integrate.api.nvidia.com/v1/chat/completions"
     ai_model: str = "thinkingmachines/inkling-2-small"
-    ai_reasoning_effort: str = "high"
+    ai_reasoning_effort: Effort = "high"
     ai_temperature: float = Field(default=1.0, ge=0, le=2)
     ai_top_p: float = Field(default=1.0, gt=0, le=1)
     ai_max_tokens: int = Field(default=1024, ge=1, le=8192)

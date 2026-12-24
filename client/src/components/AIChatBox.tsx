@@ -43,6 +43,7 @@ import { copyToClipboard } from "@/lib/clipboard";
 import { toast } from "sonner";
 
 const SAVE_CHATS_KEY = "ai-chat-save";
+const QUICK_ANSWERS_KEY = "ai-chat-quick";
 
 /** Chat turns go to the Python service when it is configured; it saves through the Node app. */
 const viaChatApi = isChatApiConfigured();
@@ -129,6 +130,14 @@ export function AIChatBox({
   const [saving, setSaving] = useState(
     () => getStored(SAVE_CHATS_KEY) !== "off"
   );
+  /**
+   * Skip the model's thinking for this chat's turns: much faster and cheaper,
+   * less careful. Only the Python service takes the setting, so it is only
+   * offered there. Off unless someone turned it on, and kept per device.
+   */
+  const [quick, setQuick] = useState(
+    () => viaChatApi && getStored(QUICK_ANSWERS_KEY) === "on"
+  );
   const [renaming, setRenaming] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   /**
@@ -206,6 +215,10 @@ export function AIChatBox({
   useEffect(() => {
     setStored(SAVE_CHATS_KEY, saving ? "on" : "off");
   }, [saving]);
+
+  useEffect(() => {
+    if (viaChatApi) setStored(QUICK_ANSWERS_KEY, quick ? "on" : "off");
+  }, [quick]);
 
   // Closing the note, or the panel, should not leave a request running against
   // a component that is gone — React would warn, and nobody is waiting for it.
@@ -366,6 +379,7 @@ export function AIChatBox({
                   noteContext: attachesNote ? note : undefined,
                   save: saving,
                   conversationId,
+                  effort: quick ? "none" : undefined,
                 },
                 attempt.signal,
                 // The reply is shown as it is written, by the turn still being
@@ -441,6 +455,7 @@ export function AIChatBox({
       note,
       conversationId,
       saving,
+      quick,
       utils,
       inFlight,
     ]
@@ -841,6 +856,20 @@ export function AIChatBox({
                       />
                       Save this chat
                     </label>
+                    {viaChatApi && (
+                      <label
+                        className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer"
+                        title="Skips the model's thinking before it answers: faster and cheaper, but less careful on hard questions."
+                      >
+                        <input
+                          type="checkbox"
+                          checked={quick}
+                          onChange={e => setQuick(e.target.checked)}
+                          className="accent-accent"
+                        />
+                        Quick answers
+                      </label>
+                    )}
                   </div>
 
                   <button

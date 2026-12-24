@@ -181,6 +181,15 @@ describe("AIChatBox openConversation", () => {
   });
 });
 
+describe("AIChatBox against the built-in chat", () => {
+  it("does not offer quick answers, which only the Python service takes", () => {
+    render(<AIChatBox noteContent="" onInsert={() => {}} />);
+    openPanel();
+    expect(screen.getByText("Save this chat")).toBeTruthy();
+    expect(screen.queryByLabelText("Quick answers")).toBeNull();
+  });
+});
+
 describe("AIChatBox selection note", () => {
   it("says 1 character, not 1 characters", () => {
     const { rerender } = render(
