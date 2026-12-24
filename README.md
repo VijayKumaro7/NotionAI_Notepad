@@ -97,7 +97,6 @@ A shared note open at its share link: permission level, live connection status, 
 - **Smart rewriting** — Improve tone, clarity, and structure of existing content
 - **Q&A over notes** — Ask questions about your notes and receive contextual answers
 - **Chat with saved history** — A chat panel with quick actions (summarise, rewrite, explain, brainstorm, analyse, draft); saving a conversation is a switch, and with it off nothing is stored
-- **Optional streaming chat service** — A separate Python service (`backend/`, FastAPI) can answer the chat box instead: replies stream in as they are written, saved chats still go through this app's own tables, and it keeps its own per-user rate limit, shared across workers. Off unless the client is built with `VITE_CHAT_API_URL`; setup, limits and a Dockerfile are in [`backend/README.md`](backend/README.md)
 - **Configurable provider** — Point the server at any compatible endpoint and model through its environment settings
 - **Server-side by construction** — Every AI call goes through a rate-limited tRPC procedure, and the browser names an operation rather than sending prompts. No provider key reaches the client bundle, and the procedures are not an open relay to a paid model
 
