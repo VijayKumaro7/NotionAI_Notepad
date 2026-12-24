@@ -101,6 +101,7 @@ export function TwoFactorSettings({
     onSuccess: async result => {
       setRecoveryCodes(result.recoveryCodes);
       setCode("");
+      setConfirmDisable(false);
       await refresh();
     },
     onError: error => toast.error(error.message),
