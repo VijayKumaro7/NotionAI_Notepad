@@ -126,6 +126,40 @@ describe("TwoFactorSettings", () => {
     expect(state.mutate.disable).toHaveBeenCalledWith({ code: "123456" });
   });
 
+  it("does not leave Turn off armed after an unrelated regenerate", async () => {
+    state.status = loaded({ enabled: true, recoveryCodesRemaining: 8 });
+    open();
+    const turnOff = () =>
+      screen.getByRole("button", { name: /turn off|confirm turning it off/i });
+
+    fireEvent.change(screen.getByLabelText(/current code/i), {
+      target: { value: "123456" },
+    });
+
+    // Arm the confirmation, then reconsider and regenerate codes instead —
+    // an unrelated, already-completed action.
+    fireEvent.click(turnOff());
+    expect(turnOff().textContent).toMatch(/confirm turning it off/i);
+
+    await act(async () => {
+      await state.opts.regenerate.onSuccess!({
+        recoveryCodes: ["aaaa-1111"],
+      } as never);
+    });
+    fireEvent.click(screen.getByRole("button", { name: /i have saved them/i }));
+
+    // Back on the enabled panel, with a fresh code entered (regenerate
+    // clears the field): Turn off must read as the first click again, not
+    // still be one click away from disabling because of the earlier one.
+    expect(turnOff().textContent).toMatch(/^turn off$/i);
+    fireEvent.change(screen.getByLabelText(/current code/i), {
+      target: { value: "654321" },
+    });
+    fireEvent.click(turnOff());
+    expect(state.mutate.disable).not.toHaveBeenCalled();
+    expect(turnOff().textContent).toMatch(/confirm turning it off/i);
+  });
+
   it("warns when two or fewer recovery codes are left", () => {
     state.status = loaded({ enabled: true, recoveryCodesRemaining: 2 });
     open();
