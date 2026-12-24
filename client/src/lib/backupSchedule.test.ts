@@ -159,4 +159,22 @@ describe("what to tell someone about their backups", () => {
     expect(health.tone).toBe("broken");
     expect(health.message).toMatch(/could not be decrypted/);
   });
+
+  it("does not keep calling a backup broken once a newer one has been taken since", () => {
+    // The failed check is ten days old; a fresh backup went out an hour ago,
+    // after it, and has not been looked at yet. That is "not yet verified",
+    // not "broken" — the failure it is carrying over is about an archive
+    // that is no longer the one anyone would restore from.
+    const health = describeBackupHealth({
+      lastBackupAt: now - 60 * 60 * 1000,
+      lastVerified: {
+        ok: false,
+        at: now - 10 * 24 * 60 * 60 * 1000,
+        reason: "OperationError",
+      },
+      now,
+    });
+
+    expect(health.tone).not.toBe("broken");
+  });
 });

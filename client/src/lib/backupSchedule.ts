@@ -130,7 +130,25 @@ export function describeBackupHealth(input: {
   lastVerified: VerificationOutcome | null;
   now: number;
 }): { tone: "ok" | "stale" | "broken" | "none"; message: string } {
-  if (input.lastVerified && !input.lastVerified.ok) {
+  // A failed verification describes whichever backup it actually checked —
+  // the newest one at the time it ran — not necessarily the one that is
+  // newest now. `verificationDue` only re-checks on a weekly beat, so a
+  // failure found days ago keeps being reported as "the last backup" through
+  // every successful automatic backup taken since, telling someone their
+  // insurance is broken when the archive it actually means has long since
+  // been superseded by ones nobody has looked at yet. Once a newer backup
+  // exists, the honest state is "not yet re-verified", the same as having
+  // never checked at all — not a verdict carried over from an older archive.
+  const verifiedTheCurrentBackup =
+    input.lastVerified !== null &&
+    (input.lastBackupAt === null ||
+      input.lastVerified.at >= input.lastBackupAt);
+
+  if (
+    verifiedTheCurrentBackup &&
+    input.lastVerified &&
+    !input.lastVerified.ok
+  ) {
     return {
       tone: "broken",
       message:

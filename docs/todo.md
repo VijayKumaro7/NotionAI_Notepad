@@ -1332,3 +1332,45 @@ to one entry here rather than kept twice.)
       unwrapped. Whether every such path should instead get a generic
       "something went wrong" `TwoFactorError` wrapper, rather than relying on
       each call site being exhaustively covered, was not investigated
+
+## A "Broken Backup" Warning That Outlived The Backup It Was About
+
+- [x] `describeBackupHealth` in `lib/backupSchedule.ts` reported "The last
+      backup could not be decrypted" whenever `lastVerified.ok` was false,
+      with no regard for _when_ that check ran relative to the newest backup
+      actually taken since
+- [x] Reproduced: a weekly verification finds one archive unreadable
+      (`lastVerified: {ok: false, at: T}`). The automatic backup itself runs
+      daily, so by the time the next weekly verification is due, several
+      newer backups have succeeded (`lastBackupAt` now well after `T`) —
+      and the dialog still shows "The last backup could not be decrypted",
+      describing an archive that is no longer the one anyone would restore
+      from, as if every backup since had also failed
+- [x] `writeBackupJournal` merges rather than replaces by design (its own
+      comment: "recording a backup does not erase the verification beside
+      it"), so nothing resets `lastVerified` when a new backup succeeds —
+      the staleness has to be noticed by comparing `lastVerified.at` against
+      `lastBackupAt`, which the function already receives as input but never
+      compared
+- [x] Found by reading the function against its own two inputs and noticing
+      it only used one of them, after extensive forked investigation this
+      round (Login.tsx, App.tsx, SharedNoteView.tsx, NoServerNotice.tsx,
+      DemoExpiredDialog.tsx, CookieNotice.tsx, server/totp.ts and siblings)
+      came back with nothing both new and currently reachable
+- [x] Fixed: "broken" is now reported only when `lastVerified.at >=
+lastBackupAt` — the failure is genuinely about the current newest
+      archive. Once a newer backup exists, the state falls through to the
+      ordinary age-based ok/stale reading, the same as never having
+      verified at all, rather than carrying a stale verdict forward
+- [x] Prove it: `backupSchedule.test.ts`'s new case gives a ten-day-old
+      failed verification alongside a backup taken an hour ago and expects
+      anything but "broken". Confirmed it fails against the pre-fix code
+      (which reports "broken" unconditionally) by reverting the comparison
+      and restoring it after
+- [ ] Not seen in a browser: cloud backup needs a signed-in session with
+      S3 configured, which this sandbox does not have
+- [ ] A related question not investigated: should a _successful_ re-check
+      of an old failure actively clear anything, or is "falls through to
+      the age check" always the right downgrade? Not pursued, since the
+      current fix only needed to stop a false positive, not add a new
+      positive signal
