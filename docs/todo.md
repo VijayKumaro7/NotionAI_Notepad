@@ -1248,3 +1248,37 @@ Heading, list and quote shortcuts and buttons inserted their marker at the curso
       as it was, so the button stays armed for a retry with a fresh code.
       That might be the right behaviour (the person is still mid-attempt)
       or might deserve its own look; not investigated this round
+
+## A Reset-Link Notice That Outlived The Form That Asked For It
+
+- [x] `EmailSignInForm.tsx`'s `register` and `requestPasswordReset` ("forgot")
+      mutations share one `notice` state. The only place that ever cleared it
+      was the three mode-switch buttons setting it to `null` on click —
+      nothing stopped either mutation's own `onSuccess`, arriving later, from
+      writing straight back into it
+- [x] Reproduced: on "Forgot password", type an email and submit. Before the
+      (slow) reply lands, click "Back to sign in". A moment later the reset
+      mutation's `onSuccess` fires and calls `setNotice(message)` — the
+      deliberately-vague "If that email has an account, a reset link is on
+      the way" now renders under the sign-in form, about a request the
+      person is no longer making. The same happens in reverse for
+      `register`'s "check your email to verify" notice landing under
+      whichever form was switched to next
+- [x] Found via a forked investigation across this file, `VersionHistory.tsx`,
+      `RecentlyDeleted.tsx` and `SharedWithMe.tsx` — the other three were
+      already correctly guarded; this is the exact "stale reply, no
+      ownership check" shape this codebase has fixed repeatedly elsewhere
+      (`ShareModal`, `AIChatBox`, `CollaboratorsPanel`), just not yet here
+- [x] Fixed with `noticeFor`, a ref recording which mode (`register` or
+      `forgot`) the pending request was submitted under. Each mutation's
+      `onSuccess` checks it before calling `setNotice`; the mode-switch
+      buttons clear it alongside the `notice` they already clear
+- [x] Prove it: `EmailSignInForm.test.tsx`'s new case submits the reset
+      form, switches back to sign-in before the reply, then fires the
+      captured `onSuccess` and checks the notice never appears. Confirmed
+      it fails against the pre-fix code with the stale message rendered
+      under the sign-in form
+- [ ] Not seen in a live browser: this sandbox has no mail provider
+      configured, so the sign-in page never offers email sign-in here. The
+      fully-mocked component test is the established way this file is
+      checked (its one existing test already uses the same approach)

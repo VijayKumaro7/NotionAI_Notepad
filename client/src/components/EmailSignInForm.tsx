@@ -31,6 +31,15 @@ export function EmailSignInForm({
   const [name, setName] = useState("");
   const [notice, setNotice] = useState<string | null>(null);
   const recaptcha = useRef<RecaptchaHandle | null>(null);
+  /**
+   * Which mode `notice` belongs to, so a reply that lands after the person has
+   * switched forms does not write a message into one that never asked the
+   * question. `register` and `forgot` both set this when they fire and both
+   * check it before setting `notice`; the mode-switch buttons clear it, the
+   * same identity check `ShareModal`'s `openNoteId` and `AIChatBox`'s
+   * `inFlight.owns` already use for a reply that outlives what it was for.
+   */
+  const noticeFor = useRef<Mode | null>(null);
 
   // A token is spent once Google has verified it, so every outcome — success or
   // failure — has to clear the tick. Leaving it would make the next submit send
@@ -56,6 +65,7 @@ export function EmailSignInForm({
   const register = trpc.auth.email.register.useMutation({
     onSettled: clearRecaptcha,
     onSuccess: ({ message }) => {
+      if (noticeFor.current !== "register") return;
       setNotice(message);
       setPassword("");
     },
@@ -64,7 +74,10 @@ export function EmailSignInForm({
 
   const forgot = trpc.auth.email.requestPasswordReset.useMutation({
     onSettled: clearRecaptcha,
-    onSuccess: ({ message }) => setNotice(message),
+    onSuccess: ({ message }) => {
+      if (noticeFor.current !== "forgot") return;
+      setNotice(message);
+    },
     onError: error => toast.error(error.message),
   });
 
@@ -89,10 +102,12 @@ export function EmailSignInForm({
     }
 
     if (mode === "forgot") {
+      noticeFor.current = "forgot";
       forgot.mutate({ email, recaptchaToken });
       return;
     }
     if (mode === "register") {
+      noticeFor.current = "register";
       register.mutate({
         email,
         password,
@@ -232,6 +247,7 @@ export function EmailSignInForm({
               onClick={() => {
                 setMode("signin");
                 setNotice(null);
+                noticeFor.current = null;
               }}
               className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
             >
@@ -245,6 +261,7 @@ export function EmailSignInForm({
                 onClick={() => {
                   setMode("register");
                   setNotice(null);
+                  noticeFor.current = null;
                 }}
                 className="text-primary hover:underline"
               >
@@ -255,6 +272,7 @@ export function EmailSignInForm({
                 onClick={() => {
                   setMode("forgot");
                   setNotice(null);
+                  noticeFor.current = null;
                 }}
                 className="text-muted-foreground hover:text-foreground"
               >
