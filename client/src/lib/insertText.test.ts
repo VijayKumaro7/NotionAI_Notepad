@@ -49,4 +49,13 @@ describe("prefixLines", () => {
       "> a\nb"
     );
   });
+
+  // lastIndexOf with a negative start clamps it to 0, so a note that opens
+  // with a blank line read that newline as the end of the line before it.
+  it("marks an empty first line, not the line under it, with the cursor at 0", () => {
+    expect(prefixLines("\nhello", { start: 0, end: 0 }, "# ")).toEqual({
+      content: "# \nhello",
+      range: { start: 2, end: 2 },
+    });
+  });
 });
