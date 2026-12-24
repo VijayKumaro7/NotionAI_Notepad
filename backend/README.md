@@ -115,3 +115,28 @@ numbers under those three names are logged, so nothing in the provider's reply c
 and no message text, note text or key is ever written. On the model used here most of the
 completion is reasoning (85 of 90 tokens for a one-word answer), so `AI_REASONING_EFFORT` is the
 main cost setting.
+
+## Running it in a container
+
+```bash
+cd backend
+docker build -t notepad-chat .
+docker run -d --name chat -p 127.0.0.1:8000:8000 --env-file .env \
+  -e AUTH_API_URL=http://host.docker.internal:3000 notepad-chat
+```
+
+The image holds code and dependencies only. `.dockerignore` keeps `.env` and key files out of the
+build context, so every setting, the NVIDIA key and `CHAT_SERVICE_SECRET` included, arrives at run
+time. It runs as a non-root user (uid 10001), has a health check on `/health`, and is built and
+started in CI.
+
+- **`AUTH_API_URL`** must name the Node app *as seen from inside the container*, not
+  `localhost` (that is the container itself). On Linux add `--add-host host.docker.internal:host-gateway`.
+- **`FORWARDED_ALLOW_IPS`** decides which proxies may name the real client in `X-Forwarded-For`. Behind
+  nginx on the same host the proxy reaches a published port from the bridge gateway (usually
+  `172.17.0.1`, see `docker network inspect bridge`), so set `-e FORWARDED_ALLOW_IPS=172.17.0.1`.
+  Left at its default the header is ignored and every user shares the per-address bucket; set to `*`
+  anyone who can reach the port can pick their own address, so name the proxy.
+  (Checked: with the gateway named, a request carrying `X-Forwarded-For: 203.0.113.9` is counted as
+  that address; without it, as the gateway.)
+- Publish the port on loopback only (`127.0.0.1:8000:8000`) unless a proxy on another host needs it.

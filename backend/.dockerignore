@@ -1,0 +1,17 @@
+# Secrets never enter the build context, so they cannot enter a layer.
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials.json
+
+# Not needed to run, and the tests have their own CI job.
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+tests/
+pytest.ini
+Dockerfile
+.dockerignore
