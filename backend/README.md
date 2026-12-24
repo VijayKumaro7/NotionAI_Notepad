@@ -55,7 +55,16 @@ cd backend && python -m pytest
 ```
 
 The tests use mock transports for the provider and for the Node app, so they need no network, key or
-database (`tests/conftest.py` sets a placeholder key). CI runs them in the `Backend tests` job.
+database (`tests/conftest.py` sets a placeholder key). CI runs them in the `Backend tests` job, inside the built image, so they run on the Python the
+service is deployed on (the image's, 3.13) and not whatever the runner has. To do the same locally:
+
+```bash
+docker build -t notepad-chat backend
+docker run --rm --entrypoint python \
+  -v "$PWD/backend/tests:/app/tests:ro" -v "$PWD/backend/pytest.ini:/app/pytest.ini:ro" \
+  -v "$PWD/backend/.env.example:/app/.env.example:ro" \
+  notepad-chat -m pytest -q -p no:cacheprovider
+```
 
 ## Connecting the chat box
 

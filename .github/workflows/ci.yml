@@ -60,10 +60,12 @@ jobs:
         run: pnpm smoke
 
   # The Python chat service (backend/) has its own tests and nothing above runs
-  # them. A job of its own, on the runner's Python rather than another action:
-  # the tests use mock transports for the provider and for the Node app, so no
-  # network, no key and no database are involved (tests/conftest.py supplies a
-  # placeholder key because the settings object requires one at import).
+  # them. A job of its own, and the tests run inside the image that gets
+  # deployed, not on the runner's Python: the two are different versions, and a
+  # suite that is green on one says nothing about the other. The tests use mock
+  # transports for the provider and for the Node app, so no network, no key and
+  # no database are involved (tests/conftest.py supplies a placeholder key
+  # because the settings object requires one at import).
   backend:
     name: Backend tests
     runs-on: ubuntu-latest
@@ -72,22 +74,22 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Install
-        working-directory: backend
-        run: |
-          python3 -m venv .venv
-          .venv/bin/pip install --quiet -r requirements.txt
-
-      - name: Test
-        working-directory: backend
-        run: .venv/bin/python -m pytest -q
-
-      # The image is what gets deployed, so it is built and started here too: a
-      # Dockerfile that stops building, a service that cannot start in it, a
-      # health check that never passes, or a secret that slipped into the build
-      # context would otherwise be found by whoever deploys next.
+      # The image is what gets deployed, so it is built, tested and started
+      # here: a Dockerfile that stops building, a service that cannot start in
+      # it, a health check that never passes, or a secret that slipped into the
+      # build context would otherwise be found by whoever deploys next.
       - name: Build the container image
         run: docker build --tag notepad-chat backend
+
+      # The image carries no tests (.dockerignore), so they are mounted in,
+      # read-only, along with the one non-code file a test reads.
+      - name: Test inside the image
+        run: |
+          docker run --rm --entrypoint python \
+            --volume "$PWD/backend/tests:/app/tests:ro" \
+            --volume "$PWD/backend/pytest.ini:/app/pytest.ini:ro" \
+            --volume "$PWD/backend/.env.example:/app/.env.example:ro" \
+            notepad-chat -m pytest -q -p no:cacheprovider
 
       - name: Start it and check it answers
         run: |
