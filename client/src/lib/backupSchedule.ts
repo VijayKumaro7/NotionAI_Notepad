@@ -63,7 +63,11 @@ export function backupDue(
   if (clock.now - clock.readyAt < BACKUP_SETTLE_MS) {
     return { due: false, reason: "settling" };
   }
-  if (clock.lastBackupAt === null) {
+  // A stamp from the future is a clock that was wrong when it was written
+  // (or has been put right since): it says nothing about when a backup was
+  // really taken, and would otherwise hold the next one off until the clock
+  // caught up with it.
+  if (clock.lastBackupAt === null || clock.lastBackupAt > clock.now) {
     return { due: true, reason: "never-backed-up" };
   }
   if (clock.now - clock.lastBackupAt >= BACKUP_INTERVAL_MS) {
@@ -84,7 +88,9 @@ export function verificationDue(
 ): boolean {
   if (backupCount === 0) return false;
   if (clock.now - clock.readyAt < BACKUP_SETTLE_MS) return false;
-  if (clock.lastVerifiedAt === null) return true;
+  if (clock.lastVerifiedAt === null || clock.lastVerifiedAt > clock.now) {
+    return true;
+  }
   return clock.now - clock.lastVerifiedAt >= VERIFY_INTERVAL_MS;
 }
 
