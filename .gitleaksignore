@@ -15,3 +15,11 @@ server/totp.test.ts:generic-api-key:21
 # Reviewed in the commit that adds it, not a credential for anything.
 d85e3616808c407d776e6b8188df34ea6620f7b5:server/twoFactor.test.ts:generic-api-key:432
 d85e3616808c407d776e6b8188df34ea6620f7b5:server/twoFactor.test.ts:generic-api-key:493
+
+# The placeholder key the chat service's tests build `Settings` with
+# ("nvapi-test-secret-value", backend/tests/test_chat.py). It exists so the
+# tests never need a real key, and is not a credential for anything. These two
+# lines were flagged in the commit that first wrote them; the lines were
+# rewritten in the next commit, but history is scanned too.
+29bd5e79b66d5b30c1d900616ea55472f2625794:backend/tests/test_chat.py:generic-api-key:674
+29bd5e79b66d5b30c1d900616ea55472f2625794:backend/tests/test_chat.py:generic-api-key:733
