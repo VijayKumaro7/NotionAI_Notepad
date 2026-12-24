@@ -115,7 +115,7 @@ import {
   getMimeType,
   createBackup,
 } from "@/lib/exportService";
-import { noteTitle } from "@/lib/noteTitle";
+import { localDate, noteTitle } from "@/lib/noteTitle";
 
 export default function NotesApp() {
   usePageTitle("Notes");
@@ -835,7 +835,7 @@ export default function NotesApp() {
     try {
       const allNotes = await getAllNotesForExport();
       const backup = createBackup(allNotes, folders);
-      const filename = `notes-backup-${new Date().toISOString().split("T")[0]}.json`;
+      const filename = `notes-backup-${localDate(Date.now())}.json`;
 
       downloadFile(backup, filename, "application/json");
       toast.success("Backup created");
