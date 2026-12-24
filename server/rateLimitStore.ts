@@ -1,11 +1,4 @@
-/**
- * Where a limiter keeps its counts, and the one rule for what a count means.
- *
- * `decide` is the whole policy — window, lockout, remaining — as a pure function
- * of a bucket and the clock. Both stores below call it, so a count held in this
- * process's memory and a count held in the database cannot disagree about what
- * a count means. Only where the bucket lives differs.
- */
+/** `decide` is the one rule shared by memory and database stores. */
 
 import { createHash, createHmac, hkdfSync } from "crypto";
 
@@ -33,14 +26,7 @@ export type RateLimitOptions = {
 /** What a key that has never been seen looks like. */
 export const EMPTY_BUCKET: Bucket = { count: 0, resetAt: 0, lockedUntil: 0 };
 
-/**
- * Count one attempt. Returns the answer and the bucket to keep.
- *
- * The lockout is checked before the window, and the order matters. A lockout is
- * deliberately longer than the window it came from, so testing the window first
- * would hand out a clean bucket partway through the lockout and undo it
- * entirely.
- */
+/** Check lockout before window, or a lockout resets early. */
 export function decide(
   bucket: Bucket | undefined,
   options: RateLimitOptions,
@@ -100,10 +86,7 @@ export class MemoryStore {
     this.buckets.delete(key);
   }
 
-  /**
-   * Drop finished buckets. Without this the map grows with every distinct key
-   * seen, which on a public endpoint is every address that ever tried.
-   */
+  /** Stops unbounded growth. */
   private evictExpired(now: number): void {
     for (const [key, bucket] of Array.from(this.buckets.entries())) {
       if (isFinished(bucket, now)) this.buckets.delete(key);
@@ -127,13 +110,7 @@ export interface RateLimitRows {
   transact<T>(work: (tx: RateLimitTx) => Promise<T>): Promise<T>;
 }
 
-/**
- * Count an attempt against the shared table.
- *
- * Read, decide and write happen under one row lock, so two processes counting
- * the same key at once take turns instead of both reading "9 of 10" and both
- * being let through.
- */
+/** Read, decide and write under one row lock. */
 export function sharedHit(
   rows: RateLimitRows,
   keyHash: string,
@@ -154,15 +131,7 @@ export function sharedReset(
   return rows.transact(tx => tx.remove(keyHash));
 }
 
-/**
- * What goes in the table instead of the key.
- *
- * Keys name an email address or a client address, and a table of those is a
- * list of who has been trying to sign in to what. A keyed hash keeps the table
- * useful (the same key finds the same row) without it being readable. The limiter's
- * name is part of the input, so two limiters that happen to be handed the same
- * key do not share a count.
- */
+/** Keys are stored as keyed hashes, scoped by limiter name. */
 export function hashKey(name: string, key: string): string {
   const secret = process.env.JWT_SECRET ?? "";
   if (!secret) {

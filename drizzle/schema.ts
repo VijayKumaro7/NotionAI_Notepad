@@ -12,48 +12,29 @@ import {
   varchar,
 } from "drizzle-orm/mysql-core";
 
-/**
- * Core user table backing auth flow.
- * Extend this file with additional tables as your product grows.
- * Columns use camelCase to match both database fields and generated types.
- */
+/** Core user table for auth. */
 export const users = mysqlTable(
   "users",
   {
-    /**
-     * Surrogate primary key. Auto-incremented numeric value managed by the database.
-     * Use this for relations between tables.
-     */
     id: int("id").autoincrement().primaryKey(),
     /**
-     * Stable identifier the session JWT is keyed on.
-     *
-     * Originally the Manus OAuth openId, and still that for portal sign-ins.
-     * The other methods namespace their own so the source of an identity is
-     * legible and cannot collide: `google:<sub>` and `email:<random>`. Keeping
-     * one column means sessions, two-step verification and every note query
-     * carry on working unchanged whichever way someone signed in.
+     * Keys the session JWT. Namespaced by method (`google:`, `email:`), so
+     * identities cannot collide.
      */
     openId: varchar("openId", { length: 64 }).notNull().unique(),
     name: text("name"),
     email: varchar("email", { length: 320 }),
     /**
-     * Set once the address has been proved — by clicking a verification link,
-     * or by Google asserting email_verified. Null means unproved, and an
-     * unproved address is never used to match one account to another.
+     * Set once the address is proved; unproved addresses never link
+     * accounts.
      */
     emailVerifiedAt: timestamp("emailVerifiedAt"),
     /**
-     * scrypt hash, format documented in server/password.ts. Null for accounts
-     * that have never set a password — a Google or portal user has nothing to
-     * check here, and sign-in must not treat "no password" as "any password".
+     * scrypt hash (see server/password.ts). Null means no password, never
+     * any password.
      */
     passwordHash: varchar("passwordHash", { length: 255 }),
-    /**
-     * Google's `sub` claim: the only stable identifier Google gives. Email
-     * addresses can be changed and reassigned; sub cannot, so matching on it is
-     * what keeps a recycled address from inheriting someone else's account.
-     */
+    /** Google's `sub`, stable where email is not. */
     googleSub: varchar("googleSub", { length: 255 }),
     loginMethod: varchar("loginMethod", { length: 64 }),
     role: mysqlEnum("role", ["user", "admin"]).default("user").notNull(),
@@ -62,11 +43,8 @@ export const users = mysqlTable(
     lastSignedIn: timestamp("lastSignedIn").defaultNow().notNull(),
   },
   table => [
-    // Uniqueness is the database's job, not the application's. Checking for an
-    // existing address and then inserting is two statements with a gap in the
-    // middle, and two simultaneous registrations for one address both pass the
-    // check. MySQL permits many NULLs in a unique index, so portal accounts
-    // that never supplied an address are unaffected.
+    // The database enforces uniqueness, since check-then-insert races. NULLs do
+    // not collide.
     uniqueIndex("users_email_unique").on(table.email),
     uniqueIndex("users_googleSub_unique").on(table.googleSub),
   ]
@@ -104,15 +82,8 @@ export type Note = typeof notes.$inferSelect;
 export type InsertNote = typeof notes.$inferInsert;
 
 /**
- * The readable copy of a note that has been published for collaboration.
- *
- * Private notes stay end-to-end encrypted: `notes.content` holds an opaque
- * client-encrypted blob that the server cannot read. Collaboration needs the
- * opposite — several people on different devices, and a server that can
- * authorize and order edits — so publishing a note copies it here in readable
- * form. Keeping it in its own table means the E2EE sync path and the
- * collaborative copy never overwrite one another, and "is this note shared?"
- * is answered by the presence of a row rather than by a flag that could drift.
+ * The readable copy of a note published for collaboration, separate from
+ * the encrypted `notes.content`.
  */
 export const collaborativeDocuments = mysqlTable(
   "collaborativeDocuments",
@@ -122,18 +93,9 @@ export const collaborativeDocuments = mysqlTable(
       .notNull()
       .references(() => notes.id, { onDelete: "cascade" }),
     title: text("title").notNull(),
-    /**
-     * Readable snapshot of the document, kept in step with the CRDT state.
-     * It is what a link preview or a plain read needs; `state` is what
-     * concurrent editing needs.
-     */
+    /** Readable snapshot of the CRDT state. */
     content: mediumtext("content").notNull(),
-    /**
-     * Base64 Yjs state. Merging two of these is order-independent, which is
-     * what lets two people edit the same paragraph without either losing work.
-     * Null for documents published before CRDT state was stored — those seed
-     * their state from `content` on first open.
-     */
+    /** Base64 Yjs state. Null for older documents, seeded from `content`. */
     state: mediumtext("state"),
     /** Monotonic per document; lets a reconnecting client ask for just the tail. */
     version: int("version").default(0).notNull(),
@@ -150,11 +112,8 @@ export type InsertCollaborativeDocument =
   typeof collaborativeDocuments.$inferInsert;
 
 /**
- * Who may open a collaborative note, and what they may do there.
- *
- * The note's own `userId` remains the owner; this table holds everyone else.
- * Every realtime event is authorized against a row here, server-side — the
- * client's claim about its own role is never trusted.
+ * Collaborators other than the owner. Every realtime event is authorized
+ * here.
  */
 export const noteCollaborators = mysqlTable(
   "noteCollaborators",
@@ -188,18 +147,8 @@ export type NoteCollaborator = typeof noteCollaborators.$inferSelect;
 export type InsertNoteCollaborator = typeof noteCollaborators.$inferInsert;
 
 /**
- * An offer of access to an email address, not to an account.
- *
- * Inviting by address used to look the address up and add the account at once,
- * which made the invite box a way to ask whether anyone had signed up with an
- * address, and put a note in the list of someone who had never been asked. An
- * invitation is the same request without either: the owner's side is identical
- * whether or not the address has an account, and nothing is granted until
- * the person it was sent to — signed in with a verified address that matches —
- * accepts it.
- *
- * One row per note and address; inviting again replaces the role and the expiry.
- * Accepting or declining deletes the row, so a row that exists is a pending one.
+ * An invitation to an email address, not an account, so inviting reveals
+ * nothing. One row per note and address; a row is pending.
  */
 export const noteInvitations = mysqlTable(
   "noteInvitations",
@@ -230,11 +179,7 @@ export const noteInvitations = mysqlTable(
 export type NoteInvitation = typeof noteInvitations.$inferSelect;
 export type InsertNoteInvitation = typeof noteInvitations.$inferInsert;
 
-/**
- * Link-based sharing, the server-side successor to the browser-local share
- * tokens. The token is resolved here rather than in the opener's IndexedDB,
- * which is what makes a share link work on someone else's device at all.
- */
+/** Server-side share links, so they work on any device. */
 export const noteShareLinks = mysqlTable(
   "noteShareLinks",
   {
@@ -260,11 +205,8 @@ export const noteShareLinks = mysqlTable(
 export type NoteShareLink = typeof noteShareLinks.$inferSelect;
 export type InsertNoteShareLink = typeof noteShareLinks.$inferInsert;
 /**
- * Demo sessions for signed-out visitors.
- *
- * visitorHash is an HMAC of the client address and coarse browser family — the
- * inputs are never stored, and the hash cannot be reversed or matched without
- * DEMO_LIMIT_SALT. Rows are purged once past retention; see server/demoLimit.ts.
+ * Demo sessions. visitorHash is an HMAC, so inputs are not recoverable
+ * without DEMO_LIMIT_SALT.
  */
 export const demoSessions = mysqlTable(
   "demoSessions",
@@ -284,14 +226,8 @@ export type DemoSession = typeof demoSessions.$inferSelect;
 export type InsertDemoSession = typeof demoSessions.$inferInsert;
 
 /**
- * Two-step verification enrolment. One row per user, present only once someone
- * has started enrolling.
- *
- * `secret` holds the AES-GCM ciphertext produced by server/totp.ts, not the
- * shared secret itself — a leaked database dump is not a set of working second
- * factors. `confirmedAt` separates "scanned the QR code" from "proved they can
- * generate a code": until it is set, the enrolment does not gate sign-in, so a
- * half-finished setup cannot lock anyone out of their own account.
+ * Two-step enrolment. `secret` is encrypted. Until `confirmedAt` is set it
+ * does not gate sign-in.
  */
 export const userTwoFactor = mysqlTable(
   "userTwoFactor",
@@ -300,11 +236,7 @@ export const userTwoFactor = mysqlTable(
     userId: int("userId").notNull(),
     secret: text("secret").notNull(),
     confirmedAt: timestamp("confirmedAt"),
-    /**
-     * The TOTP step of the last code accepted for this account. Codes at or
-     * below it are refused, which is what makes each code single-use rather
-     * than valid for its whole ninety-second window.
-     */
+    /** Last accepted TOTP step, so each code works once. */
     lastUsedStep: int("lastUsedStep"),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
     updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
@@ -316,11 +248,8 @@ export type UserTwoFactor = typeof userTwoFactor.$inferSelect;
 export type InsertUserTwoFactor = typeof userTwoFactor.$inferInsert;
 
 /**
- * Single-use recovery codes, for the phone that was lost or wiped.
- *
- * Only the hash is stored, so the codes cannot be read back out of the
- * database — they are shown once, at enrolment, and never again. Rows are kept
- * after use rather than deleted so the UI can say how many remain.
+ * Single-use recovery codes, stored hashed. Used rows are kept for the
+ * remaining count.
  */
 export const twoFactorRecoveryCodes = mysqlTable(
   "twoFactorRecoveryCodes",
@@ -343,14 +272,8 @@ export const twoFactorRecoveryCodes = mysqlTable(
 export type TwoFactorRecoveryCode = typeof twoFactorRecoveryCodes.$inferSelect;
 
 /**
- * Single-use links sent by email: address verification and password reset.
- *
- * Only a hash of the token is stored. The database is the thing most likely to
- * leak, and a leaked table of live reset tokens is a leaked table of accounts —
- * so what is kept here is useless without the token from the email itself.
- *
- * Rows are kept after use rather than deleted, so a replayed link can be told
- * apart from an expired one when deciding what to say.
+ * Email links. Only token hashes are stored; used rows are kept to tell
+ * replay from expiry.
  */
 export const emailAuthTokens = mysqlTable(
   "emailAuthTokens",
@@ -376,16 +299,8 @@ export type EmailAuthToken = typeof emailAuthTokens.$inferSelect;
 export type InsertEmailAuthToken = typeof emailAuthTokens.$inferInsert;
 
 /**
- * A saved conversation with the chat assistant.
- *
- * Worth being plain about what this table changes: notes are end-to-end
- * encrypted and the server cannot read them, but a chat transcript is stored
- * here in clear text. It has to be — the server rebuilds the conversation to
- * send it to the model, and the model is a paid API on the other side of the
- * network either way. So this is a record of text that had already left the
- * device, kept where the operator can read it, which is not true of notes.
- * Someone who would rather not have that keeps using the box without saving:
- * `ai.chat` answers with no conversation id and stores nothing.
+ * Saved chats are stored in clear text, unlike notes, since the server
+ * rebuilds them for the model.
  */
 export const chatConversations = mysqlTable(
   "chatConversations",
@@ -408,13 +323,7 @@ export const chatConversations = mysqlTable(
 
 export type ChatConversation = typeof chatConversations.$inferSelect;
 
-/**
- * One turn of a conversation.
- *
- * Ordered by id rather than by createdAt: a question and its answer are written
- * in the same breath and share a timestamp to the second, so the clock cannot
- * tell them apart. The autoincrement can.
- */
+/** Ordered by id: a question and answer share a timestamp. */
 export const chatMessages = mysqlTable(
   "chatMessages",
   {
@@ -435,23 +344,8 @@ export const chatMessages = mysqlTable(
 export type ChatMessage = typeof chatMessages.$inferSelect;
 
 /**
- * A signed-in session, as a row rather than only as a claim in a cookie.
- *
- * The cookie used to be the whole session: a signed JWT that said who you were
- * and expired in a year. That works right up until someone needs it to stop
- * working. A stateless token cannot be withdrawn — signing out could only ask
- * the browser to forget it, which does nothing about a copy taken from a shared
- * machine, and a password reset left every session it was meant to end still
- * valid. "Revocable" is not a feature that can be added to a token; it needs
- * somewhere to look.
- *
- * So the cookie now carries a `sid` — 256 random bits — and this table decides
- * whether that sid is still worth anything. The cookie is still signed, so a
- * forged one never reaches the lookup; the row is what makes a real one
- * expirable, revocable, and countable.
- *
- * Only the hash of the sid is stored, for the same reason reset tokens are
- * hashed: a leaked dump should not be a pile of working sessions.
+ * Sessions as rows, so they can be revoked. Only the hash of the sid is
+ * stored.
  */
 export const userSessions = mysqlTable(
   "userSessions",
@@ -460,38 +354,20 @@ export const userSessions = mysqlTable(
     userId: int("userId").notNull(),
     /** SHA-256 of the session id from the cookie, hex. */
     tokenHash: varchar("tokenHash", { length: 64 }).notNull(),
-    /**
-     * `pending_2fa` is the half-signed-in state, and it is a row like any
-     * other so that an abandoned attempt can be listed and revoked rather than
-     * merely left to expire.
-     */
+    /** Half-signed-in sessions are rows too, so they can be revoked. */
     scope: mysqlEnum("scope", ["full", "pending_2fa"])
       .default("pending_2fa")
       .notNull(),
-    /**
-     * A coarse label — "Chrome on macOS" — derived from the user agent and
-     * then the raw string discarded. Enough to recognise a session in a list,
-     * which is the only thing it is for; the full string is a fingerprint, and
-     * keeping one to label a row would be storing more than the job needs.
-     */
+    /** Coarse label; the raw user agent is not kept. */
     device: varchar("device", { length: 64 }),
-    /**
-     * HMAC of the client address under a key derived from JWT_SECRET. Not the
-     * address: it cannot be read back, and it cannot be matched against a guess
-     * without the key. It exists so "signed in from somewhere new" is
-     * answerable at all.
-     */
+    /** Keyed HMAC of the client address, for "signed in from somewhere new". */
     ipHash: varchar("ipHash", { length: 64 }),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
     /** Moved forward as the session is used; what the idle timeout reads. */
     lastSeenAt: timestamp("lastSeenAt").defaultNow().notNull(),
     /** The absolute deadline. No amount of activity moves it. */
     expiresAt: timestamp("expiresAt").notNull(),
-    /**
-     * Set rather than deleted, so a request arriving on a revoked session can
-     * be told apart from one arriving on a session that never existed — the
-     * first is worth an audit event, the second is noise.
-     */
+    /** Set, not deleted, so use of a revoked session can be audited. */
     revokedAt: timestamp("revokedAt"),
     revokedReason: varchar("revokedReason", { length: 32 }),
   },
@@ -513,19 +389,8 @@ export type UserSession = typeof userSessions.$inferSelect;
 export type InsertUserSession = typeof userSessions.$inferInsert;
 
 /**
- * What happened to an account, as far as security is concerned.
- *
- * Kept deliberately thin. The temptation with an audit log is to record the
- * request, and the request contains exactly the things that must never be
- * written down — the password that was tried, the token from the link, the
- * cookie that carried the session. None of that is here, and the columns are
- * shaped so there is nowhere to put it: an event is a type, an account, a
- * pseudonymous origin and at most a short phrase.
- *
- * `userId` is nullable because the most interesting failures have no account
- * behind them. A sign-in attempt against an address nobody registered records
- * the attempt and not the address — writing it down would build, out of failed
- * guesses, the list of addresses this deployment refuses to confirm or deny.
+ * Security events. No columns for secrets; `userId` is null for unknown
+ * accounts, and the address tried is not recorded.
  */
 export const securityEvents = mysqlTable(
   "securityEvents",
@@ -536,10 +401,7 @@ export const securityEvents = mysqlTable(
     /** Same keyed hash as a session's, so the two can be compared. */
     ipHash: varchar("ipHash", { length: 64 }),
     device: varchar("device", { length: 64 }),
-    /**
-     * A short, fixed phrase chosen by the call site — "wrong_password",
-     * "idle_timeout". Never free text from a request, and never a value.
-     */
+    /** A fixed phrase chosen by the call site, never request text. */
     detail: varchar("detail", { length: 64 }),
     createdAt: timestamp("createdAt").defaultNow().notNull(),
   },
@@ -558,18 +420,7 @@ export const securityEvents = mysqlTable(
 export type SecurityEvent = typeof securityEvents.$inferSelect;
 export type InsertSecurityEvent = typeof securityEvents.$inferInsert;
 
-/**
- * Attempt counts for the limiters in server/rateLimit.ts, shared by every
- * process and kept across restarts.
- *
- * The key is a keyed hash, not the key: what is being counted is an email
- * address or a client address, and this table should not be a readable list of
- * who has tried to sign in to what. Times are epoch milliseconds, the same
- * numbers the in-memory counts used, so one rule (`decide`) serves both.
- *
- * Rows are transient. A finished one affects no answer, and the daily retention
- * job removes them; nothing here is account data to export or erase.
- */
+/** Shared rate-limit counts, keyed by hash. Transient. */
 export const rateLimits = mysqlTable(
   "rateLimits",
   {

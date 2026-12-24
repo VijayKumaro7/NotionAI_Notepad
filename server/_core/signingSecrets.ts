@@ -1,15 +1,7 @@
 import { hkdfSync } from "node:crypto";
 import { errors } from "jose";
 
-/**
- * The secrets a stored or long-lived value may have been made under, newest
- * first. JWT_SECRET is what new values are made under. JWT_SECRET_PREVIOUS is
- * what the value it replaced was, kept so that rotating does not sign everyone
- * out (sessions last a year) or lock out everyone with two-step verification
- * (their secrets and recovery codes are derived from the key).
- *
- * A previous secret equal to the current one, or empty, is not a second secret.
- */
+/** Current secret, then JWT_SECRET_PREVIOUS, so rotation signs nobody out. */
 export function secretsInOrder(env: NodeJS.ProcessEnv = process.env): string[] {
   const current = env.JWT_SECRET ?? "";
   const previous = env.JWT_SECRET_PREVIOUS ?? "";
@@ -32,13 +24,7 @@ export function deriveKey(secret: string, purpose: string): Buffer {
   );
 }
 
-/**
- * Run `attempt` with each secret in turn and return the first that succeeds,
- * together with whether it was the current one. Only a signature that does not
- * match moves on to the next secret: an expired, malformed or wrongly addressed
- * token fails the same way under any key, and trying another would only hide
- * why.
- */
+/** Try each secret. Only a signature mismatch moves to the next. */
 export async function withEachSecret<T>(
   attempt: (key: Uint8Array) => Promise<T>,
   env: NodeJS.ProcessEnv = process.env

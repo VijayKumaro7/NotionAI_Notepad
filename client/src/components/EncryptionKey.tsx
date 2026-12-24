@@ -11,24 +11,9 @@ import { copyToClipboard } from "@/lib/clipboard";
 import { localDate } from "@/lib/noteTitle";
 
 /**
- * Carrying the encryption key to another browser.
- *
- * The key is made here and never leaves, which is why the server holds notes it
- * cannot read. The cost, until now, was that signing in somewhere else showed
- * an empty workspace next to a server full of notes — the rows arrive, they are
- * ciphertext, and nothing on the new device can open them. This panel is the
- * way across, and it is manual on purpose: the alternative is putting something
- * that unwraps the key on the server, which is the one thing the design is
- * built to avoid.
- *
- * Two things this is careful about, both learned from what the operation can
- * destroy rather than from what it should do:
- *
- * - The phrase is not shown until asked for. It is the notes, in one line, and
- *   it should not be sitting on screen behind whoever walks past.
- * - Importing re-seals what is already here first. A device that has been used
- *   has notes under the key it generated for itself, and swapping the key
- *   without moving them is indistinguishable from deleting them.
+ * Move the key to another browser by hand, so the server never holds
+ * anything that unlocks it. The phrase stays hidden until asked for, and
+ * importing re-encrypts local notes first.
  */
 export function EncryptionKey() {
   const [phrase, setPhrase] = useState<string | null>(null);
@@ -39,9 +24,8 @@ export function EncryptionKey() {
   const reveal = async () => {
     setRevealing(true);
     try {
-      // Read, never create. Falling back to getOrCreate here would mint a key
-      // for an account that has never encrypted anything and present it as a
-      // backup of notes that do not exist.
+      // Read, never create: a new key would look like a backup of notes that do
+      // not exist.
       const bytes = await readEncryptionKeyBytes(LOCAL_KEY_ID);
       if (!bytes) {
         toast.error(
@@ -62,9 +46,7 @@ export function EncryptionKey() {
     if (!phrase) return;
     const ok = await copyToClipboard(phrase);
     if (ok) toast.success("Recovery phrase copied.");
-    // Clipboard access is refused in plenty of ordinary situations — an
-    // insecure origin, a permission prompt someone dismissed. The phrase is
-    // on screen and selectable, so say that rather than failing silently.
+    // Clipboard access can be refused; the phrase is selectable, so say so.
     else toast.error("Could not copy — select the phrase and copy it by hand.");
   };
 
@@ -91,9 +73,8 @@ export function EncryptionKey() {
   const runImport = async () => {
     setImporting(true);
     try {
-      // The rules live in lib/keyImport.ts, where they can be tested: a phrase
-      // that does not check out never reaches the key store, and what is
-      // already here is re-sealed before the key is swapped.
+      // Rules are in lib/keyImport.ts: bad phrases are refused and data is
+      // re-sealed before the swap.
       const result = await importRecoveryPhrase(incoming);
 
       if (!result.ok) {
@@ -107,10 +88,7 @@ export function EncryptionKey() {
           : "Key installed."
       );
 
-      // A full load rather than a state update: the notes hook is holding the
-      // old CryptoKey, the decrypted notes it opened and a sync baseline, and
-      // the cheapest way to be sure none of it survives is not to have a next
-      // render.
+      // A full load, so nothing keeps the old key or its decrypted notes.
       window.location.replace("/app");
     } finally {
       setImporting(false);

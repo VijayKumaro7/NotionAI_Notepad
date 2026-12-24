@@ -208,9 +208,6 @@ export function getShortcutById(id: string): Shortcut | undefined {
   return SHORTCUTS.find(s => s.id === id);
 }
 
-/**
- * Format keys for display
- */
 export function formatKeys(keys: string[]): string {
   const isMac =
     typeof navigator !== "undefined" &&
@@ -240,13 +237,8 @@ export function matchesShortcut(
 
   const wants = (modifier: string) => shortcut.keys.includes(modifier);
 
-  // A modifier the shortcut does not name has to be absent.
-  //
-  // This used to check only the modifiers a shortcut declared, which made every
-  // shortcut a prefix of its own Shift variant: Cmd+Shift+S matched Save as
-  // well as Share, Cmd+Shift+N matched New note as well as New folder, and
-  // Cmd+Shift+Z matched Undo as well as Redo. Whichever the handler reached
-  // first won, so the Shift variants were effectively unreachable.
+  // Unnamed modifiers must be absent, or each shortcut also matches its Shift
+  // variant.
   if (isCtrlOrCmd !== wants("Cmd")) return false;
   if (event.altKey !== wants("Alt")) return false;
 
@@ -255,9 +247,7 @@ export function matchesShortcut(
   );
   if (!mainKey) return false;
 
-  // Shift is only enforced for alphanumeric keys. On most layouts Cmd+? is
-  // physically Cmd+Shift+/, so the character already carries the shift;
-  // demanding shiftKey be false there would make the shortcut unreachable.
+  // Shift is only enforced for alphanumerics: Cmd+? already carries it.
   if (/^[a-z0-9]$/i.test(mainKey) && event.shiftKey !== wants("Shift")) {
     return false;
   }

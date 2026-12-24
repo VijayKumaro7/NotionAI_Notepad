@@ -205,9 +205,7 @@ export async function softDeleteNoteByClientId(
     throw new Error("Database not available: cannot delete synced note");
   }
   try {
-    // Assigning updatedAt explicitly overrides the column's ON UPDATE
-    // CURRENT_TIMESTAMP, so the row carries the deleting device's clock rather
-    // than the database's. Falls back to server time for older clients.
+    // Explicit updatedAt keeps the deleting device's clock.
     await db
       .update(notes)
       .set({
@@ -233,12 +231,7 @@ export async function getSyncedNotes(userId: number) {
   return db.select().from(notes).where(eq(notes.userId, userId));
 }
 
-/**
- * Ends all sharing of a note: the readable copy, the collaborators and the
- * links. A deleted note is not reachable through any of them, but the plaintext
- * copy used to sit in `collaborativeDocuments` until the account was deleted,
- * long after the person asked for the note to be gone.
- */
+/** Deleting a note ends all sharing, including the readable copy. */
 export async function removeSharing(noteIds: number[]) {
   const db = await getDb();
   if (!db || noteIds.length === 0) return;
@@ -282,10 +275,7 @@ export async function softDeleteNote(noteId: number, userId: number) {
   }
 }
 
-/**
- * Demo sessions, keyed by a hashed visitor id. See server/demoLimit.ts for what
- * that hash is and why it is not reversible.
- */
+/** See server/demoLimit.ts. */
 export async function findDemoSession(visitorHash: string) {
   const db = await getDb();
   if (!db) return null;
@@ -307,11 +297,7 @@ export async function createDemoSession(visitorHash: string, expiresAt: Date) {
   return findDemoSession(visitorHash);
 }
 
-/**
- * Drop records that are past the retention window. Called opportunistically
- * rather than on a schedule — the table is small and this keeps the data
- * lifetime honest without adding a cron.
- */
+/** Drop expired records. */
 export async function purgeExpiredDemoSessions(before: Date) {
   const db = await getDb();
   if (!db) return;
@@ -320,13 +306,8 @@ export async function purgeExpiredDemoSessions(before: Date) {
 }
 
 /**
- * Two-step verification.
- *
- * None of these swallow query errors, unlike the note helpers above. A failed
- * lookup here must not read as "this account has no second factor" — that would
- * turn a database hiccup into a way past it. Without a database at all the
- * whole app is signed out anyway: authenticateRequest cannot resolve a user, so
- * a session is never established in the first place.
+ * These do not swallow errors: a failed lookup must not read as "no second
+ * factor".
  */
 export async function getTwoFactor(userId: number) {
   const db = await getDb();
@@ -341,11 +322,7 @@ export async function getTwoFactor(userId: number) {
   return rows[0] ?? null;
 }
 
-/**
- * Start (or restart) enrolment. Deliberately clears confirmedAt and
- * lastUsedStep: re-running setup replaces the secret, and a step counter from
- * the old secret means nothing against the new one.
- */
+/** Re-enrolling resets confirmation and the step counter. */
 export async function upsertTwoFactorSecret(userId: number, secret: string) {
   const db = await getDb();
   if (!db)
@@ -361,11 +338,7 @@ export async function upsertTwoFactorSecret(userId: number, secret: string) {
     });
 }
 
-/**
- * Replace the stored secret with the same secret sealed under the current key.
- * Touches nothing else: unlike upsertTwoFactorSecret it neither unconfirms the
- * enrolment nor forgets the last step used.
- */
+/** Re-seal under the current key, keeping enrolment state. */
 export async function resealTwoFactorSecret(userId: number, secret: string) {
   const db = await getDb();
   if (!db) return;
@@ -402,15 +375,7 @@ export async function confirmTwoFactor(
   });
 }
 
-/**
- * Claim a TOTP time step, returning whether this caller got it.
- *
- * The condition lives in the WHERE clause on purpose. Reading lastUsedStep and
- * then writing it would let two requests carrying the same code both observe it
- * unspent and both be let in — which is precisely the replay the step counter
- * exists to stop. `lastUsedStep < step` makes the database arbitrate, and
- * affectedRows says who won. Same arrangement as consumeRecoveryCode.
- */
+/** Claim a TOTP step atomically in the WHERE clause, preventing replay. */
 export async function claimTwoFactorStep(userId: number, step: number) {
   const db = await getDb();
   if (!db) return false;
@@ -447,12 +412,7 @@ export async function disableTwoFactor(userId: number) {
   });
 }
 
-/**
- * Replace the whole set. Issuing new codes always invalidates the old ones, and
- * in one transaction: a failed insert after a committed delete would leave an
- * account that requires a second factor with no recovery codes, the new ones
- * never having been shown.
- */
+/** Replace all codes in one transaction. */
 export async function replaceRecoveryCodes(
   userId: number,
   codeHashes: string[]
@@ -491,14 +451,7 @@ export async function countUnusedRecoveryCodes(userId: number) {
   return rows.length;
 }
 
-/**
- * Spend a recovery code, returning whether it was still available.
- *
- * The check and the write are one statement on purpose. Reading the row and
- * then updating it would let two requests arriving together both see it unused
- * and both be let in; `usedAt IS NULL` in the WHERE clause means the database
- * settles that race, and affectedRows says who won.
- */
+/** Atomic single use via `usedAt IS NULL`. */
 export async function consumeRecoveryCode(userId: number, codeHash: string) {
   const db = await getDb();
   if (!db) return false;
@@ -521,14 +474,7 @@ export async function consumeRecoveryCode(userId: number, codeHash: string) {
  * Email and Google sign-in
  * ---------------------------------------------------------------------- */
 
-/**
- * Addresses are compared lowercased, everywhere.
- *
- * The local part of an address is case-sensitive by RFC, but no mail provider
- * anyone uses treats it that way, and honouring it here would let
- * `Person@example.com` register a second account alongside `person@example.com`
- * — two accounts, one inbox, and a password reset that reaches both.
- */
+/** Addresses are lowercased, so case variants cannot register twice. */
 export const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
 export async function getUserByEmail(email: string) {
@@ -569,11 +515,7 @@ export async function getUserById(userId: number) {
   return rows[0] ?? null;
 }
 
-/**
- * Insert a user. Returns null when the unique index on email or googleSub
- * refuses the row, which is how a duplicate registration is detected — the
- * database decides, not a read followed by a write with a race in the gap.
- */
+/** Null on a unique-index conflict. */
 export async function insertUser(user: InsertUser) {
   const db = await getDb();
   if (!db) throw new Error("Database not available: cannot create an account");
@@ -609,13 +551,7 @@ export async function markEmailVerified(userId: number) {
     .where(eq(users.id, userId));
 }
 
-/**
- * Attach a Google identity to an existing account.
- *
- * Conditional on the account having no googleSub yet, so a second Google
- * identity cannot quietly displace the first — the caller is told it did not
- * happen rather than discovering it later.
- */
+/** Only if no Google id is attached yet. */
 export async function linkGoogleSub(userId: number, googleSub: string) {
   const db = await getDb();
   if (!db) throw new Error("Database not available: cannot link the account");
@@ -650,17 +586,7 @@ export async function createEmailAuthToken(input: {
   await db.insert(emailAuthTokens).values(input);
 }
 
-/**
- * Spend a token, once.
- *
- * A conditional UPDATE rather than read-then-write: two clicks on the same
- * reset link arriving together must not both succeed. Exactly one can move the
- * row from unconsumed to consumed, and the loser is told the link is invalid,
- * which by then it is.
- *
- * Expiry is part of the same condition, so a token cannot be spent after it
- * lapses even if the row is still there.
- */
+/** Spend a token atomically, including the expiry check. */
 export async function consumeEmailAuthToken(
   tokenHash: string,
   purpose: "verify_email" | "reset_password"
@@ -693,12 +619,7 @@ export async function consumeEmailAuthToken(
   return token;
 }
 
-/**
- * Retire every outstanding token of a kind for an account.
- *
- * Called when a password changes: any reset link already in an inbox — or in an
- * attacker's — stops working the moment the password is set.
- */
+/** Retire outstanding tokens on password change. */
 export async function invalidateEmailAuthTokens(
   userId: number,
   purpose: "verify_email" | "reset_password"
@@ -719,14 +640,8 @@ export async function invalidateEmailAuthTokens(
 }
 
 /**
- * Hand an address that was never proved to the identity that just proved it.
- *
- * Someone can register `victim@example.com`, never click the link, and sit on
- * it. When the real owner later arrives through Google — which has verified the
- * address — the unverified registration has no claim to it. Linking to that row
- * as-is would leave the squatter's password working on an account the owner now
- * uses, which is the takeover. So the password goes at the same moment the
- * Google identity is attached, in one statement.
+ * An unverified registration must not keep its password when Google proves
+ * the address.
  */
 export async function claimAccountForGoogle(userId: number, googleSub: string) {
   const db = await getDb();
@@ -745,13 +660,7 @@ export async function claimAccountForGoogle(userId: number, googleSub: string) {
   return (result[0] as { affectedRows: number }).affectedRows > 0;
 }
 
-/* ------------------------------------------------------------------ *
- * Collaboration
- *
- * Reads that feed an authorization decision fail closed: with no database
- * they return "no access" rather than a permissive default, so an outage
- * cannot open a document to someone who should not see it.
- * ------------------------------------------------------------------ */
+/* Collaboration reads fail closed without a database. */
 
 export async function getNoteById(noteId: number) {
   const db = await getDb();
@@ -765,13 +674,7 @@ export async function getNoteById(noteId: number) {
   return rows[0];
 }
 
-/**
- * The server row for one of a user's notes, created on demand.
- *
- * Publishing needs a stable server-side id for a note the client knows only by
- * its nanoid. The row's `content` is left to the end-to-end encrypted sync
- * path — this only guarantees the row exists and returns its id.
- */
+/** Get or create the server row for a note. */
 export async function ensureNoteForClientId(
   userId: number,
   clientId: string
@@ -964,10 +867,7 @@ export async function getInvitation(invitationId: number) {
   return rows[0];
 }
 
-/**
- * Remove an invitation, saying whether this call is the one that did. Accepting
- * relies on that: of two simultaneous accepts only one gets `true`.
- */
+/** True only for the call that removed it. */
 export async function deleteInvitation(invitationId: number, noteId?: number) {
   const db = await getDb();
   if (!db) return false;
@@ -985,15 +885,7 @@ export async function deleteInvitation(invitationId: number, noteId?: number) {
   return (result[0] as { affectedRows: number }).affectedRows > 0;
 }
 
-/**
- * Use an invitation up and make its holder a collaborator, together.
- *
- * Done as two calls, a failure of the second (a dropped connection, a lock
- * timeout) left an invitation that was already spent and access that was never
- * given: the person saw an error, could not try again, and the owner had to
- * invite them afresh. Returns false when another response got there first, in
- * which case nothing is added.
- */
+/** Spend the invitation and add the collaborator in one transaction. */
 export async function acceptInvitation(
   invitationId: number,
   collaborator: {
@@ -1068,10 +960,7 @@ export async function upsertCollaborativeDocument(input: {
     });
 }
 
-/**
- * Persist the document the room has converged on. `version` is the room's
- * monotonic counter, so a late write cannot move the stored copy backwards.
- */
+/** `version` stops late writes moving the copy backwards. */
 export async function saveCollaborativeDocument(input: {
   noteId: number;
   content: string;
@@ -1207,13 +1096,7 @@ export async function revokeShareLink(noteId: number, token: string) {
     );
 }
 
-/**
- * Saved chat conversations.
- *
- * Every one of these takes the user id and filters on it, the same rule notes
- * follow: a conversation id arrives from the browser, so it says which
- * conversation is meant, never whose it is.
- */
+/** All filtered by user id. */
 
 export async function createChatConversation(userId: number, title: string) {
   const db = await getDb();
@@ -1239,15 +1122,7 @@ export async function listChatConversations(userId: number) {
     .limit(50);
 }
 
-/**
- * The turns of one conversation, oldest first.
- *
- * `null` rather than `[]` when the conversation is not this user's or does not
- * exist: a caller about to send the transcript to a model needs to tell "there
- * is nothing here yet" apart from "you cannot have this", and answering as if
- * an unreachable conversation were merely empty is how a conversation silently
- * loses its past.
- */
+/** Null (not []) when missing or not yours. */
 export async function getChatMessages(userId: number, conversationId: number) {
   const db = await getDb();
   if (!db) return null;
@@ -1275,12 +1150,7 @@ export async function getChatMessages(userId: number, conversationId: number) {
     .orderBy(chatMessages.id);
 }
 
-/**
- * Append turns to a conversation whose ownership the caller has established.
- *
- * The conversation is touched as well as written to, so the list stays ordered
- * by when someone last said something rather than by when the chat was opened.
- */
+/** Append turns and bump updatedAt. */
 export async function appendChatMessages(
   conversationId: number,
   turns: Array<{ role: "user" | "assistant"; content: string }>
@@ -1319,15 +1189,7 @@ export async function renameChatConversation(
   return (result[0] as { affectedRows: number }).affectedRows > 0;
 }
 
-/**
- * Delete a conversation and its turns.
- *
- * A hard delete, unlike notes: there is no "recently deleted" for chats, and a
- * transcript someone asked to be rid of should not linger with a flag on it.
- * The messages go first — a crash between the two statements leaves an empty
- * conversation, which is tidy-up, where the other order leaves orphaned
- * messages that no ownership check can reach.
- */
+/** Hard delete, messages first. */
 export async function deleteChatConversation(
   userId: number,
   conversationId: number
@@ -1359,18 +1221,8 @@ export async function deleteChatConversation(
 }
 
 /**
- * Everything one account owns, removed.
- *
- * There is no transaction here, deliberately — the rest of this file does not
- * use one either, and the property that actually matters is cheaper to get:
- * the `users` row goes last, so a failure part-way through leaves an account
- * that can still sign in and ask again, and every statement below is a delete
- * by owner, which the second attempt repeats harmlessly. The opposite order
- * would leave rows nobody can reach and nobody can name.
- *
- * Two sweeps, not one, for collaborator rows and share links: the notes this
- * person owns go entirely, but the rows that put them on *someone else's* note
- * belong to that note and only their own membership should go with them.
+ * Delete everything an account owns. No transaction: `users` goes last so
+ * it can be retried.
  */
 export async function deleteAccountData(userId: number) {
   const db = await getDb();
@@ -1436,9 +1288,7 @@ export async function deleteAccountData(userId: number) {
       .where(eq(noteInvitations.email, normalizeEmail(leaving.email)));
   }
 
-  // Rows on notes that are staying put, invited by someone who is not. The
-  // column is a reference to a user id, and leaving a dangling one behind is
-  // how "invited by" starts naming whoever is given that id next.
+  // Clear dangling "invited by" references.
   await db
     .update(noteCollaborators)
     .set({ invitedBy: null })
@@ -1450,10 +1300,7 @@ export async function deleteAccountData(userId: number) {
   await db.delete(userTwoFactor).where(eq(userTwoFactor.userId, userId));
   await db.delete(emailAuthTokens).where(eq(emailAuthTokens.userId, userId));
 
-  // Sessions and the audit trail go with the account. Keeping the log would be
-  // defensible — it is the record of what happened to an account — but it is
-  // keyed on a user id the database is about to hand to somebody else, and a
-  // deletion that leaves rows pointing at a stranger is not a deletion.
+  // Sessions and audit rows go too, as the user id may be reused.
   await db.delete(userSessions).where(eq(userSessions.userId, userId));
   await db.delete(securityEvents).where(eq(securityEvents.userId, userId));
 
@@ -1463,17 +1310,7 @@ export async function deleteAccountData(userId: number) {
   return { notes: noteIds.length, conversations: conversationIds.length };
 }
 
-/**
- * Every saved conversation this account owns, with all of its turns.
- *
- * Separate from listChatConversations, which caps at 50 for a sidebar. An
- * export that stopped at fifty would be the quiet kind of wrong: the file
- * would look complete.
- *
- * Ownership is enforced by construction rather than by a check the caller
- * could forget — the conversation ids are read from this user's own rows, and
- * the messages are fetched only for those ids.
- */
+/** All conversations for export, not capped at 50. */
 export async function exportChats(userId: number) {
   const db = await getDb();
   if (!db) return [];
@@ -1524,15 +1361,7 @@ export async function exportChats(userId: number) {
   }));
 }
 
-/* -------------------------------------------------------------------------- *
- * Sessions
- *
- * Every function here is keyed on either a token hash or a user id, and the
- * ones that act on a single session take both — a session is named by its
- * hash, but whether you may end it is decided by who owns it. Passing the
- * owner into the WHERE clause rather than checking it afterwards is what makes
- * "revoke this session" impossible to point at someone else's.
- * -------------------------------------------------------------------------- */
+/* Session functions put the owner in the WHERE clause. */
 
 export async function createSession(input: {
   userId: number;
@@ -1571,14 +1400,7 @@ export async function findSessionByTokenHash(tokenHash: string) {
   return rows[0] ?? null;
 }
 
-/**
- * Move a session's idle clock forward.
- *
- * Called on request, so it is deliberately a blind UPDATE rather than a read
- * followed by a write: the value does not depend on what is already there, and
- * two concurrent requests racing to write nearly the same timestamp is not a
- * conflict worth a transaction.
- */
+/** A blind update; races are harmless. */
 export async function touchSession(tokenHash: string, at: Date) {
   const db = await getDb();
   if (!db) return;
@@ -1589,14 +1411,7 @@ export async function touchSession(tokenHash: string, at: Date) {
     .where(eq(userSessions.tokenHash, tokenHash));
 }
 
-/**
- * Give a session a new secret and a new clock, keeping the row.
- *
- * Used where the session's standing changes rather than its owner: clearing the
- * second factor, and setting a new password. A fresh secret means a copy of the
- * old cookie — the one that might have been taken before the change — stops
- * working, which is the whole point of rotating rather than merely updating.
- */
+/** New secret for the same row, so old cookies stop working. */
 export async function rotateSession(input: {
   currentTokenHash: string;
   nextTokenHash: string;
@@ -1640,15 +1455,7 @@ export async function revokeSessionByTokenHash(
     );
 }
 
-/**
- * Revoke one of this user's sessions by its public id.
- *
- * `userId` is part of the WHERE clause, not a check around it. The id comes
- * from a request, and a query that found the row first and compared owners
- * afterwards is one forgotten line away from letting anyone end anyone's
- * session — the classic shape of an IDOR. Returns how many rows changed so the
- * caller can tell "revoked" from "not yours".
- */
+/** `userId` in the WHERE clause prevents IDOR. Returns rows changed. */
 export async function revokeSessionForUser(
   userId: number,
   sessionId: number,
@@ -1673,15 +1480,7 @@ export async function revokeSessionForUser(
   );
 }
 
-/**
- * End every session this account has, optionally sparing one.
- *
- * The exception is for a password change made by someone who is signed in:
- * ending their own session too would sign them out of the tab they are looking
- * at, which teaches people that changing a password is disruptive. Sparing it
- * only makes sense when that session's secret is rotated in the same breath —
- * see rotateSession.
- */
+/** End all sessions, optionally sparing one (rotate it too). */
 export async function revokeAllSessions(
   userId: number,
   reason: string,
@@ -1708,13 +1507,7 @@ export async function revokeAllSessions(
   );
 }
 
-/**
- * The sessions worth showing someone: live, unexpired, theirs.
- *
- * The token hash is not selected. It is not needed to render a list, and a
- * value that never leaves the database cannot be leaked by a procedure that
- * forgets to strip it.
- */
+/** Live sessions, without token hashes. */
 export async function listActiveSessions(userId: number, now = new Date()) {
   const db = await getDb();
   if (!db) return [];
@@ -1740,12 +1533,7 @@ export async function listActiveSessions(userId: number, now = new Date()) {
     .limit(50);
 }
 
-/**
- * Drop sessions that are past their absolute deadline.
- *
- * Expired rows already fail verification, so this is housekeeping rather than
- * enforcement — without it the table grows by one row per sign-in forever.
- */
+/** Housekeeping for expired rows. */
 export async function purgeExpiredSessions(before: Date) {
   const db = await getDb();
   if (!db) return 0;
@@ -1763,14 +1551,7 @@ export async function purgeExpiredSessions(before: Date) {
  * Security events
  * -------------------------------------------------------------------------- */
 
-/**
- * Write an audit event.
- *
- * Never throws. An audit log that can fail a sign-in is a denial of service
- * with extra steps, and the failure mode people actually hit is a database
- * that is briefly unreachable. A missing line in the log is worth less than a
- * refused login, so this swallows and warns.
- */
+/** Never throws: audit logging must not fail a sign-in. */
 export async function recordSecurityEvent(input: {
   userId: number | null;
   type: string;
@@ -1810,10 +1591,7 @@ export async function listSecurityEvents(userId: number, limit = 20) {
  * Retention
  * -------------------------------------------------------------------------- */
 
-/**
- * Readable copies of notes that were deleted before sharing was ended at
- * deletion. Bounded per call; the job runs daily and catches up.
- */
+/** Bounded per run. */
 export async function purgeSharingOfDeletedNotes(limit = 500) {
   const db = await getDb();
   if (!db) return 0;
@@ -1829,11 +1607,7 @@ export async function purgeSharingOfDeletedNotes(limit = 500) {
   return rows.length;
 }
 
-/**
- * Remove notes deleted before `before`, with whatever hangs off them. A
- * deleted note's row is also the tombstone other devices learn the deletion
- * from, so `before` has to be older than any device is likely to stay offline.
- */
+/** The deleted row is the tombstone, so `before` must exceed offline time. */
 export async function purgeDeletedNotes(before: Date, limit = 500) {
   const db = await getDb();
   if (!db) return 0;
@@ -1868,14 +1642,7 @@ export async function purgeSecurityEvents(before: Date) {
  * Rate limits
  * -------------------------------------------------------------------------- */
 
-/**
- * The table the limiters count in, or null when there is no database.
- *
- * `lock` creates the row if it is missing and then reads it with FOR UPDATE, in
- * that order: locking a row that does not exist yet would lock a gap, and two
- * first attempts at once would deadlock each other instead of taking turns. The
- * empty row it creates is the same thing as no row at all (`EMPTY_BUCKET`).
- */
+/** `lock` inserts the row before FOR UPDATE to avoid gap-lock deadlocks. */
 export async function getRateLimitRows(): Promise<RateLimitRows | null> {
   const db = await getDb();
   if (!db) return null;

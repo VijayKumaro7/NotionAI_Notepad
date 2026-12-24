@@ -2,9 +2,7 @@ import { defineConfig } from "drizzle-kit";
 
 const connectionString = process.env.DATABASE_URL;
 
-// `generate` only diffs the schema files against the stored snapshots, so it has
-// to work in environments without a database (e.g. CI builds). Commands that do
-// open a connection still fail fast when DATABASE_URL is missing.
+// `generate` needs no database.
 const command = process.argv[2];
 const needsConnection = command !== undefined && command !== "generate";
 

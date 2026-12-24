@@ -1,14 +1,7 @@
 /**
- * The chat box's other backend: the Python service's `POST /api/chat`.
- *
- * Off unless `VITE_CHAT_API_URL` is set, in which case the chat box uses it in
- * place of the tRPC `ai.chat`. The value is a base URL, not a secret: `/` means
- * "this origin" (a reverse proxy routes `/api/chat` to the service), and the
- * browser's CSP only allows other origins the Node server was told about
- * (`CHAT_API_ORIGIN`). The service keeps no database: with `save` it hands the
- * finished exchange to the Node app, which stores it in the same tables the
- * tRPC chat uses, so a saved chat looks the same whichever backend wrote it.
- * The reply says which conversation it landed in, or null when nothing was kept.
+ * The Python chat backend, used when VITE_CHAT_API_URL is set (`/` = this
+ * origin; other origins need CHAT_API_ORIGIN). With `save` it stores the
+ * exchange through the Node app.
  */
 
 import type { ChatTurn } from "@shared/chat";
@@ -35,12 +28,8 @@ const STATUS_MESSAGES: Record<number, string> = {
 };
 
 /**
- * Send one turn and read the reply as it is written.
- *
- * The service answers with server-sent events, one JSON object each: `delta`
- * (more text), then `done`, or `error` if it failed after the first byte (the
- * status line is long gone by then). `onText` is handed the whole reply so far,
- * not the piece, so a caller that misses one event still shows the right text.
+ * Read the server-sent events: `delta`, then `done` or `error`. `onText`
+ * gets the whole reply so far.
  */
 export async function sendChatViaApi(
   input: {

@@ -13,11 +13,7 @@ import { sdk } from "./sdk";
 const FLOW_COOKIE = "portal_oauth_flow";
 const FLOW_TTL_MS = 10 * 60 * 1000;
 
-/**
- * Where the portal sends the browser back to. Derived here, never taken from a
- * request parameter: it used to be decoded from the `state` the client built,
- * which made a value an attacker could write the redirect URI of the exchange.
- */
+/** Derived here, never from request parameters. */
 function callbackUri(req: Request): string {
   const protocol = ENV.isProduction ? "https" : req.protocol;
   const origin = ENV.publicOrigin || `${protocol}://${req.headers.host ?? ""}`;
@@ -25,12 +21,8 @@ function callbackUri(req: Request): string {
 }
 
 /**
- * The flow's secrets, kept in the browser that started it. `state` is only an
- * anti-CSRF value if the callback can compare it with something the attacker's
- * link could not have supplied, so it is sealed in an HttpOnly cookie, as the
- * Google flow does. Its audience (`tokenAudience.ts`) stops this cookie, the
- * Google one and a session standing in for each other: all three are signed
- * with the same key.
+ * State and PKCE in an HttpOnly cookie, with its own audience so it cannot
+ * pass as a session.
  */
 async function sealFlow(state: string, redirectUri: string): Promise<string> {
   return new SignJWT({ state, redirectUri })
@@ -72,10 +64,7 @@ function getQueryParam(req: Request, key: string): string | undefined {
   return typeof value === "string" ? value : undefined;
 }
 
-// The OAuth portal sends the browser here, so a failure has to land the person
-// somewhere they can act on. Returning JSON left them staring at
-// {"error":"..."} with no way back. /login rather than the landing page,
-// because the thing they wanted to do next is try again.
+// Failures redirect to /login, not JSON.
 function failSignIn(res: Response, reason: string) {
   res.redirect(302, `/login?auth_error=${encodeURIComponent(reason)}`);
 }
@@ -101,10 +90,7 @@ export function registerOAuthRoutes(app: Express) {
         // Written out, as in googleRoutes.ts, so the flags are visible to a
         // reader and to CodeQL, which cannot follow them through the spread.
         httpOnly: true,
-        // The spread's own value (always true in production), not a literal
-        // `true`: a Secure cookie is dropped over plain http, which would fail
-        // sign-in on a LAN address with a state mismatch that names no cause.
-        // See the note on the same line in googleRoutes.ts and SECURITY.md.
+        // Same Secure setting as other cookies, so plain http still works.
         secure: cookieOptions.secure,
         sameSite: "lax",
         maxAge: FLOW_TTL_MS,
@@ -161,10 +147,7 @@ export function registerOAuthRoutes(app: Express) {
         lastSignedIn: new Date(),
       });
 
-      // The OAuth portal has vouched for who this is. Whether that is enough
-      // depends on the account, and that decision lives in one place now —
-      // establishSession — so the portal, email and Google all pass the same
-      // two-step gate rather than each carrying its own copy of it.
+      // establishSession applies the two-step gate for every sign-in method.
       const account = await db.getUserByOpenId(userInfo.openId);
       if (!account) {
         console.error("[OAuth] User row missing straight after upsert");

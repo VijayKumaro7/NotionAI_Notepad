@@ -10,13 +10,8 @@ import { toast } from "sonner";
 import { CheckCircle2, Lock, XCircle } from "lucide-react";
 
 /**
- * Where the links in email land: confirming an address, and setting a new
- * password after a reset.
- *
- * The token is read from the query string and never shown or stored. It is
- * single-use server-side, so a second visit to the same link reports failure —
- * which is correct, and the message says so rather than implying the account is
- * broken.
+ * Landing page for email links. The single-use token is never shown or
+ * stored.
  */
 
 function useToken(): string {
