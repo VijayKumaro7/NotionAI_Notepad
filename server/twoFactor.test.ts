@@ -504,4 +504,40 @@ describe("after JWT_SECRET is rotated", () => {
     // is even looked at; the point is that it does not succeed.
     await expect(verifySecondFactor(userId, codes[0])).rejects.toThrow();
   });
+
+  it("seals the secret again on a management call too, not only at sign-in", async () => {
+    await enroll();
+    const phone = phoneSecret();
+    rotate();
+
+    expect(decryptSecretAged(enrollments.get(userId)!.secret).current).toBe(
+      false
+    );
+
+    // An account whose only post-rotation 2FA action is this, never a fresh
+    // sign-in, must still get the same chance to move off JWT_SECRET_PREVIOUS.
+    await regenerateRecoveryCodes(userId, totp(phone, Date.now() + 30_000));
+
+    expect(decryptSecretAged(enrollments.get(userId)!.secret).current).toBe(
+      true
+    );
+  });
+
+  it("keeps accepting a current code for management once the previous secret is dropped, because it was sealed again", async () => {
+    await enroll();
+    const phone = phoneSecret();
+    rotate();
+    await regenerateRecoveryCodes(userId, totp(phone, Date.now() + 30_000));
+
+    vi.stubEnv("JWT_SECRET_PREVIOUS", "");
+
+    vi.useFakeTimers({ toFake: ["Date"], now: Date.now() + 120_000 });
+    try {
+      await expect(
+        disable(userId, totp(phone, Date.now()))
+      ).resolves.toBeUndefined();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

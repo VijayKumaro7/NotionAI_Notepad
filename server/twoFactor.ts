@@ -264,14 +264,28 @@ async function requireCurrentCode(userId: number, code: string): Promise<void> {
     );
   }
 
-  const result = verifyTotp(decryptSecret(record.secret), code, {
+  const sealed = decryptSecretAged(record.secret);
+  const result = verifyTotp(sealed.plaintext, code, {
     lastUsedStep: record.lastUsedStep,
   });
 
   if (result.valid) {
     // Same conditional claim as the sign-in path: a code that another request
     // already spent must not also authorise this one.
-    if (await db.claimTwoFactorStep(userId, result.step)) return;
+    if (await db.claimTwoFactorStep(userId, result.step)) {
+      // Same opportunity as verifySecondFactor's: a valid code just proved
+      // this account can still open its secret, which is exactly the moment
+      // to move it off JWT_SECRET_PREVIOUS. Without this, an account whose
+      // only post-rotation 2FA action is disabling or regenerating codes —
+      // never signing in again with a fresh code — never reseals, and is
+      // left stuck once the previous secret is eventually removed.
+      if (!sealed.current) {
+        await db
+          .resealTwoFactorSecret(userId, encryptSecret(sealed.plaintext))
+          .catch(() => {});
+      }
+      return;
+    }
     throw new TwoFactorError("That code is not right.", "invalid_code");
   }
 

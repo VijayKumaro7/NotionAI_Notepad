@@ -1287,3 +1287,48 @@ Heading, list and quote shortcuts and buttons inserted their marker at the curso
 fixed by a parallel session too, as "A Disable Confirmation That Outlived
 The Click That Armed It" — same bug, same one-line fix, same test; merged
 to one entry here rather than kept twice.)
+
+## A Management Call That Proved A Code But Never Resealed
+
+- [x] `verifySecondFactor` (the sign-in check) reseals a two-step secret under
+      the current `JWT_SECRET` the moment a valid code proves the account can
+      still open it, so `JWT_SECRET_PREVIOUS` is eventually not needed for
+      that account. `requireCurrentCode` — which `disable` and
+      `regenerateRecoveryCodes` both call — got the exact same proof and did
+      nothing with it: it used the plain `decryptSecret`, which throws away
+      whether the current or the previous key opened the secret
+- [x] Reproduced: enroll, rotate `JWT_SECRET` (keeping `JWT_SECRET_PREVIOUS`),
+      call `regenerateRecoveryCodes` with a valid code — succeeds, but the
+      stored secret is still sealed under the previous key. Drop
+      `JWT_SECRET_PREVIOUS` (the expected end of a rotation's grace period)
+      and call `disable` with a fresh, otherwise-valid code: it throws the
+      raw AES-GCM "Unsupported state or unable to authenticate data" error,
+      which `asTrpcError`'s `TwoFactorError` branch does not catch, so it
+      falls through to the generic rethrow — the account cannot turn
+      two-step off, regenerate codes, or sign in again until it does
+      (`verifySecondFactor` has the identical problem by then, since the
+      secret was never migrated off the dropped key)
+- [x] Found via a forked investigation across server/totp.ts, twoFactor.ts,
+      password.ts, emailAuth.ts, googleAuth.ts, googleRoutes.ts, recaptcha.ts,
+      recoveryPhrase.ts and keyImport.ts — everything else there came back
+      clean (constant-time comparisons, replay-safe step-claiming, PKCE/state
+      handling, checksum math all verified by hand); flagged honestly as a
+      narrower, longer-tailed finding than this session's usual two-click
+      repro, since it only bites after a rotation's grace period actually
+      ends
+- [x] Fixed by having `requireCurrentCode` use `decryptSecretAged` and reseal
+      exactly as `verifySecondFactor` already does, right after the code's
+      step is successfully claimed
+- [x] Prove it: `twoFactor.test.ts`'s two new cases in the "after JWT_SECRET
+      is rotated" block — one calls `regenerateRecoveryCodes` and checks the
+      secret reads `current: true` afterward, the other drops
+      `JWT_SECRET_PREVIOUS` after that call and confirms `disable` still
+      succeeds with a fresh code. Both fail against the pre-fix
+      `requireCurrentCode`, the second with the exact decrypt error quoted
+      above
+- [ ] Not fixed, and out of scope for this round: `asTrpcError`'s fallback
+      (`throw error;`) still lets an unrecognised error type — this one
+      included, had the reseal fix not closed it — reach the client
+      unwrapped. Whether every such path should instead get a generic
+      "something went wrong" `TwoFactorError` wrapper, rather than relying on
+      each call site being exhaustively covered, was not investigated
