@@ -1282,3 +1282,8 @@ Heading, list and quote shortcuts and buttons inserted their marker at the curso
       configured, so the sign-in page never offers email sign-in here. The
       fully-mocked component test is the established way this file is
       checked (its one existing test already uses the same approach)
+
+(The "Turn off" confirmation-reset fix above was independently found and
+fixed by a parallel session too, as "A Disable Confirmation That Outlived
+The Click That Armed It" — same bug, same one-line fix, same test; merged
+to one entry here rather than kept twice.)

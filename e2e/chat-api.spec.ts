@@ -12,6 +12,8 @@
  * to, what it carries, what the box shows — not the service itself, whose own
  * tests are in `backend/tests`.
  */
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { createBlankNote, openLocalWorkspace } from "./helpers";
 
@@ -115,4 +117,72 @@ test("a refusal puts the message back and says why", async ({ page }) => {
 
   await expect(page.getByText("Sign in to use the chatbot.")).toBeVisible();
   await expect(box).toHaveValue("hello there");
+});
+
+/**
+ * The reply is on screen while it is still being written.
+ *
+ * `route.fulfill` can only hand the browser a whole body, so the two tests above
+ * never see a reply arrive in pieces. This one stands up a real HTTP server that
+ * sends the first piece, then holds the connection open until the test lets go,
+ * and sends the browser there instead (`route.continue` with another URL): what
+ * the page shows in between is what a person waiting on a slow model sees.
+ */
+test("a reply shows as it is written, and its buttons wait for the end", async ({
+  page,
+}) => {
+  let release!: () => void;
+  const released = new Promise<void>(resolve => (release = resolve));
+  const frame = (event: object) => `data: ${JSON.stringify(event)}\n\n`;
+
+  let requests = 0;
+  const server: Server = createServer((_req, res) => {
+    requests += 1;
+    res.writeHead(200, {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-store",
+    });
+    res.write(frame({ delta: "The first half " }));
+    void released.then(() => {
+      res.write(frame({ delta: "and the second." }));
+      res.end(frame({ done: true, conversation_id: null }));
+    });
+  });
+  await new Promise<void>(resolve => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as AddressInfo;
+
+  try {
+    await page.route("**/api/chat", route =>
+      route.continue({ url: `http://127.0.0.1:${port}/api/chat` })
+    );
+
+    await openChat(page);
+    await page
+      .getByPlaceholder("Ask the assistant…")
+      .fill("Say it in two parts.");
+    await page.getByRole("button", { name: "Send" }).click();
+
+    // Half the reply, while the connection is still open.
+    await expect(page.getByText("The first half")).toBeVisible();
+    await expect(page.getByText("The assistant is writing…")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Insert in note" })
+    ).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Stop" })).toBeVisible();
+
+    release();
+
+    await expect(
+      page.getByText("The first half and the second.")
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Insert in note" })
+    ).toBeVisible();
+    await expect(page.getByText("The assistant is writing…")).toHaveCount(0);
+    expect(requests).toBe(1); // it really went to the held-open server
+  } finally {
+    release();
+    server.closeAllConnections();
+    await new Promise<void>(resolve => server.close(() => resolve()));
+  }
 });
