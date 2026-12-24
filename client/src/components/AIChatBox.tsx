@@ -28,7 +28,7 @@ import {
   Trash2,
   Wand2,
 } from "lucide-react";
-import { CHAT_LIMITS, type ChatTurn } from "@shared/chat";
+import { CHAT_LIMITS, cutUnits, type ChatTurn } from "@shared/chat";
 import {
   actionSubject,
   composerState,
@@ -179,7 +179,7 @@ export function AIChatBox({
   const saved = conversations.data ?? [];
   const current = saved.find(c => c.id === conversationId);
 
-  const note = noteContent.trim().slice(0, CHAT_LIMITS.noteContext);
+  const note = cutUnits(noteContent.trim(), CHAT_LIMITS.noteContext);
 
   // Worked out before sending and shown, rather than discovered as an error
   // afterwards — see client/src/lib/chatComposer.ts.

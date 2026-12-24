@@ -13,7 +13,12 @@
 
 import { ChatApiError } from "./chatApi";
 import { TRPCClientError } from "@trpc/client";
-import { CHAT_LIMITS, chatPayloadSize, type ChatTurn } from "@shared/chat";
+import {
+  CHAT_LIMITS,
+  chatPayloadSize,
+  cutUnits,
+  type ChatTurn,
+} from "@shared/chat";
 
 /**
  * Room left for the lead-in an action wraps around its subject — "Rewrite
@@ -111,8 +116,8 @@ export function actionSubject(
   selectedText: string | undefined,
   note: string
 ): string | null {
-  const subject = (selectedText?.trim() || note.trim()).slice(
-    0,
+  const subject = cutUnits(
+    selectedText?.trim() || note.trim(),
     CHAT_LIMITS.message - PROMPT_OVERHEAD
   );
 
