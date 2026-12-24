@@ -4,7 +4,7 @@
 
 **A local-first, AI-powered note-taking application built for privacy, speed, and collaboration.**
 
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-7.x-3178C6?style=flat-square&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black)](https://react.dev/)
 [![tRPC](https://img.shields.io/badge/tRPC-v11-2596BE?style=flat-square&logo=trpc&logoColor=white)](https://trpc.io/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e?style=flat-square)](LICENSE)
@@ -62,7 +62,7 @@ A shared note open at its share link: permission level, live connection status, 
 
 ### Core Editor
 
-- **Rich-text block editor** — Notion-inspired writing experience with slash commands, formatting toolbar, and keyboard-driven flow
+- **Markdown editor** — Notion-inspired writing experience with a formatting toolbar and keyboard-driven flow
 - **Template library** — Five built-in templates (Project Plan, Meeting Notes, Daily Journal, Research Notes, Blank), reachable from the workspace as well as the landing page, with live preview and custom naming
 - **Fill in the blanks** — Each template's placeholders become a form; every blank is named for the role it fills, so the tech lead and the developer are separate fields rather than one shared `[Name]`
 - **AI-drafted blanks** — Describe the note in a sentence and the assistant proposes values for the blanks it can support from what you wrote, leaving the rest empty rather than inventing names or dates
@@ -122,7 +122,7 @@ A shared note open at its share link: permission level, live connection status, 
 
 | Layer               | Technology                             |
 | ------------------- | -------------------------------------- |
-| **Frontend**        | React 19, TypeScript, Vite 7           |
+| **Frontend**        | React 19, TypeScript 7, Vite 8          |
 | **UI**              | shadcn/ui, Tailwind CSS v4, Radix UI   |
 | **Routing**         | Wouter                                 |
 | **Server State**    | TanStack Query v5                      |
