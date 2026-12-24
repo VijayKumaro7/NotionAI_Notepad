@@ -94,9 +94,7 @@ class AIService:
     def __init__(self, settings: Settings, transport: httpx.AsyncBaseTransport | None = None):
         self._settings = settings
         self._client = httpx.AsyncClient(
-            timeout=httpx.Timeout(
-                settings.ai_request_timeout, connect=settings.ai_connect_timeout
-            ),
+            timeout=httpx.Timeout(settings.ai_request_timeout, connect=settings.ai_connect_timeout),
             headers={
                 "Authorization": f"Bearer {settings.nvidia_api_key.get_secret_value()}",
                 "Accept": "application/json",
@@ -158,7 +156,9 @@ class AIService:
         try:
             response = await self._client.post(s.nvidia_api_url, json=payload)
         except httpx.TimeoutException as exc:
-            logger.warning("[%s] provider timeout after %.1fs", request_id, time.monotonic() - started)
+            logger.warning(
+                "[%s] provider timeout after %.1fs", request_id, time.monotonic() - started
+            )
             raise AIServiceTimeout() from exc
         except httpx.HTTPError as exc:
             # Log the exception class only: some messages embed the URL or headers.
@@ -166,7 +166,9 @@ class AIService:
             raise AIServiceUnavailable() from exc
 
         elapsed = time.monotonic() - started
-        logger.info("[%s] provider status=%s elapsed=%.2fs", request_id, response.status_code, elapsed)
+        logger.info(
+            "[%s] provider status=%s elapsed=%.2fs", request_id, response.status_code, elapsed
+        )
         self._check_status(response.status_code)
 
         try:
@@ -181,8 +183,12 @@ class AIService:
             logger.error("[%s] provider returned no content", request_id)
             raise AIServiceError()
 
-        logger.info("[%s] tokens: %s", request_id, usage_summary(data.get("usage")) or "not reported")
-        return ChatResult(content=content, model=data.get("model", s.ai_model), usage=data.get("usage"))
+        logger.info(
+            "[%s] tokens: %s", request_id, usage_summary(data.get("usage")) or "not reported"
+        )
+        return ChatResult(
+            content=content, model=data.get("model", s.ai_model), usage=data.get("usage")
+        )
 
     async def open_stream(
         self,
@@ -207,7 +213,9 @@ class AIService:
         try:
             response = await self._client.send(request, stream=True)
         except httpx.TimeoutException as exc:
-            logger.warning("[%s] provider timeout after %.1fs", request_id, time.monotonic() - started)
+            logger.warning(
+                "[%s] provider timeout after %.1fs", request_id, time.monotonic() - started
+            )
             raise AIServiceTimeout() from exc
         except httpx.HTTPError as exc:
             logger.error("[%s] provider unreachable: %s", request_id, type(exc).__name__)
@@ -215,7 +223,9 @@ class AIService:
 
         logger.info(
             "[%s] provider status=%s headers_after=%.2fs",
-            request_id, response.status_code, time.monotonic() - started,
+            request_id,
+            response.status_code,
+            time.monotonic() - started,
         )
         try:
             self._check_status(response.status_code)
@@ -245,7 +255,9 @@ class ChatStream:
         try:
             async for line in self._response.aiter_lines():
                 if time.monotonic() - started > self._max_seconds:
-                    logger.warning("[%s] stream exceeded %.0fs", self._request_id, self._max_seconds)
+                    logger.warning(
+                        "[%s] stream exceeded %.0fs", self._request_id, self._max_seconds
+                    )
                     raise AIServiceTimeout()
                 if not line.startswith("data:"):
                     continue

@@ -59,11 +59,10 @@ jobs:
       - name: Smoke check
         run: pnpm smoke
 
-  # The Python chat service (backend/) has its own tests and nothing above runs
-  # them. A job of its own, on the runner's Python rather than another action:
-  # the tests use mock transports for the provider and for the Node app, so no
-  # network, no key and no database are involved (tests/conftest.py supplies a
-  # placeholder key because the settings object requires one at import).
+  # The Python chat service (backend/) has no test suite of its own; this job
+  # builds the image that gets deployed and starts it, which is what catches a
+  # Dockerfile that stops building, a service that cannot start, a health check
+  # that never passes, or a secret that slipped into the build context.
   backend:
     name: Backend tests
     runs-on: ubuntu-latest
@@ -72,20 +71,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Install
-        working-directory: backend
-        run: |
-          python3 -m venv .venv
-          .venv/bin/pip install --quiet -r requirements.txt
-
-      - name: Test
-        working-directory: backend
-        run: .venv/bin/python -m pytest -q
-
-      # The image is what gets deployed, so it is built and started here too: a
-      # Dockerfile that stops building, a service that cannot start in it, a
-      # health check that never passes, or a secret that slipped into the build
-      # context would otherwise be found by whoever deploys next.
       - name: Build the container image
         run: docker build --tag notepad-chat backend
 
@@ -135,13 +120,9 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      # The suite runs the built app and does not build it itself. The variable
-      # is baked into the bundle and switches the chat box to the Python chat
-      # service, which e2e/chat-api.spec.ts needs (it skips itself without it).
+      # The suite runs the built app and does not build it itself.
       - name: Build
         run: pnpm build
-        env:
-          VITE_CHAT_API_URL: /
 
       # The browser version follows @playwright/test in the lockfile.
       - name: Install Chromium

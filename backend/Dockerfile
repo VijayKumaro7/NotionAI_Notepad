@@ -1,4 +1,4 @@
-# The chat service (see README.md). Build from this directory:
+# The chat service. Build from this directory:
 #
 #   docker build -t notepad-chat .
 #   docker run --rm -p 127.0.0.1:8000:8000 --env-file .env notepad-chat

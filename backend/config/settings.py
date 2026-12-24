@@ -45,7 +45,9 @@ class Settings(BaseSettings):
     chat_max_messages: int = Field(default=20, ge=1)
     chat_max_message_chars: int = Field(default=4000, ge=1)
     chat_max_note_chars: int = Field(default=20000, ge=1)
-    chat_max_total_chars: int = Field(default=24000, ge=1)  # messages + note, as the app's own limit
+    chat_max_total_chars: int = Field(
+        default=24000, ge=1
+    )  # messages + note, as the app's own limit
 
     # The Node app that owns sign-in. Sessions are checked by asking it.
     auth_api_url: str = "http://localhost:5000"

@@ -11,9 +11,9 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 
 from config.settings import Effort, Settings, get_settings
 from services.ai_service import AIService, AIServiceError, ChatMessage, ChatStream
-from services.prompts import ChatAction, build_system_prompt
 from services.auth_service import AuthService, AuthUnavailable, AuthUser
 from services.chat_store import ChatStore
+from services.prompts import ChatAction, build_system_prompt
 
 logger = logging.getLogger("chatbot.route")
 
@@ -100,8 +100,8 @@ async def require_user(request: Request, settings: Settings = Depends(get_settin
     auth: AuthService = request.app.state.auth_service
     try:
         user = await auth.get_user(request.cookies.get(settings.session_cookie_name))
-    except AuthUnavailable:
-        raise HTTPException(503, "Sign-in could not be checked. Please try again.")
+    except AuthUnavailable as err:
+        raise HTTPException(503, "Sign-in could not be checked. Please try again.") from err
     if user is None:
         raise HTTPException(401, "Sign in to use the chatbot.")
     return user
@@ -166,7 +166,9 @@ async def chat(
 
     note = (body.note_context or "").strip()
     if len(note) > settings.chat_max_note_chars:
-        raise HTTPException(422, f"The note context must be at most {settings.chat_max_note_chars} characters.")
+        raise HTTPException(
+            422, f"The note context must be at most {settings.chat_max_note_chars} characters."
+        )
     if sum(len(m.content) for m in body.messages) + len(note) > settings.chat_max_total_chars:
         raise HTTPException(422, "This conversation and the note together are too long.")
 
