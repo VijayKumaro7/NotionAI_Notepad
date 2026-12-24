@@ -1212,3 +1212,39 @@ Heading, list and quote shortcuts and buttons inserted their marker at the curso
       here for whether a remote `folderId` change on the open note survives
       a concurrent local edit the same way this fix makes a local drag survive
       one
+
+## A "Turn Off" That Stayed Armed Past An Unrelated Action
+
+- [x] `TwoFactorSettings.tsx`'s "Turn off" button is a deliberate two-click
+      confirm, gated on `confirmDisable` state: first click arms it
+      ("Confirm turning it off"), second click actually disables. Nothing
+      reset `confirmDisable` except `reset()` (closing the dialog, or a
+      successful disable) — not when the person did something else instead
+- [x] Reproduced: enter a code, click "Turn off" (arms the confirm), then
+      reconsider and click "New recovery codes" instead — an unrelated,
+      already-completed action that happens to share the same code field
+      and sit in the same button row. New codes show, click "I have saved
+      them" to get back to the enabled panel: the button still reads
+      "Confirm turning it off", with no code even entered this time. Type a
+      fresh code and click it once: two-step is disabled on the first
+      click, not the second — the exact guard this UI exists to provide
+- [x] Found by reading the component for the same sibling-state-not-reset
+      shape this codebase has hit repeatedly elsewhere (a confirmation or a
+      per-context field that one action resets and a neighbouring one
+      forgets to) — this is also the finding parked as a suggested task at
+      the end of the previous round, picked up directly this round since
+      the fix, test and verification were already worked out
+- [x] Fixed by adding `setConfirmDisable(false)` to `regenerate`'s
+      `onSuccess`, next to the `setCode("")` already there
+- [x] Prove it: `TwoFactorSettings.test.tsx`'s new case arms the
+      confirmation, regenerates codes, returns to the enabled panel with a
+      freshly typed code, and checks the button reads "Turn off" rather
+      than "Confirm turning it off". Confirmed it fails against the pre-fix
+      code with the exact wrong string ("Confirm turning it off" where
+      "Turn off" was expected)
+- [ ] Not checked: whether the same arm survives a _successful_ "Turn off"
+      click that the server then refuses (a wrong or reused code) — the
+      mutation's `onError` only toasts, and `confirmDisable` is left exactly
+      as it was, so the button stays armed for a retry with a fresh code.
+      That might be the right behaviour (the person is still mid-attempt)
+      or might deserve its own look; not investigated this round

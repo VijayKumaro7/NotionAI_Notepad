@@ -101,6 +101,12 @@ export function TwoFactorSettings({
     onSuccess: async result => {
       setRecoveryCodes(result.recoveryCodes);
       setCode("");
+      // Regenerating is a complete action of its own, not a step towards
+      // disabling — without this, a "Turn off" click armed earlier (then
+      // reconsidered in favour of new codes) is still armed when the person
+      // is back here, and the very next click disables two-step with no
+      // second confirmation at all.
+      setConfirmDisable(false);
       await refresh();
     },
     onError: error => toast.error(error.message),
