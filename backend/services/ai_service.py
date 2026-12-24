@@ -17,6 +17,22 @@ from config.settings import Settings
 logger = logging.getLogger("chatbot.ai")
 
 
+def fold_instructions(wire: list[dict], instructions: str) -> list[dict]:
+    """Put the instructions at the head of the first user turn instead of in a system message.
+
+    Measured against this provider: with any system message present it reasons
+    anyway, whatever `reasoning_effort` says ("none" still spent 64 reasoning
+    tokens on a one-sentence answer), and without one "none" spends 0. So a
+    request that asked for no thinking carries its instructions in the user turn.
+    The person's own text is no less theirs for it, and the note, if there is
+    one, is still fenced by a tag nothing in it can name.
+    """
+    head = f"{instructions}\n\n---\n\n"
+    if wire and wire[0]["role"] == "user":
+        return [{"role": "user", "content": head + wire[0]["content"]}, *wire[1:]]
+    return [{"role": "user", "content": instructions}, *wire]
+
+
 def usage_summary(usage: object) -> str | None:
     """The token counts as a log fragment, or None. Integers only, by name, so
     nothing the provider puts in that object can reach the log."""
@@ -78,9 +94,7 @@ class AIService:
     def __init__(self, settings: Settings, transport: httpx.AsyncBaseTransport | None = None):
         self._settings = settings
         self._client = httpx.AsyncClient(
-            timeout=httpx.Timeout(
-                settings.ai_request_timeout, connect=settings.ai_connect_timeout
-            ),
+            timeout=httpx.Timeout(settings.ai_request_timeout, connect=settings.ai_connect_timeout),
             headers={
                 "Authorization": f"Bearer {settings.nvidia_api_key.get_secret_value()}",
                 "Accept": "application/json",
@@ -92,11 +106,18 @@ class AIService:
         await self._client.aclose()
 
     def _payload(
-        self, messages: list[ChatMessage], system_prompt: str | None, stream: bool
+        self,
+        messages: list[ChatMessage],
+        system_prompt: str | None,
+        stream: bool,
+        effort: str | None = None,
     ) -> dict:
         s = self._settings
         wire = [{"role": m.role, "content": m.content} for m in messages]
-        if system_prompt:
+        resolved = effort or s.ai_reasoning_effort
+        if system_prompt and resolved == "none":
+            wire = fold_instructions(wire, system_prompt)
+        elif system_prompt:
             wire.insert(0, {"role": "system", "content": system_prompt})
         return {
             "model": s.ai_model,
@@ -104,7 +125,7 @@ class AIService:
             "temperature": s.ai_temperature,
             "top_p": s.ai_top_p,
             "max_tokens": s.ai_max_tokens,
-            "reasoning_effort": s.ai_reasoning_effort,
+            "reasoning_effort": resolved,
             "stream": stream,
             # Streamed replies carry no token counts unless asked: one extra chunk
             # at the end, with no text in it.
@@ -122,16 +143,22 @@ class AIService:
             raise AIServiceError()
 
     async def chat(
-        self, messages: list[ChatMessage], request_id: str, system_prompt: str | None = None
+        self,
+        messages: list[ChatMessage],
+        request_id: str,
+        system_prompt: str | None = None,
+        effort: str | None = None,
     ) -> ChatResult:
         s = self._settings
-        payload = self._payload(messages, system_prompt, stream=False)
+        payload = self._payload(messages, system_prompt, stream=False, effort=effort)
 
         started = time.monotonic()
         try:
             response = await self._client.post(s.nvidia_api_url, json=payload)
         except httpx.TimeoutException as exc:
-            logger.warning("[%s] provider timeout after %.1fs", request_id, time.monotonic() - started)
+            logger.warning(
+                "[%s] provider timeout after %.1fs", request_id, time.monotonic() - started
+            )
             raise AIServiceTimeout() from exc
         except httpx.HTTPError as exc:
             # Log the exception class only: some messages embed the URL or headers.
@@ -139,7 +166,9 @@ class AIService:
             raise AIServiceUnavailable() from exc
 
         elapsed = time.monotonic() - started
-        logger.info("[%s] provider status=%s elapsed=%.2fs", request_id, response.status_code, elapsed)
+        logger.info(
+            "[%s] provider status=%s elapsed=%.2fs", request_id, response.status_code, elapsed
+        )
         self._check_status(response.status_code)
 
         try:
@@ -154,11 +183,19 @@ class AIService:
             logger.error("[%s] provider returned no content", request_id)
             raise AIServiceError()
 
-        logger.info("[%s] tokens: %s", request_id, usage_summary(data.get("usage")) or "not reported")
-        return ChatResult(content=content, model=data.get("model", s.ai_model), usage=data.get("usage"))
+        logger.info(
+            "[%s] tokens: %s", request_id, usage_summary(data.get("usage")) or "not reported"
+        )
+        return ChatResult(
+            content=content, model=data.get("model", s.ai_model), usage=data.get("usage")
+        )
 
     async def open_stream(
-        self, messages: list[ChatMessage], request_id: str, system_prompt: str | None = None
+        self,
+        messages: list[ChatMessage],
+        request_id: str,
+        system_prompt: str | None = None,
+        effort: str | None = None,
     ) -> "ChatStream":
         """Send the request and return once the provider has answered with headers.
 
@@ -169,14 +206,16 @@ class AIService:
         request = self._client.build_request(
             "POST",
             s.nvidia_api_url,
-            json=self._payload(messages, system_prompt, stream=True),
+            json=self._payload(messages, system_prompt, stream=True, effort=effort),
             headers={"Accept": "text/event-stream"},
         )
         started = time.monotonic()
         try:
             response = await self._client.send(request, stream=True)
         except httpx.TimeoutException as exc:
-            logger.warning("[%s] provider timeout after %.1fs", request_id, time.monotonic() - started)
+            logger.warning(
+                "[%s] provider timeout after %.1fs", request_id, time.monotonic() - started
+            )
             raise AIServiceTimeout() from exc
         except httpx.HTTPError as exc:
             logger.error("[%s] provider unreachable: %s", request_id, type(exc).__name__)
@@ -184,7 +223,9 @@ class AIService:
 
         logger.info(
             "[%s] provider status=%s headers_after=%.2fs",
-            request_id, response.status_code, time.monotonic() - started,
+            request_id,
+            response.status_code,
+            time.monotonic() - started,
         )
         try:
             self._check_status(response.status_code)
@@ -214,7 +255,9 @@ class ChatStream:
         try:
             async for line in self._response.aiter_lines():
                 if time.monotonic() - started > self._max_seconds:
-                    logger.warning("[%s] stream exceeded %.0fs", self._request_id, self._max_seconds)
+                    logger.warning(
+                        "[%s] stream exceeded %.0fs", self._request_id, self._max_seconds
+                    )
                     raise AIServiceTimeout()
                 if not line.startswith("data:"):
                     continue

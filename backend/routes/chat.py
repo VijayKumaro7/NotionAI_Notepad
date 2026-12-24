@@ -9,11 +9,11 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from config.settings import Settings, get_settings
+from config.settings import Effort, Settings, get_settings
 from services.ai_service import AIService, AIServiceError, ChatMessage, ChatStream
-from services.prompts import ChatAction, build_system_prompt
 from services.auth_service import AuthService, AuthUnavailable, AuthUser
 from services.chat_store import ChatStore
+from services.prompts import ChatAction, build_system_prompt
 
 logger = logging.getLogger("chatbot.route")
 
@@ -39,6 +39,9 @@ class ChatRequest(BaseModel):
     action: ChatAction = "ask"
     # The open note, offered as reference material.
     note_context: str | None = None
+    # How hard the model thinks before it writes. Unset: the service's own setting.
+    # "none" skips the thinking: much faster and cheaper, and less careful.
+    effort: Effort | None = None
     # True answers as server-sent events, one JSON object per event: {"delta"},
     # then {"done"}, or {"error"} if it fails after the first byte.
     stream: bool = False
@@ -97,8 +100,8 @@ async def require_user(request: Request, settings: Settings = Depends(get_settin
     auth: AuthService = request.app.state.auth_service
     try:
         user = await auth.get_user(request.cookies.get(settings.session_cookie_name))
-    except AuthUnavailable:
-        raise HTTPException(503, "Sign-in could not be checked. Please try again.")
+    except AuthUnavailable as err:
+        raise HTTPException(503, "Sign-in could not be checked. Please try again.") from err
     if user is None:
         raise HTTPException(401, "Sign in to use the chatbot.")
     return user
@@ -163,16 +166,19 @@ async def chat(
 
     note = (body.note_context or "").strip()
     if len(note) > settings.chat_max_note_chars:
-        raise HTTPException(422, f"The note context must be at most {settings.chat_max_note_chars} characters.")
+        raise HTTPException(
+            422, f"The note context must be at most {settings.chat_max_note_chars} characters."
+        )
     if sum(len(m.content) for m in body.messages) + len(note) > settings.chat_max_total_chars:
         raise HTTPException(422, "This conversation and the note together are too long.")
 
     # Sizes only: message text is never logged.
     logger.info(
-        "[%s] chat request messages=%d chars=%d",
+        "[%s] chat request messages=%d chars=%d effort=%s",
         request_id,
         len(body.messages),
         sum(len(m.content) for m in body.messages),
+        body.effort or settings.ai_reasoning_effort,
     )
 
     system_prompt = build_system_prompt(body.action, note or None)
@@ -192,7 +198,7 @@ async def chat(
 
     if body.stream:
         try:
-            stream = await ai.open_stream(messages, request_id, system_prompt)
+            stream = await ai.open_stream(messages, request_id, system_prompt, body.effort)
         except AIServiceError as exc:
             raise HTTPException(exc.status_code, exc.public_message) from exc
         return StreamingResponse(
@@ -205,7 +211,7 @@ async def chat(
 
     try:
         result = await ai.chat(
-            messages, request_id, system_prompt=system_prompt
+            messages, request_id, system_prompt=system_prompt, effort=body.effort
         )
     except AIServiceError as exc:
         raise HTTPException(exc.status_code, exc.public_message) from exc
