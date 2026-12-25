@@ -1,17 +1,4 @@
-/**
- * Version history, and whether it is actually encrypted.
- *
- * `noteVersions` rows carry an `isEncrypted` flag, and everything that reads
- * one — the preview, the restore — believes it. What made this worth its own
- * file is that the flag was being set on content that had never been through
- * `encryptContent`: the notes store held ciphertext while the history of those
- * same notes sat in the clear next to it, in an app whose whole premise is that
- * the content is unreadable at rest.
- *
- * So the assertions here are of two kinds: that a snapshot really is ciphertext,
- * and that the paths which read one still work — including for rows written
- * before this was true, which are real people's writing and cannot be dropped.
- */
+/** Version snapshots are ciphertext, and old plaintext rows still read. */
 
 import { beforeEach, describe, expect, it } from "vitest";
 import { nanoid } from "nanoid";
@@ -150,9 +137,7 @@ describe("restoring a version", () => {
 
     const restored = await restoreNoteVersion(subject.id, stored.id, key);
 
-    // This threw before: the version was plaintext, the flag said encrypted,
-    // and decryptContent rejected — so restoring an older version failed
-    // outright and the button did nothing but log.
+    // Old plaintext versions must still restore.
     expect(restored?.content).toBe("the original");
     expect((await getNote(subject.id, key))?.content).toBe("the original");
   });

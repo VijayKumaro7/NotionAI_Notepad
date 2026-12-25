@@ -51,9 +51,7 @@ describe("the sync brought something newer", () => {
   });
 
   it("replaces when two writes landed in the same millisecond", () => {
-    // Timestamps cannot separate these, and trusting the clock alone would
-    // leave the editor showing the losing version for as long as it stayed
-    // open.
+    // Equal timestamps with different text must replace.
     const open = note({ content: "mine", updatedAt: 2000 });
     const stored = note({ content: "theirs", updatedAt: 2000 });
 
@@ -65,9 +63,7 @@ describe("the sync brought something newer", () => {
 
 describe("the editor is ahead", () => {
   it("keeps what is being typed", () => {
-    // The store is behind because the person has carried on writing. Replacing
-    // here would throw their edit away — the same data loss this prevents,
-    // arriving from the other direction.
+    // The person typed since; keep their edit.
     const open = note({ content: "still typing", updatedAt: 5000 });
     const stored = note({ content: "older", updatedAt: 3000 });
 

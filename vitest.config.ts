@@ -6,11 +6,7 @@ const templateRoot = path.resolve(import.meta.dirname);
 
 export default defineConfig({
   root: templateRoot,
-  // `tsconfig.json` sets `jsx: "preserve"` and leaves the actual JSX ->
-  // JS transform to this plugin, the same as `vite.config.ts` does for the
-  // real app. Every test here so far only used `renderHook` — no JSX of its
-  // own — so this was missing without anything failing: a `.test.tsx` that
-  // calls `render(<Component />)` needs it and fails to parse without it.
+  // Needed to parse JSX in tests.
   plugins: [react()],
   resolve: {
     alias: {
@@ -21,30 +17,16 @@ export default defineConfig({
   },
   test: {
     setupFiles: ["./vitest.setup.ts"],
-    // Two projects rather than one suite with environmentMatchGlobs, which
-    // vitest 3 deprecated. Same split as before: the client tests exercise
-    // browser APIs — IndexedDB, KeyboardEvent, DOMRect — so they need a DOM,
-    // and the server tests stay on node where they belong.
-    //
-    // `extends: true` pulls in the root resolve aliases above; without it each
-    // project would resolve @/… and @shared/… on its own and find nothing.
+    // Client tests need a DOM; server tests run on node.
     projects: [
       {
         extends: true,
         test: {
           name: "server",
-          // Some server tests launch real child processes and exercise Node's
-          // proxy-aware fetch. DNS/network setup can exceed Vitest's 5s default
-          // even though the child request has its own abort timeout.
+          // Child-process tests need a longer timeout.
           testTimeout: 30_000,
-          // drizzle/ is included here rather than as a third project: its one
-          // test reads generated SQL off disk and wants the same node
-          // environment as the server suite.
-          //
-          // shared/ likewise: its code is imported by both sides and touches no
-          // browser API, so node is the cheaper place to run. It has to be
-          // named explicitly — neither project's globs reach outside its own
-          // directory, so a test added under shared/ is collected by nothing.
+          // drizzle/ and shared/ run in node and must be listed, or they are
+          // never collected.
           include: [
             "server/**/*.test.ts",
             "server/**/*.spec.ts",
@@ -58,14 +40,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: "client",
-          // Co-located with their source, per CLAUDE.md. These were written but
-          // never collected for a while — `pnpm test` reported a green two-test
-          // suite while ~160 client tests sat dormant — so the include patterns
-          // are worth keeping honest.
-          // `.tsx` as well as `.ts`. A component test is written in `.tsx`,
-          // and with only the `.ts` globs here it would be collected by
-          // nothing — the same silent-dormancy this comment already records
-          // happening once, arriving by a different door.
+          // Include .tsx as well, or component tests are silently skipped.
           include: [
             "client/**/*.test.ts",
             "client/**/*.test.tsx",
@@ -73,11 +48,7 @@ export default defineConfig({
             "client/**/*.spec.tsx",
           ],
           environment: "jsdom",
-          // Both, and in this order: the shared file installs fake-indexeddb
-          // and resets it per test, the client one unmounts what Testing
-          // Library rendered. Naming them here rather than at the root is
-          // deliberate — the second imports @testing-library/react, which the
-          // server project, running on node, cannot load at all.
+          // Order matters; the client setup cannot load on node.
           setupFiles: ["./vitest.setup.ts", "./vitest.setup.client.ts"],
         },
       },

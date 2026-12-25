@@ -3,23 +3,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-/**
- * The two Google redirect endpoints, driven over real HTTP.
- *
- * googleAuth.test.ts covers the crypto and the account resolution. What is
- * asserted here is what the routes themselves own: the cap on how often a
- * stranger may run them, and the flags on the cookie carrying the unspent OAuth
- * state.
- *
- * A real express app rather than a captured handler, which is what this file
- * used to do. The limit is express-rate-limit middleware now, and middleware is
- * not something a fake `app.get` can exercise — calling the handler directly
- * would walk straight past the thing under test and pass regardless.
- *
- * Each test uses its own client address. The limiter is module state shared
- * across the file, so distinct addresses keep one case from spending another's
- * budget.
- */
+/** Rate limit and cookie flags, over real HTTP. Distinct addresses per test. */
 
 vi.mock("./db", () => ({}));
 
@@ -73,9 +57,7 @@ let server: Server;
 let origin: string;
 
 beforeEach(async () => {
-  // One trusted hop, so clientAddress — and therefore the limiter's key —
-  // reads the X-Forwarded-For entry each request sets below. Without it the
-  // tests would all share 127.0.0.1 and one bucket.
+  // One trusted hop, so each request's address counts.
   vi.stubEnv("TRUSTED_PROXY_HOPS", "1");
 
   const app: Express = express();
@@ -126,10 +108,7 @@ describe("/api/auth/google/start", () => {
     expect(cookie).toMatch(/HttpOnly/i);
   });
 
-  // Both halves of what `secure` does, pinned rather than argued. The flag is
-  // the subject of a standing code-scanning finding, and until now nothing
-  // asserted it either way — the claim that production always gets Secure
-  // lived only in a comment.
+  // Production always gets Secure.
   it("marks the cookie Secure when the request arrived over https", async () => {
     const response = await get(START, "198.51.100.9", {
       "x-forwarded-proto": "https",
@@ -138,9 +117,7 @@ describe("/api/auth/google/start", () => {
     expect(response.headers.get("set-cookie") ?? "").toMatch(/Secure/i);
   });
 
-  // The other half, and the reason the flag is not pinned to a literal true:
-  // over plain http the cookie must go out without Secure, or a browser drops
-  // it and the flow dies on a state mismatch that names no cause.
+  // Plain http must not get Secure.
   it("omits Secure over plain http, so development still works", async () => {
     const response = await get(START, "198.51.100.10");
 
@@ -183,9 +160,7 @@ describe("/api/auth/google/start", () => {
 });
 
 describe("/api/auth/google/callback", () => {
-  // The callback makes an outbound token exchange with Google, so it is worth
-  // as much as the start route — and it is reachable without having gone
-  // through that route at all.
+  // The callback is limited too.
   it("refuses once one address has returned too often", async () => {
     const address = "198.51.100.5";
 
@@ -198,9 +173,7 @@ describe("/api/auth/google/callback", () => {
     expect(refused.headers.get("location")).toBe("/login?error=rate_limited");
   });
 
-  // A refused request still drops the flow cookie. Leaving a live state and
-  // verifier in the browser after refusing to spend them is the one thing this
-  // path must not do.
+  // A refused request clears the flow cookie.
   it("clears the flow cookie when it refuses", async () => {
     const address = "198.51.100.6";
 

@@ -19,15 +19,7 @@ interface CommandPaletteProps {
   commands: CommandAction[];
 }
 
-/**
- * Quick-actions palette, opened with Cmd+/.
- *
- * `lib/shortcuts.ts` has declared this shortcut since the list existed, and
- * `ShortcutsModal` has always advertised it — `useKeyboardShortcuts` even
- * special-cases it to fire while typing in a note, the same as Help and
- * Search. Nothing behind any of that ever opened anything; this is the
- * dialog that finally does.
- */
+/** Command palette, opened with Cmd+/. */
 export function CommandPalette({
   isOpen,
   onClose,

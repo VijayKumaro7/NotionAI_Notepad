@@ -28,15 +28,8 @@ interface TwoFactorSettingsProps {
 }
 
 /**
- * Two-step verification settings.
- *
- * Setup is two steps and they are not the same step: the secret is stored when
- * it is shown, but nothing is enforced until a code proves it reached a phone.
- * A QR code that failed to scan therefore costs a retry rather than an account.
- *
- * The recovery codes are shown exactly once. Only their hashes are stored, so
- * there is no screen anywhere that can show them again — hence the deliberate
- * friction of a confirm button before this panel lets go of them.
+ * The secret is enforced only after a code proves the scan worked. Recovery
+ * codes are shown once (only hashes stored), so require confirmation.
  */
 
 /** The setup key, in groups of four, because it is being typed by hand. */
@@ -139,9 +132,7 @@ export function TwoFactorSettings({
     const link = document.createElement("a");
     link.href = url;
     link.download = "notepad-ai-recovery-codes.txt";
-    // Attached to the document before clicking, the way exportService.ts does
-    // it. A detached anchor is a no-op in some browsers, and a silent no-op
-    // here loses codes that can never be shown again.
+    // Attach the anchor first: detached clicks are a no-op in some browsers.
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -178,10 +169,7 @@ export function TwoFactorSettings({
             Loading
           </div>
         ) : status.isError ? (
-          // Without this branch a failed query fell through to the "Off" panel,
-          // which tells someone their account is unprotected when the truth is
-          // that we do not know. Saying so is the only honest option, and it
-          // also stops a Set up click that would be refused anyway.
+          // A failed query must not read as "Off".
           <div className="space-y-4">
             <div className="flex gap-3 rounded-lg border border-destructive/40 bg-destructive/10 p-3">
               <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-destructive" />
@@ -257,9 +245,7 @@ export function TwoFactorSettings({
                   <OtpauthQrCode value={setupSecret.otpauthUrl} />
                 </div>
 
-                {/* Always shown, never behind a "having trouble?" toggle. A
-                    camera that will not focus is exactly the moment someone
-                    should not have to go looking for the alternative. */}
+                {/* Always shown, for cameras that will not focus. */}
                 <p className="mt-3 text-muted-foreground">
                   Cannot scan? Choose &ldquo;enter a setup key&rdquo; and type
                   this instead:

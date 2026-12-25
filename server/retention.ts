@@ -3,11 +3,8 @@ import * as db from "./db";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * How long server-side records are kept once they have stopped doing a job.
- *
- * A deleted note's row is the tombstone other devices learn the deletion from,
- * so it outlives the 30 days the browser keeps its own bin: a device that has
- * been off for a month must still be told, or it would put the note back.
+ * The tombstone outlives the browser bin, so offline devices still learn of
+ * deletions.
  */
 export const RETENTION = {
   deletedNotesMs: 180 * DAY_MS,
@@ -30,10 +27,7 @@ export async function runRetention(
 ): Promise<RetentionSummary> {
   const ago = (ms: number) => new Date(now.getTime() - ms);
 
-  // Each step on its own: awaiting them in one object literal meant the first
-  // to throw (a lock timeout, a table not migrated yet) skipped every step
-  // after it, on every daily run, for as long as it kept failing. Nothing here
-  // depends on another step having run.
+  // Run each step independently, so one failure does not skip the rest.
   const step = async (name: string, purge: () => Promise<number>) => {
     try {
       return await purge();

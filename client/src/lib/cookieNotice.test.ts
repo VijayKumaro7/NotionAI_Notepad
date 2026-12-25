@@ -27,9 +27,7 @@ describe("shouldShowCookieNotice", () => {
   });
 
   it("asks again when the cookies described have changed", () => {
-    // The point of the version. Someone who acknowledged a notice about two
-    // strictly necessary cookies has not thereby agreed to an analytics one,
-    // and must be told rather than counted.
+    // Old acknowledgements do not cover new cookies.
     localStorage.setItem("cookie-notice-acknowledged", "an-older-notice");
 
     expect(shouldShowCookieNotice()).toBe(true);

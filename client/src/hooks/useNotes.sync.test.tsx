@@ -1,16 +1,6 @@
 /**
- * The sync-to-editor wiring, end to end through the real hook.
- *
- * These paths shipped with no automated test, three times over, each time with
- * the same note in the commit message: there was no harness for a hook here.
- * The decisions they carry out — `resolveOpenNote`, `mergeNotes`,
- * `planRestore` — are pure and covered. The glue between them was reasoned
- * about and never executed, and every one of these behaviours exists because
- * the glue silently lost somebody's writing.
- *
- * Only `trpc` and `useAuth` are stubbed; the rest is real — real IndexedDB
- * (fake-indexeddb), real AES-GCM, real merge, real debounce. A test that mocked
- * storage would pass while the thing these guard against still happened.
+ * Sync-to-editor wiring through the real hook; only trpc and useAuth are
+ * stubbed.
  */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
@@ -55,32 +45,12 @@ import {
 import { encryptNotePayload } from "@/lib/syncService";
 import { writeBaselines } from "@/lib/syncBaselines";
 
-/**
- * A fresh id per test.
- *
- * `vitest.setup.ts` gives each test a new `IDBFactory`, but `storage.ts` caches
- * the open `IDBDatabase` in a module variable, and that cache outlives the
- * reset — so every test in this file shares one database and notes written by
- * one are visible to the next. Unique ids sidestep that entirely, and are
- * closer to life than a wiped store anyway: a real workspace is never empty.
- */
+/** Unique ids, as storage.ts shares one database across tests. */
 let run = 0;
 let FOLDER = "folder-0";
 let NOTE = "note-0";
 
-/**
- * One database, and therefore one encryption key, for the whole file.
- *
- * `vitest.setup.ts` installs a fresh `IDBFactory` per test, which is right for
- * suites that want an empty store. It is wrong here: the encryption key lives
- * in IndexedDB too, so a fresh factory means a fresh key, and `getAllNotes`
- * decrypts every row it finds — including rows an earlier test wrote under the
- * previous key, which then fail to decrypt and poison the merge.
- *
- * This runs after that reset and puts the first factory back. Isolation comes
- * from the ids instead, which is closer to life anyway: a real workspace is
- * never empty when a sync runs.
- */
+/** One IDBFactory for the file, so the encryption key stays the same. */
 let sharedIdb: IDBFactory | undefined;
 
 beforeEach(() => {
@@ -128,13 +98,7 @@ async function setup() {
   return key;
 }
 
-/**
- * Mount, and wait for the key and the sync the hook runs on mount.
- *
- * That first sync matters to how these tests are written: the server is left
- * empty for it, so each test can then put a row there and call `syncNow` to
- * exercise one transition, rather than racing the mount.
- */
+/** Waits for the mount sync, with an empty server. */
 async function mountNotes() {
   const view = renderHook(() => useNotes());
   await waitFor(() => expect(view.result.current.encryptionKey).not.toBeNull());
@@ -155,9 +119,7 @@ beforeEach(() => {
 
 describe("a sync that replaces the note on screen", () => {
   it("puts the arriving version into the editor", async () => {
-    // The bug: the merge wrote the newer copy to IndexedDB and the editor went
-    // on showing the old one, so the next keystroke saved the stale text back
-    // over what had just arrived.
+    // The open editor must not keep stale text.
     const key = await setup();
     const local = note({ content: "what the screen shows", updatedAt: 100 });
     await saveNote(local, key, { preserveTimestamp: true });
@@ -227,9 +189,7 @@ describe("a sync that replaces the note on screen", () => {
 
 describe("an edit still inside the autosave window", () => {
   it("is written down before the pull, so the merge can see it", async () => {
-    // Invisible to `getAllNotes`, the edit was never weighed against the
-    // server's copy: the remote row was taken as a clean win and the typing
-    // was overwritten without ever becoming a conflict.
+    // An edit in the debounce must reach the merge.
     const key = await setup();
     const local = note({ content: "saved text", updatedAt: 100 });
     await saveNote(local, key, { preserveTimestamp: true });
@@ -284,9 +244,7 @@ describe("an edit still inside the autosave window", () => {
       expect(view.result.current.conflicts).toBeGreaterThan(0)
     );
 
-    // The losing side survives as a note of its own rather than being dropped.
-    // Read from the store rather than the hook's `notes`: that array is
-    // refreshed from the first folder only, and this file's folders accumulate.
+    // The losing side becomes its own note; read it from the store.
     const all = await getAllNotes(key);
     const copies = all.filter(n => /conflicting copy/.test(n.title));
     expect(copies).toHaveLength(1);
@@ -296,11 +254,7 @@ describe("an edit still inside the autosave window", () => {
 
 describe("a note the sync installed", () => {
   it("is not written straight back out by the autosave", async () => {
-    // Arming the debounce for a version that came from the store re-saves it
-    // with a fresh updatedAt and pushes that — dating another device's edit to
-    // now, breaking the baseline the sync just recorded, and sending a write
-    // nobody made. With the same note open on two devices, each refresh
-    // provokes the other.
+    // A synced note must not be re-saved and pushed.
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {
       const key = await setup();

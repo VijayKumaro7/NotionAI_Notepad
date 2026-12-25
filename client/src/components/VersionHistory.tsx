@@ -14,12 +14,8 @@ import { noteTitle } from "@/lib/noteTitle";
 interface VersionHistoryProps {
   noteId: string;
   /**
-   * Needed to read a version back and to re-encrypt on restore.
-   *
-   * Without it restoreNoteVersion took the branch that leaves content as-is —
-   * which for an encrypted note is the ciphertext — and then saved it with
-   * isEncrypted: false. Restoring a version corrupted the note into base64
-   * gibberish and dropped it out of encryption at the same time.
+   * Needed to re-encrypt on restore; without it an encrypted note is saved
+   * as ciphertext.
    */
   encryptionKey?: CryptoKey | null;
   onRestore?: (version: NoteVersion) => void;
@@ -39,23 +35,19 @@ export default function VersionHistory({
   const [previewContent, setPreviewContent] = useState<string>("");
   const [loading, setLoading] = useState(true);
   const [restoring, setRestoring] = useState(false);
-  // Whether the selected version can be read here. An unreadable one must not
-  // offer a restore button: restoring it is refused, so the button would do
-  // nothing but look broken.
+  // An unreadable version gets no restore button.
   const [readable, setReadable] = useState(true);
 
-  // Which version the preview is for. Opening one takes a decryption, so a
-  // slower earlier click can finish after a later one and, unchecked, paint its
-  // text beside the version that is actually selected — the one Restore acts on.
+  // The version being previewed, so a slower earlier decryption cannot paint
+  // over it.
   const previewing = useRef<string | null>(null);
 
   useEffect(() => {
     loadVersions();
   }, [noteId]);
 
-  // The note the list on screen was asked for. The id can change while the
-  // dialog is up, and an earlier note's list that lands late must not replace
-  // the current one's — Restore would then pair its versions with this note.
+  // The note the list was loaded for, so a late list cannot pair its versions
+  // with another note.
   const listFor = useRef(noteId);
 
   const loadVersions = async () => {
@@ -82,11 +74,7 @@ export default function VersionHistory({
     }
   };
 
-  /**
-   * Snapshots are ciphertext now, so the preview has to open one rather than
-   * print `version.content` — which would show a screenful of base64 and look
-   * like the note had been corrupted.
-   */
+  /** Snapshots are encrypted, so decrypt for the preview. */
   const showPreview = async (version: NoteVersion) => {
     previewing.current = version.id;
     const content = await readVersionContent(

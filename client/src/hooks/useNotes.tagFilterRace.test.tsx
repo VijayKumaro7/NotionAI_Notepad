@@ -1,10 +1,4 @@
-/**
- * Ending a tag filter reloads the whole workspace, and that reload is one more
- * answer to "what is the list?". It used to be the one writer of the list that
- * did not take a number: a search made while the reload was still reading, which
- * answered first, was then overwritten by the reload, under a box that still
- * held the search text.
- */
+/** The tag-filter reload must not overwrite a newer search. */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";

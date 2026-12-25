@@ -1,20 +1,7 @@
 /**
- * Email and password sign-in.
- *
- * The rules that shape this file, in order of how much they cost to get wrong:
- *
- * 1. Nothing here tells a stranger whether an address has an account. Register,
- *    sign in and "forgot password" all answer the same way for an address that
- *    exists and one that does not — including how long they take, which is why
- *    sign-in hashes against a decoy when there is no account to check.
- * 2. An address is not proved until someone clicks the link sent to it. Until
- *    then the account cannot sign in and is never matched to any other account,
- *    so registering `someone-else@example.com` gains nothing at all.
- * 3. Tokens are single-use, expiring, and stored only as hashes. Setting a
- *    password retires every other outstanding reset link for that account.
- * 4. Sessions are minted by the same helper the OAuth callback uses, so the
- *    two-step verification gate applies identically however someone signed in.
- *    A second factor that only guards one door is not a second factor.
+ * Email and password sign-in. Never reveal whether an account exists
+ * (wording or timing); unverified addresses cannot sign in; tokens are
+ * single-use and hashed; sessions go through the 2FA gate.
  */
 
 import { createHash, randomBytes, randomUUID } from "crypto";
@@ -49,12 +36,7 @@ export class EmailAuthError extends Error {
       | "invalid_token"
       | "weak_password"
       | "unavailable",
-    /**
-     * The account the failure was against, when there is one. Only for the
-     * audit log: it lets the owner see attempts on their own account. It is
-     * never put in a response, so it does not tell a caller whether an address
-     * is registered.
-     */
+    /** For the audit log only. */
     readonly userId?: number
   ) {
     super(message);
@@ -65,24 +47,10 @@ export class EmailAuthError extends Error {
 const VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
 const RESET_TTL_MS = 60 * 60 * 1000;
 
-/**
- * What sign-in says when it will not let someone in.
- *
- * One string for every cause — no such address, wrong password, an account that
- * only has Google attached. Saying which would turn the form into an oracle for
- * "does this person have an account here", which for a notes app is itself
- * worth protecting.
- */
+/** One message for every failure. */
 const SIGN_IN_FAILED = "That email or password is not right.";
 
-/**
- * A real scrypt hash of a value nobody knows, used when there is no account.
- *
- * Sign-in must take about as long whether or not the address exists; returning
- * early on "no such user" is a timing oracle that survives every other
- * precaution here. Hashing the supplied password against this makes the two
- * paths cost the same.
- */
+/** Hashed against when no account exists, to equalise timing. */
 let decoyHash: string | null = null;
 async function getDecoyHash(): Promise<string> {
   if (!decoyHash)
@@ -128,14 +96,7 @@ async function limit(
   );
 }
 
-/**
- * Start an account.
- *
- * Always reports the same thing. When the address is already taken the mail
- * that goes out says so to the person who owns it, rather than telling the
- * requester — which is both safer and more useful, since the common cause is
- * someone forgetting they already registered.
- */
+/** Always answers the same; a taken address is told by email. */
 export async function register(input: {
   email: string;
   password: string;
@@ -154,15 +115,7 @@ export async function register(input: {
 
   const email = db.normalizeEmail(input.email);
 
-  // Hashed before the branch below, deliberately, and thrown away when the
-  // address turns out to be taken.
-  //
-  // Only the creating path needs it, so doing it inside that branch is the
-  // obvious shape — and it makes the two paths take wildly different times. A
-  // 64MB scrypt is around half a second; the taken path was returning in
-  // roughly zero. That difference is a reliable oracle for "does this address
-  // have an account", which is precisely what the identical wording of the
-  // reply is there to withhold. A wasted hash is the cost of not answering.
+  // Hash before branching so both paths take the same time.
   const passwordHash = await hashPassword(input.password);
 
   const existing = await db.getUserByEmail(email);
@@ -246,12 +199,7 @@ export async function verifyEmail(token: string): Promise<number> {
   return record.userId;
 }
 
-/**
- * Check an email and password.
- *
- * Returns the account on success. Minting the session is the caller's job, so
- * that every sign-in path goes through the same two-step gate.
- */
+/** Session minting is the caller's job. */
 export async function signIn(input: {
   email: string;
   password: string;
@@ -277,9 +225,7 @@ export async function signIn(input: {
   }
 
   if (!user.emailVerifiedAt) {
-    // Deliberately distinguishable from a wrong password, and only reachable by
-    // someone who already proved they know it — so it reveals nothing they did
-    // not already know, and saying "check your email" is the only useful reply.
+    // Only reachable by someone who knows the password.
     throw new EmailAuthError(
       "Confirm your email address first — check your inbox for the link.",
       "unverified",
@@ -300,12 +246,7 @@ export async function signIn(input: {
   return { id: user.id, openId: user.openId, name: user.name };
 }
 
-/**
- * Send a reset link, if there is anything to send it to.
- *
- * Returns nothing either way. The caller says "if that address has an account,
- * a link is on its way" whatever happened here.
- */
+/** Same response whether or not the account exists. */
 export async function requestPasswordReset(input: {
   email: string;
 }): Promise<void> {
@@ -332,16 +273,7 @@ export async function requestPasswordReset(input: {
     expiresAt: new Date(Date.now() + RESET_TTL_MS),
   });
 
-  // Not awaited, and that is the point.
-  //
-  // An address with an account sends mail; one without sends none. Awaiting it
-  // makes the caller wait for a round trip to the email provider in exactly one
-  // of those two cases, which is a timing answer to the question the identical
-  // reply refuses to answer. Handing the send off lets both return together.
-  //
-  // A failure has nobody to report to by then, so it is logged. That is the
-  // trade: the person is told a link is on its way before we know it left,
-  // which is already true of every "check your inbox" message.
+  // Not awaited, so timing does not reveal the account. Failures are logged.
   void sendEmail({
     to: email,
     subject: "Reset your password",
@@ -381,19 +313,10 @@ export async function resetPassword(input: {
   // Any other reset link already sitting in an inbox stops working now.
   await db.invalidateEmailAuthTokens(record.userId, "reset_password");
 
-  // And so does every session on the account, without exception.
-  //
-  // This is the whole reason someone resets a password they still know: they
-  // think somebody else is in there. A reset that changed the password and left
-  // the intruder's session working would answer the wrong question — the
-  // password is not what is holding that door open, the session is. Nothing is
-  // spared here, not even the requester's own: they arrived on a link, not on a
-  // session, so there is nothing of theirs to keep.
+  // A reset revokes every session, including the requester's.
   await revokeAll(record.userId, "password_reset");
 
-  // Completing a reset proves the address receives mail, which is the same
-  // thing the confirmation link proves. An account that reset its password is
-  // verified whether or not it ever clicked the original link.
+  // Completing a reset also verifies the address.
   await db.markEmailVerified(record.userId);
 
   await recordForUser({
@@ -403,16 +326,8 @@ export async function resetPassword(input: {
 }
 
 /**
- * Change a password for someone who is already signed in.
- *
- * The current password is asked for even though the caller holds a session, and
- * that is the point of the endpoint. A session is a thing that can be stolen;
- * requiring the password makes a stolen session insufficient to change the one
- * credential that would let the thief keep the account after the theft is
- * noticed. It is the same reasoning that makes account deletion ask.
- *
- * Returns nothing. The caller revokes the other sessions and rotates its own,
- * because that needs the request and response, which do not belong in here.
+ * Requires the current password, so a stolen session cannot change it. The
+ * caller handles sessions.
  */
 export async function changePassword(input: {
   user: { id: number; passwordHash: string | null };
@@ -423,9 +338,7 @@ export async function changePassword(input: {
   await limit(changeAttemptLimiter, `change:${input.user.id}`);
 
   if (!input.user.passwordHash) {
-    // A Google or portal account has no password to replace, and inventing one
-    // here would create a second way into an account whose owner never asked
-    // for one. "Set a password" is a different feature with a different proof.
+    // No password to replace for Google or portal accounts.
     throw new EmailAuthError(
       "This account signs in without a password, so there is none to change.",
       "invalid_credentials"
@@ -443,9 +356,7 @@ export async function changePassword(input: {
     );
   }
 
-  // Refusing a no-op looks like politeness and is not: someone who submits the
-  // password they already have gets every other session revoked for nothing,
-  // and is told the change worked when nothing changed.
+  // A no-op would still revoke sessions, so refuse it.
   if (input.currentPassword === input.newPassword) {
     throw new EmailAuthError(
       "That is the password you already have — pick a different one.",
@@ -458,9 +369,7 @@ export async function changePassword(input: {
     await hashPassword(input.newPassword)
   );
 
-  // A reset link in an inbox must not outlive the password it was going to
-  // replace: someone who changed their password because they suspect trouble
-  // has not fixed anything if an hour-old link still works.
+  // Old reset links must stop working.
   await db.invalidateEmailAuthTokens(input.user.id, "reset_password");
 
   await changeAttemptLimiter.reset(`change:${input.user.id}`);

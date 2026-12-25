@@ -1,9 +1,4 @@
-/**
- * "Permanently delete" says it cannot be undone, and the Recently Deleted
- * panel asks for confirmation before it does it. The note's saved history is
- * part of the note: leaving every snapshot behind in IndexedDB keeps the words
- * the person just chose to erase, and nothing can ever show them again.
- */
+/** Permanent delete removes version history. */
 
 import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 import { nanoid } from "nanoid";
@@ -85,12 +80,7 @@ describe("permanentlyDeleteNote", () => {
   });
 
   it("is a no-op, and keeps the note's history, when the note has since been restored", async () => {
-    // The Recently Deleted panel's old shared busy flag could let a restore
-    // still be running when a second click asked to permanently delete the
-    // same id. By the time that second call's own IndexedDB transaction
-    // starts, `restoreNote` has already moved the note back into the active
-    // store — so this is what the race actually hands `permanentlyDeleteNote`:
-    // an id that is no longer in the bin at all.
+    // The note may have been restored before the delete runs.
     const note = await noteWithHistory("restore me");
     await deleteNote(note.id);
     await restoreNote(note.id, key);
@@ -128,7 +118,6 @@ describe("cleanupExpiredDeletedNotes", () => {
 });
 
 describe("removeOrphanedVersions", () => {
-
   it("removes history whose note is nowhere, once past the grace period", async () => {
     const id = nanoid();
     await createNoteVersion(id, makeNote("orphan"), "edit", key);

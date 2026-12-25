@@ -1,12 +1,4 @@
-/**
- * Version numbers keep counting after old snapshots are pruned.
- *
- * `createNoteVersion` numbered a snapshot `versions.length + 1`, and the history
- * is capped at 50, so once it was full every new snapshot was "v51": the number
- * repeated, the dialog listed several versions with the same label, and cleanup
- * (which sorts by number, ties in key order) went on deleting the newest of the
- * tied ones instead of the oldest.
- */
+/** Numbers keep rising after pruning. */
 
 import { describe, it, expect, beforeEach } from "vitest";
 import {

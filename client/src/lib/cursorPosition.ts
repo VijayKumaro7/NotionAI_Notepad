@@ -1,15 +1,7 @@
 /**
- * Where a character offset renders inside a `<textarea>`, in pixels relative
- * to a positioned ancestor.
- *
- * A textarea's text is not DOM content: React sets it through the `value`
- * property, not as child text nodes, so a textarea's own `.textContent` (and
- * its ancestors') is empty for the entire lifetime of the element. There is
- * nothing in the real DOM to measure a caret's position against. This mirrors
- * the text that precedes the cursor into an off-screen clone built with the
- * textarea's own font, padding and content width — so it wraps exactly where
- * the textarea wraps — and reads the position of a marker placed right after
- * it.
+ * Pixel position of a character offset in a textarea. Its text is not DOM
+ * content, so mirror it into an off-screen clone with the same font,
+ * padding and width.
  */
 
 /** Every property that affects where a character lands once copied over. */
@@ -48,9 +40,8 @@ export function cursorPixelPosition(
   mirror.style.whiteSpace = "pre-wrap";
   mirror.style.wordWrap = "break-word";
   mirror.style.boxSizing = "content-box";
-  // `offsetLeft`/`offsetTop` are already relative to the offset parent's
-  // padding edge, the same frame `position: absolute` resolves against, so
-  // placing the mirror there lines its text up with the textarea's own.
+  // Offsets are relative to the padding edge, the same frame as `position:
+  // absolute`.
   mirror.style.left = `${textarea.offsetLeft + borderLeft}px`;
   mirror.style.top = `${textarea.offsetTop + borderTop}px`;
   mirror.style.width = `${Math.max(
@@ -75,9 +66,7 @@ export function cursorPixelPosition(
   const containerRect = container.getBoundingClientRect();
   container.removeChild(mirror);
 
-  // `getBoundingClientRect` measures to the outer edge of the border, but a
-  // `position: absolute` child of `container` is placed relative to its
-  // padding edge — the two differ by `container`'s own border.
+  // Subtract the container's border: absolute children sit at the padding edge.
   const containerStyle = window.getComputedStyle(container);
   const containerBorderLeft = parseFloat(containerStyle.borderLeftWidth) || 0;
   const containerBorderTop = parseFloat(containerStyle.borderTopWidth) || 0;
