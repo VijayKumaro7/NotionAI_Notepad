@@ -1906,9 +1906,9 @@ const PLACEHOLDER_GOOGLE_SECRETS = [
   "null",
 ];
 
-// OAUTH_SERVER_URL is axios's baseURL; credentials in it would be logged.
-// reCAPTCHA with one key is silently off, and a wrong secret refuses every
-// sign-in.
+// Google's public test secret, built from pieces so no key-shaped literal is
+// committed. reCAPTCHA with one key is silently off, and a wrong secret refuses
+// every sign-in.
 const GOOGLE_TEST_RECAPTCHA_SECRET = [
   "6LeIxAcT",
   "AAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe",
@@ -2069,6 +2069,7 @@ export function recaptchaOffWarnings(
   ];
 }
 
+// OAUTH_SERVER_URL is axios's baseURL; credentials in it would be logged.
 export function oauthServerUrlWarning(url: string): string | null {
   if (url === "") {
     return null;
