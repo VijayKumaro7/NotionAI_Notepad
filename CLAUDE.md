@@ -147,6 +147,8 @@ This file holds rules, not history. Put the story of a bug in the commit message
 - Deleting a folder moves its notes and subfolders up; write moves before deleting.
 - Permanently deleting a note deletes its version history, only if it is still in the bin.
 
+- **A held chord runs its shortcut once (`useKeyboardShortcuts`).** The hook ignored `event.repeat`, so holding Ctrl+N made a note per key repeat (and Ctrl+Shift+N a folder, Ctrl+S a save each time). Repeats still get `preventDefault`, so the browser's own action stays off, but the handler runs on the first press only. `useKeyboardShortcuts.test.tsx` fails without it. Undo, redo and the Formatting keys are handled in the editor's own `onKeyDown`, not here, so they still repeat. Reasoned from the code and tested with synthetic events, not seen in a browser.
+
 ### Backend
 
 - Endpoints are tRPC procedures in `server/routers.ts`; queries in `server/db.ts`; keep routers thin.
