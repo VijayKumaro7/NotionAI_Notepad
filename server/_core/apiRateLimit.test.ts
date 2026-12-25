@@ -22,9 +22,7 @@ const LIMIT = 3;
 const SYNC_LIMIT = 6;
 const closers: Array<() => void> = [];
 
-// A real app, with the limiter ahead of the body parser as in index.ts. `verify`
-// only runs when express.json actually reads a body, which is what lets a test
-// say a refused request was never parsed.
+// `verify` only runs if the body is parsed.
 async function start() {
   const parsed = { count: 0 };
   const app = express();

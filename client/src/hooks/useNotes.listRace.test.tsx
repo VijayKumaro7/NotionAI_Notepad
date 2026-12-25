@@ -1,15 +1,4 @@
-/**
- * The list on screen answers the last question asked of it.
- *
- * A search decrypts every note, so its answer lands some time after it was
- * asked. `performSearch` wrote whatever came back into the list without asking
- * whether the person had moved on: search for something, clear the box (which
- * reloads the whole workspace) or pick a tag, and the slower search landed
- * afterwards and put its results over the list, under a header that no longer
- * described them. The three writers of that list — search, reload, tag filter
- * — now share one counter, and an answer for a question that has been replaced
- * is dropped.
- */
+/** A slow, superseded search must not overwrite the list. */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";

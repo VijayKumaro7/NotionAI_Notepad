@@ -1,25 +1,6 @@
 /**
- * Two devices, one server, and a real IndexedDB.
- *
- * `mergeNotes` is thoroughly unit tested, and everything it decides is decided
- * on plain objects. What none of those tests touch is the step afterwards:
- * taking a plan and *applying* it to the store. That is where a decision
- * becomes somebody's notes changing on disk, and it is where the interesting
- * failures live — a conflict copy that is computed and then not written, a
- * remote row saved with this device's clock instead of the other device's, a
- * tombstone that comes back because the row was re-encrypted on the way in.
- *
- * So these tests drive the real pieces together: real `encryptNotePayload` to
- * put a row on a fake server, real `decryptRemoteNotes` to take it off, real
- * `mergeNotes` to decide, and real `saveNote` / `deleteNote` to apply — then
- * read the store back and check what a person would actually see.
- *
- * What this does not do, and it matters: it applies the plan in the order
- * `runSync` applies it, rather than calling `runSync`. `runSync` lives inside a
- * React hook and holds the order in its body. So these tests prove the pieces
- * compose into the right result; they do not prove the app sequences them that
- * way. Anything that reorders `runSync` can still break the rules in CLAUDE.md
- * without turning a test here red.
+ * Real encryption, merge and storage, applied as runSync would. Does not
+ * prove runSync's order.
  */
 
 import { beforeEach, describe, expect, it } from "vitest";
@@ -47,12 +28,7 @@ const USER = "sync-integration-user";
 
 let key: CryptoKey;
 
-/**
- * Fixtures use small, explicit timestamps so the comparisons below are legible.
- * Every setup write therefore passes `preserveTimestamp` — `saveNote` stamps
- * `updatedAt` with `Date.now()` otherwise, which dwarfs any number written here
- * and would silently make the local side win every comparison.
- */
+/** preserveTimestamp keeps the small fixture times meaningful. */
 const note = (overrides: Partial<Note> = {}): Note => ({
   id: nanoid(),
   title: "A note",
@@ -66,13 +42,7 @@ const note = (overrides: Partial<Note> = {}): Note => ({
   ...overrides,
 });
 
-/**
- * The server, as far as this device can tell: opaque rows it cannot read.
- *
- * Deliberately built with the real encryption rather than handing the merge
- * plain objects. A row only reaches `mergeNotes` through `decryptRemoteNotes`,
- * and that is the step that decides whether a note is readable at all.
- */
+/** Server rows are really encrypted. */
 async function serverRow(
   source: Note,
   serverUpdatedAt = source.updatedAt,
@@ -93,13 +63,7 @@ const tombstone = (id: string, serverUpdatedAt: number) => ({
   deleted: true,
 });
 
-/**
- * Apply a plan the way `runSync` does.
- *
- * Kept in one place so every test below exercises the same application, and so
- * the one thing it is worth being exact about — `preserveTimestamp` on the
- * remote row — is written once rather than repeated and eventually mistyped.
- */
+/** Applies a plan as runSync does. */
 async function applyPlan(
   plan: Awaited<ReturnType<typeof mergeNotes>>,
   owedDeletions = new Set<string>()
@@ -157,9 +121,7 @@ describe("a note written on the other device", () => {
     );
     await applyPlan(plan);
 
-    // `preserveTimestamp` is the whole reason this matters. Stamping the write
-    // with now would make every pulled note look freshly edited here, and the
-    // next sync would push them all back over whatever the other device did.
+    // Pulled notes must keep their timestamps.
     expect((await getNote(theirs.id))?.updatedAt).toBe(4000);
   });
 });
@@ -260,9 +222,7 @@ describe("a note deleted here", () => {
 
     await applyPlan(plan, new Set(["doomed"]));
 
-    // Without the owed-deletions filter the merge reads this as a note this
-    // device has never seen and puts it back — a deletion that undoes itself
-    // on the next sync, every thirty seconds, forever.
+    // Owed deletions must not be resurrected.
     expect(await getNote("doomed")).toBeNull();
   });
 

@@ -1,10 +1,4 @@
-/**
- * Creating a note while a search or tag filter is on.
- *
- * The new note was appended to the list on screen: under a tag badge it carried
- * no tag, and in a search it did not match. A new note ends the view, so the
- * list is the workspace again with the new note in it.
- */
+/** A new note ends the search or tag view. */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";

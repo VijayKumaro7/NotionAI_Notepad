@@ -1,23 +1,4 @@
-/**
- * Restoring a note from Recently Deleted, then syncing, through the real hook.
- *
- * Deleting pushes a tombstone. Restoring now pushes the note straight away —
- * the second describe block below — which also replaces a tombstone the first
- * attempt never landed, so there is no longer a stale one for the next sync to
- * flush at the server ahead of the note.
- *
- * The first block checks the outcome after a sync, with the server up and with
- * the tombstone landed or owed. It used to be what proved `runSync` flushes an
- * owed tombstone before the note's own push; since the restore pushes for
- * itself, moving `flushOwed` no longer changes any result here, so these are
- * outcome checks and not an ordering guard. The ordering for a deletion that
- * is still owed is covered by `useNotes.syncDeletion.test.tsx`.
- *
- * The fake server keeps state and follows the real procedure's semantics: a
- * tombstone is stamped with the deleting device's clock, and an upsert clears
- * it. A stub that answered a fixed list could not tell "revived" from "never
- * deleted".
- */
+/** Restore then sync: outcome checks against a stateful fake server. */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
@@ -220,12 +201,7 @@ describe("a restored note, then a sync", () => {
   });
 });
 
-/**
- * A restore used to push nothing and leave the server to find out at the next
- * sync. Until then another device kept seeing the note as deleted, and a
- * tombstone the first attempt never landed stayed in the queue, ready to be
- * flushed at the server a moment before the note itself.
- */
+/** A restore pushes at once, replacing any tombstone. */
 describe("a restored note, before any sync", () => {
   it("is already back on the server when the tombstone had landed", async () => {
     const key = await getOrCreateEncryptionKey(LOCAL_KEY_ID);

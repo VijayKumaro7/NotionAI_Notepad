@@ -1,9 +1,4 @@
-/**
- * A draft is a paid model call that outlives the click that started it. Leaving
- * a template's preview (by either Back button) has to let go of that draft: if
- * it is still held when a different template is opened, its answer is written
- * into blanks that never asked for it.
- */
+/** Leaving a preview must abandon its draft. */
 
 import {
   cleanup,

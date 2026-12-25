@@ -1,9 +1,6 @@
 /**
- * This form signs every other device out, so the guards in front of the submit
- * button are the only thing between a slipped keystroke and a locked account:
- * it must not submit until the confirmation matches and the new password is
- * long enough, and it must not offer a form at all to an account with no
- * password.
+ * This signs out other devices, so guard submit and hide it for
+ * passwordless accounts.
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";

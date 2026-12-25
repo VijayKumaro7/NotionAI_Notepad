@@ -136,9 +136,7 @@ describe("appUrl", () => {
   });
 
   it("cannot be talked into pointing at another host", () => {
-    // The path is ours, but this pins the behaviour: whatever is passed
-    // resolves against PUBLIC_ORIGIN, so a link in an email can only ever
-    // point at this app — never at a host taken from a request header.
+    // Email links only point at PUBLIC_ORIGIN.
     expect(
       appUrl("/reset?token=x").startsWith("https://notes.example.test/")
     ).toBe(true);

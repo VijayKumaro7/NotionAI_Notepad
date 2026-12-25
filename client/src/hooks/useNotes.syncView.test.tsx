@@ -1,10 +1,4 @@
-/**
- * A sync that changes something refreshes the list, and the list on screen may
- * be a search result or one tag's notes rather than the whole workspace.
- * `runSync` re-read every note regardless, so a search or filter that was on
- * quietly turned into the whole workspace under the same search text or badge
- * the next time a sync pulled anything in.
- */
+/** A sync refreshes the current search or tag view. */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";

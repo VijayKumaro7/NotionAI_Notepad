@@ -69,9 +69,7 @@ describe("hashPassword", () => {
   it(
     "treats equivalent unicode spellings as the same password",
     async () => {
-      // NFKC, so a password typed with a composed é verifies against one stored
-      // with the decomposed form. Without it the same keystrokes can fail
-      // depending on the keyboard or platform that produced them.
+      // NFKC normalisation.
       const composed = "café-password-long";
       const decomposed = "café-password-long";
       const hash = await hashPassword(composed);

@@ -1,9 +1,4 @@
-/**
- * A preview is decrypted, so it lands a moment after the click. The Restore
- * button acts on the version that is selected, not on the one the preview was
- * last painted for, so the two have to be the same thing: someone who reads one
- * version's text and presses Restore must get that version back.
- */
+/** The preview must match the version Restore acts on. */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, act, fireEvent } from "@testing-library/react";

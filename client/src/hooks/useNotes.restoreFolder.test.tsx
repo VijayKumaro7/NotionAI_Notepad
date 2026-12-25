@@ -1,13 +1,4 @@
-/**
- * Restoring a deleted note whose folder has since been deleted.
- *
- * `removeFolder` reparents the notes filed on a folder, but a note already in
- * the bin is not in the list it walks. It keeps its old `folderId`, and
- * `restoreNote` put it back there: a note filed under a folder that no longer
- * exists, which no folder in the sidebar lists, so a restore that said
- * "restored successfully" left it nowhere anyone could open it. Sync already
- * moves such a note to a folder that exists; a restore now does the same.
- */
+/** A restored note must land in an existing folder. */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";

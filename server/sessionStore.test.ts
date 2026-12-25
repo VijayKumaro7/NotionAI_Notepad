@@ -1,11 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-/**
- * The session table, small enough to reason about.
- *
- * Keyed on the token hash exactly as the real one is, so a test that looks up a
- * session by the wrong thing fails here the same way it would fail in MySQL.
- */
+/** Keyed by token hash, like the real table. */
 const sessions = new Map<string, any>();
 let nextId = 1;
 
