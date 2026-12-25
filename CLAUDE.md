@@ -205,6 +205,7 @@ This file holds rules, not history. Put the story of a bug in the commit message
 - Show the restore plan first; keep newer local copies; date restored notes now; refresh the open note and the bin.
 - An id must never be in both the active store and the bin.
 - Backup scheduling counts notes from the store (`getNoteCount`), not the filtered list.
+- A backup or verification time in the future counts as none (`lib/backupSchedule.ts`).
 - Ask for persistent storage only after a real write.
 
 ### Collaboration
