@@ -37,7 +37,7 @@ export function prefixLines(
     Math.max(Math.max(range.start, range.end), 0),
     content.length
   );
-  const lineStart = content.lastIndexOf("\n", lo - 1) + 1;
+  const lineStart = lo === 0 ? 0 : content.lastIndexOf("\n", lo - 1) + 1;
   // A selection that ends right after a newline does not touch the next line.
   const last = hi > lo && content[hi - 1] === "\n" ? hi - 1 : hi;
   const head = content.slice(0, lineStart);
