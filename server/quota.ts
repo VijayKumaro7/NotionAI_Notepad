@@ -1,11 +1,4 @@
-/**
- * What one account may keep on the server.
- *
- * Rate limits say how fast something may be written; they say nothing about how
- * much. Without a ceiling on volume a single cheap account could fill the
- * bucket and the table at whatever pace the rate limit allowed. These are
- * generous for a person and far short of an abuser.
- */
+/** Per-account storage ceilings, since rate limits do not bound volume. */
 
 export const QUOTA = {
   /** Most backups kept per account; the oldest is dropped to make room. */

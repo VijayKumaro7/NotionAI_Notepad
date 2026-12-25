@@ -9,10 +9,8 @@ export const ENV = {
   proxyHops: process.env.TRUSTED_PROXY_HOPS ?? "",
   webConcurrency: process.env.WEB_CONCURRENCY ?? "",
   nodeAppInstance: process.env.NODE_APP_INSTANCE ?? "",
-  // Read by libraries, not by us: axios (portal sign-in) takes the lower-case
-  // name before the upper-case one, and Node's fetch reads them only when
-  // NODE_USE_ENV_PROXY is exactly "1". Kept so startupChecks can say which of
-  // our outbound calls would follow them.
+  // Read by axios and, with NODE_USE_ENV_PROXY=1, fetch; reported by
+  // startupChecks.
   httpProxy: process.env.http_proxy || process.env.HTTP_PROXY || "",
   httpsProxy: process.env.https_proxy || process.env.HTTPS_PROXY || "",
   nodeUseEnvProxy: process.env.NODE_USE_ENV_PROXY ?? "",
@@ -37,12 +35,7 @@ export const ENV = {
   isProduction: process.env.NODE_ENV === "production",
   forgeApiUrl: process.env.BUILT_IN_FORGE_API_URL ?? "",
   forgeApiKey: process.env.BUILT_IN_FORGE_API_KEY ?? "",
-  // Which models to ask that endpoint for. Optional, like the URL: unset means
-  // the defaults in server/_core/forge.ts. They matter once BUILT_IN_FORGE_API_URL
-  // points somewhere else, because a different provider has different names and
-  // the endpoint alone was not enough to move.
-  // Names only, never values: this is what the credential-name check reads.
-  // Vite exposes exactly the variables starting with "VITE_", case-sensitively.
+  // Model overrides for another provider.
   viteVariableNames: Object.keys(process.env).filter(name =>
     name.startsWith("VITE_")
   ),
@@ -104,17 +97,14 @@ export const ENV = {
   awsContainerAuthorizationTokenFile:
     process.env.AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE ?? "",
 
-  // Transactional email, for address verification and password reset. Same
-  // rule as S3: unset means the feature reports itself unavailable rather than
-  // half-working. See server/email.ts.
+  // Unset disables email.
   emailApiUrl: process.env.EMAIL_API_URL ?? "",
   emailApiKey: process.env.EMAIL_API_KEY ?? "",
   emailFrom: process.env.EMAIL_FROM ?? "",
 
   /**
-   * reCAPTCHA. The site key is public and is served to the browser at runtime
-   * by auth.methods; the secret never leaves the server. Neither gets a VITE_
-   * prefix — see server/recaptcha.ts for why even the public one does not.
+   * The site key is public, served at runtime; the secret stays on the
+   * server.
    */
   recaptchaSiteKey: process.env.RECAPTCHA_SITE_KEY ?? "",
   recaptchaSecretKey: process.env.RECAPTCHA_SECRET_KEY ?? "",
@@ -125,19 +115,9 @@ export const ENV = {
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
 
   /**
-   * Absolute origin this app is served from, e.g. https://notes.example.com.
-   *
-   * Needed because two things must not be built from a request header:
-   * the Google redirect_uri, and the links inside verification and reset
-   * email. Host headers are attacker-controlled, and a reset link built from
-   * one is a password reset delivered to someone else's server.
-   *
-   * RENDER_EXTERNAL_URL is the platform's own answer to the same question and
-   * is set for every Render web service, so a Blueprint deploy works without
-   * anyone having to paste back a URL that does not exist until the service
-   * does. It is an environment variable set by the host, not a request header,
-   * which is what makes it safe to trust here. An explicit PUBLIC_ORIGIN still
-   * wins — a custom domain is exactly the case where the two differ.
+   * The public origin, for OAuth redirects and email links. Never derive it
+   * from Host, which the caller controls. RENDER_EXTERNAL_URL is the
+   * fallback.
    */
   publicOrigin:
     process.env.PUBLIC_ORIGIN ?? process.env.RENDER_EXTERNAL_URL ?? "",

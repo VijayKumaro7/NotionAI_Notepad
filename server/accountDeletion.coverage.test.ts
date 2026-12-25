@@ -5,11 +5,7 @@ import { MySqlTable } from "drizzle-orm/mysql-core";
 import { describe, expect, it } from "vitest";
 import * as schema from "../drizzle/schema";
 
-/**
- * `deleteAccountData` is the one deletion with no holding pen, and nothing
- * told its author a new user-owned table needed adding to it. A table is
- * user-owned when it has a column that holds a user id.
- */
+/** Every user-owned table must be deleted. */
 const USER_COLUMNS = ["userId", "invitedBy", "createdBy"];
 
 const source = readFileSync(join(__dirname, "db.ts"), "utf8");

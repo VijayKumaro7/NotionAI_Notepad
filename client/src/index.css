@@ -4,10 +4,8 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* Font roles. Not `inline`, so utilities such as `font-display` read the
- * variable and follow the override below. Landing, login and the other public
- * pages use Fraunces and DM Sans; the workspace switches to Newsreader and
- * Inter (see `useWorkspaceFonts`). */
+/* Not `inline`, so the workspace can override the fonts (see
+   `useWorkspaceFonts`). */
 @theme {
   --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
   --font-display: "Fraunces", Georgia, "Times New Roman", serif;
@@ -58,9 +56,8 @@
   --color-sidebar-ring: var(--sidebar-ring);
 }
 
-/* Light theme — warm ivory, deep forest green, restrained sage and taupe.
- * `accent` is the text/icon highlight colour (an olive that holds 4.9:1 on the
- * lightest surface); hover fills use `muted`, not `accent`. */
+/* Light theme. `accent` is for text and icons (4.9:1 contrast); hover fills
+   use `muted`. */
 :root {
   --primary: #2f4a3a;
   --primary-foreground: #f6f2e9;
@@ -135,10 +132,7 @@
   --chart-5: #a9c48f;
 }
 
-/* In @layer base, like everything else here. Unlayered, `* { border-color }`
- * beat every `border-<colour>` utility in the app, so `border-foreground`,
- * `border-primary` and `border-destructive` silently did nothing and every
- * border stayed the default grey. */
+/* Must stay in @layer base: unlayered it beats every border colour utility. */
 @layer base {
   * {
     @apply border-border;
@@ -156,18 +150,8 @@
   }
 }
 
-/* Typography — display scale for page content.
- *
- * In @layer base so a heading that states its own size gets it. Unlayered rules
- * beat every utility regardless of specificity, which is why `text-lg` on a card
- * title used to render at 36px.
- *
- * A heading that states NO size gets this scale, and that is the trap: it is a
- * landing-page scale, so `<h3 className="font-semibold">` on a card title in a
- * 320px sidebar came out at 36px beside a 20px icon. Nine of them had, across
- * the AI panels, the share modal and the collaborators panel. Give a heading
- * outside page content an explicit size — text-base for a card's own title,
- * text-sm for a section heading inside a dialog or panel. */
+/* Display scale for page content. A heading without a size gets this large
+   scale, so give headings in panels and dialogs an explicit one. */
 @layer base {
   h1,
   h2,
@@ -219,10 +203,8 @@
   }
 }
 
-/* Focus and pointer — one system for everything that does not bring its own.
- * Controls with a ring of their own (`.btn-notion`, the shadcn primitives) turn
- * this off with `outline-none`; links and bare buttons get it. `:where` keeps it
- * at zero specificity so any utility still wins. */
+/* Default focus ring and pointer. `:where` keeps specificity at zero so
+   utilities win. */
 @layer base {
   :where(
     a[href],
@@ -265,10 +247,7 @@
   }
 }
 
-/* Shared component classes used by the template picker and the cookie notice.
- *
- * In @layer components so utilities passed at the call site still win. Square
- * corners, hairline borders, no lift or scale on interaction. */
+/* In @layer components so call-site utilities win. */
 @layer components {
   .btn-premium {
     @apply inline-flex items-center justify-center px-6 py-3 rounded-sm font-medium text-sm;
@@ -295,23 +274,8 @@
   }
 }
 
-/* Notion-style app controls (compact variants used across the workspace UI).
- *
- * These are whole components, not fragments: everything a control needs is
- * here, so nothing has to be layered on at the call site and nothing has to be
- * beaten. That is the point.
- *
- * They used to be unlayered, which is a trap worth naming because it looks
- * like it works. An unlayered rule beats every utility whatever the
- * specificity, so `.btn-notion` won against the shadcn Button's own
- * `bg-primary` — and against `text-amber-600` written at the call site, which
- * silently did nothing. Both halves of that came from the same cause: these
- * were being passed as `className` to a component that also styles itself, and
- * the fight was settled by layer rather than by intent.
- *
- * So the controls are plain elements now, the block is layered, and a utility
- * at the call site wins the way anyone would expect. If you add a rule here,
- * it belongs to the control; if you want a one-off, write the utility. */
+/* Complete controls on plain elements, in a layer so call-site utilities
+   win. Unlayered rules would beat every utility. */
 @layer components {
   /* What the shadcn Button used to contribute, and these now own: an icon is
      16px and never shrinks, and the label does not wrap. */
@@ -334,17 +298,14 @@
     @apply bg-transparent text-foreground border border-border hover:bg-muted;
   }
 
-  /* Recording, deleting — the shape of .btn-notion with the weight of a
-     warning. Its own rule rather than a utility at the call site, because it
-     is a state the control has, not a one-off. */
+  /* The warning state of .btn-notion. */
   .btn-notion-destructive {
     @apply bg-destructive text-white hover:bg-destructive/90;
     @apply focus:ring-destructive/40 focus:ring-offset-1 focus:ring-offset-background;
   }
 
-  /* The compact height the Button's size="sm" used to supply. Declared after
-     the bases so it wins on order at equal specificity — and a call-site
-     height utility still beats it, which is the whole point of the layer. */
+  /* Compact height; after the bases so it wins, while a height utility
+     still beats it. */
   .btn-notion-sm {
     @apply h-8;
   }
@@ -425,14 +386,7 @@
   animation-delay: 300ms;
 }
 
-/* A custom class, same as `.btn-notion`, so it belongs in the same layer —
- * not `@layer base`, which this file reserves for bare element selectors
- * like `h1`. Both rules below sat unlayered until now, missed by the audit
- * in "Stop the stylesheet overruling the call site" that fixed exactly this
- * mistake elsewhere in this file. Nothing currently applies `container` as a
- * call-site class, so consolidating it here changed nothing visible; left
- * alone, it would have silently beaten a wider padding or max-width utility
- * written next to it the moment something did. */
+/* In the components layer, or it would beat padding and width utilities. */
 @layer components {
   /* A surface filled with --primary. The focus ring is --ring, which is the same
      green, so inside one it flips to the foreground colour. */

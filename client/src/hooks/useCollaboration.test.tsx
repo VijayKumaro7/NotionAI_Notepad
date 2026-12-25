@@ -1,11 +1,6 @@
 /**
- * The collaborative document hook, driven through a stand-in client so a test
- * can play the server: deliver a sync, deliver another person's update, drop
- * the connection.
- *
- * What these pin down is what the hook does around a room, not the CRDT itself:
- * everything in it is scoped to one room, and a room that changes underneath it
- * must not leave the last one's document on screen.
+ * A stand-in client plays the server; a room change must clear its
+ * document.
  */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";

@@ -6,18 +6,8 @@ interface NoServerNoticeProps {
 }
 
 /**
- * What the login page shows when the API does not answer at all.
- *
- * This used to be the end of the road: a paragraph explaining that the
- * deployment has no server, on a page whose every other control goes through
- * that server. Correct, and a dead end — the app was unreachable from its own
- * sign-in page, even though notes are written and encrypted in the browser and
- * need nothing behind them.
- *
- * So it says the same thing and then offers the way in that actually exists.
- * The two lists are the point: what is missing here is missing for good on
- * this deploy, and someone should know which half they are getting before
- * they start writing in it.
+ * Shown when the API does not answer. Lists what is missing and offers
+ * local-only mode.
  */
 export function NoServerNotice({ onContinue }: NoServerNoticeProps) {
   return (

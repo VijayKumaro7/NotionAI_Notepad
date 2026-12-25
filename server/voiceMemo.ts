@@ -1,18 +1,6 @@
 /**
- * Voice memo transcription, moved off the browser so the key stays on the
- * server: VoiceMemo.tsx posted the recording straight to the provider with
- * VITE_FRONTEND_FORGE_API_KEY, which ships in the bundle.
- *
- * The multipart upload itself already existed and is not rewritten here.
- * _core/voiceTranscription.ts builds the Whisper request, holds the 16MB cap
- * and has a considered error taxonomy; it just wants a URL rather than bytes.
- * A `data:` URL bridges that — node's fetch reads one directly, content type
- * and all — which keeps this file to the part that is actually new: taking
- * audio from a signed-in browser and rate limiting it.
- *
- * The alternative was uploading to S3 first and passing that URL. It would work,
- * but it makes a feature that needs no storage depend on storage being
- * configured, and leaves recordings sitting in a bucket.
+ * Transcription runs server-side to keep the key off the client. A data:
+ * URL avoids needing S3.
  */
 
 import { waitMinutes } from "./_core/retryText";
@@ -30,11 +18,7 @@ export class VoiceMemoError extends Error {
   }
 }
 
-/**
- * 16MB is the limit the transcription helper enforces on the decoded audio.
- * Base64 costs roughly a third on top, and this is checked before decoding so
- * an oversized upload is refused without first materialising it in memory.
- */
+/** Checked before decoding, to refuse large uploads cheaply. */
 const MAX_BASE64_LENGTH = Math.ceil((16 * 1024 * 1024 * 4) / 3);
 
 export async function transcribeMemo(

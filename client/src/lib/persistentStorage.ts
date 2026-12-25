@@ -1,13 +1,6 @@
 /**
- * Asking the browser to keep this site's storage.
- *
- * Notes live in the browser's own storage, and for a signed-out or local-mode
- * visitor that is the only copy. Storage a site has not asked to keep is
- * "best effort": a browser short of disk may discard the whole origin, and
- * Safari clears a site's storage after a week without use, in both cases
- * without telling anyone. `navigator.storage.persist()` is the request that
- * moves the origin out of that class; where the browser decides by asking,
- * it asks the person.
+ * Ask the browser not to evict storage, which may be the only copy of the
+ * notes.
  */
 
 import { getStored, setStored } from "./safeStorage";
@@ -16,11 +9,7 @@ export type Persistence = "granted" | "denied" | "unsupported";
 
 const ASKED_AT_KEY = "persistent-storage-asked-at";
 
-/**
- * A refusal is remembered for a week, not for ever: Chrome decides from how
- * much the person uses the site, so a no today can be a yes later, and Firefox
- * shows a prompt, which should not come back at every visit.
- */
+/** Remember a refusal for a week, since the answer can change. */
 const ASK_AGAIN_AFTER_MS = 7 * 24 * 60 * 60 * 1000;
 
 /** Never throws: a browser with no storage manager, or one that refuses, is an answer. */

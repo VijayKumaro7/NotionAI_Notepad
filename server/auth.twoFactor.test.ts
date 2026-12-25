@@ -3,14 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { COOKIE_NAME, UNAUTHED_ERR_MSG } from "../shared/const";
 import type { TrpcContext } from "./_core/context";
 
-/**
- * A session table small enough to read.
- *
- * The pending cookie is no longer self-sufficient: it names a row, and the row
- * is what says the half-finished sign-in is still open. So these tests need
- * somewhere for that row to live, and `sessions` below is it — keyed on the
- * token hash exactly as the real table is.
- */
+/** A small session table keyed by token hash. */
 const sessions = new Map<string, any>();
 
 vi.mock("./db", () => ({
@@ -222,9 +215,7 @@ describe("auth.twoFactor.verifyLogin", () => {
     expect(cookies).toHaveLength(0);
   });
 
-  // main.tsx sends the browser to the login page whenever a tRPC error carries
-  // this exact message. A wrong code doing that would reload the page out from
-  // under someone mid-typo instead of showing them the error.
+  // A wrong code must not trigger the login redirect.
   it("does not report a wrong code with the message that triggers a redirect", async () => {
     const { ctx } = createContext(await pendingToken());
 

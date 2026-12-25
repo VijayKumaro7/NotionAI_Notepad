@@ -3,9 +3,7 @@ import * as Y from "yjs";
 import { decodeUpdate, encodeUpdate } from "@shared/crdt";
 import { CollaborationClient as RealCollaborationClient } from "./collaborationClient";
 
-// A client listens on `window` for the network coming back, and only
-// disconnect() lets go (the hook calls it on unmount). A test that builds one
-// and walks away would leave it waking up, and opening sockets, in the next.
+// Disconnect clients, or they wake in later tests.
 const created: RealCollaborationClient[] = [];
 class CollaborationClient extends RealCollaborationClient {
   constructor(
@@ -16,10 +14,7 @@ class CollaborationClient extends RealCollaborationClient {
   }
 }
 
-/**
- * jsdom has no WebSocket. This stands in for one and exposes the server side
- * of the conversation so tests can open, deliver and close at will.
- */
+/** A fake WebSocket that can play the server. */
 class FakeWebSocket {
   static CONNECTING = 0;
   static OPEN = 1;
@@ -123,9 +118,7 @@ describe("connecting", () => {
     expect(url.searchParams.get("room")).toBe("note:42");
   });
 
-  // Identity travels in the session cookie the browser attaches to the
-  // upgrade. Putting it in the URL is what once let a client claim to be
-  // anyone, so the absence of these parameters is the assertion.
+  // Identity comes from the cookie, not the URL.
   it("does not put identity in the URL", async () => {
     const { socket } = await connected();
     const url = new URL(socket.url);
@@ -271,14 +264,7 @@ describe("sending", () => {
   });
 });
 
-/**
- * What waits for a connection, and how it is let out.
- *
- * The server drops anything over 60 messages a second from one connection, and
- * drops it quietly, a document update included. A queue that held every cursor
- * move made while offline and then sent the lot the moment the socket opened
- * put the real edits at the back of a burst the server would not accept.
- */
+/** Queued messages must respect the server's 60/s limit. */
 describe("while disconnected", () => {
   it("does not queue a cursor move, which is stale by the time anyone could see it", async () => {
     const client = new CollaborationClient({ room: "note:1" });
@@ -324,12 +310,7 @@ describe("while disconnected", () => {
   });
 });
 
-/**
- * What an offline stretch of typing becomes. Every keystroke is its own CRDT
- * update, and the queue kept every one: a long stretch grew without bound, and
- * left at thirty a second it took a minute to say what one merged update says
- * at once. Updates commute and merge, so consecutive ones are folded together.
- */
+/** Offline updates are folded together. */
 describe("updates made while offline", () => {
   const textOf = (updates: string[]) => {
     const doc = new Y.Doc();
@@ -696,9 +677,7 @@ describe("reconnection", () => {
   });
 
   it("keeps retrying well past the old five attempts, never waiting more than 30s", async () => {
-    // Five attempts was thirty-one seconds of patience: shorter than a deploy.
-    // After it the client stopped for good and a shared note went quiet until
-    // someone reloaded the page.
+    // Retries must outlast a deploy.
     vi.useFakeTimers();
     const { socket } = await connected();
     const before = FakeWebSocket.instances.length;
@@ -757,10 +736,7 @@ describe("reconnection", () => {
   );
 
   describe("waking up", () => {
-    // A laptop that slept, a phone that left coverage: the browser says the
-    // network is back (online) or the tab is in front again (visibilitychange)
-    // and the retry schedule, which was written for a server that is briefly
-    // away, has either run out or has half a minute left to wait.
+    // Coming back online or to the tab retries at once.
     const setVisibility = (state: "visible" | "hidden") =>
       Object.defineProperty(document, "visibilityState", {
         value: state,
@@ -851,11 +827,7 @@ describe("reconnection", () => {
   });
 
   it("cancels a reconnect already scheduled when disconnect() is called", async () => {
-    // closedByUs only tells the *synchronous* close handler not to schedule
-    // a reconnect; it does nothing about one a drop already scheduled a
-    // moment earlier. Without cancelling that timer, connect() clears
-    // closedByUs when it eventually fires and reopens exactly the
-    // connection disconnect() just closed.
+    // disconnect() must cancel a scheduled reconnect.
     vi.useFakeTimers();
     const { socket, client } = await connected();
     const before = FakeWebSocket.instances.length;

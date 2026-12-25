@@ -1,34 +1,12 @@
 /**
- * When a backup is due, and whether the ones already taken can still be read.
- *
- * Backups were entirely manual: there was a button, and it worked, and nothing
- * ever pressed it. A recovery plan that depends on somebody remembering is the
- * one that is discovered missing on the day it is needed, so the cadence below
- * decides when one is owed and the workspace takes it without being asked.
- *
- * Verification is the other half, and the less obvious one. An archive that
- * cannot be decrypted fails silently in exactly the way that matters: it sits
- * in the list looking like insurance for months, and is found to be worthless
- * at the moment it is reached for — after the thing it was insuring is gone.
- * Checking one on a slower beat turns that discovery around, from after the
- * loss to before it.
- *
- * Both are pure decisions over timestamps so they can be tested without a clock
- * or a network. Nothing here performs a backup; it only says whether one is
- * owed.
+ * Pure decisions about when a backup is due and when to verify a stored one
+ * still decrypts.
  */
 
 /** How often an automatic backup is taken. */
 export const BACKUP_INTERVAL_MS = 24 * 60 * 60 * 1000;
 
-/**
- * How long after signing in to wait before the first automatic backup.
- *
- * Opening the app should not immediately upload. The workspace has only just
- * loaded, sync may still be pulling, and a backup of a half-populated browser
- * is worse than no backup taken yet — it would be the newest archive in the
- * list, and the one a restore reaches for first.
- */
+/** Wait after sign-in, so a half-synced workspace is not backed up. */
 export const BACKUP_SETTLE_MS = 5 * 60 * 1000;
 
 /** How often a stored archive is proved still readable. */
@@ -48,13 +26,7 @@ export type BackupDecision =
   | { due: false; reason: "settling" | "recent" | "no-notes" }
   | { due: true; reason: "never-backed-up" | "interval-elapsed" };
 
-/**
- * Whether an automatic backup is owed.
- *
- * `noteCount` is here because the first thing a new account would otherwise do
- * is upload an archive of nothing, and the second is push it to the top of the
- * restore list. An empty workspace has nothing to lose yet.
- */
+/** No backup for an empty workspace. */
 export function backupDue(
   clock: BackupClock,
   noteCount: number
@@ -76,12 +48,7 @@ export function backupDue(
   return { due: false, reason: "recent" };
 }
 
-/**
- * Whether it is time to prove a stored archive still decrypts.
- *
- * Only worth asking when there is something to check: with no backups there is
- * nothing to verify and nothing to worry about either.
- */
+/** Nothing to verify without backups. */
 export function verificationDue(
   clock: Pick<BackupClock, "lastVerifiedAt" | "now" | "readyAt">,
   backupCount: number
@@ -100,13 +67,7 @@ export type VerificationOutcome =
   /** It is there and it cannot be read. This is the one worth saying out loud. */
   | { ok: false; at: number; reason: string };
 
-/**
- * How long ago, in words, for the line under the backup list.
- *
- * Deliberately coarse. The useful distinction is "today" against "months ago",
- * and a precise duration invites reading a freshness guarantee into a number
- * that is only ever the age of the last upload.
- */
+/** Deliberately coarse. */
 export function describeAge(at: number | null, now: number): string {
   if (at === null) return "never";
 
@@ -124,13 +85,7 @@ export function describeAge(at: number | null, now: number): string {
   return "just now";
 }
 
-/**
- * What to tell someone about the state of their backups.
- *
- * An unreadable archive outranks a stale one: "the last backup cannot be read"
- * is the sentence that should reach somebody, and burying it under a cheerful
- * age would be the silent-failure problem all over again.
- */
+/** An unreadable backup outranks a stale one. */
 export function describeBackupHealth(input: {
   lastBackupAt: number | null;
   lastVerified: VerificationOutcome | null;

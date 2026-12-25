@@ -29,9 +29,8 @@ const ROLE_HINT: Record<GrantableRole, string> = {
 };
 
 /**
- * A list that failed to load must not read as an empty one. For share links
- * that is the worse way round: a link that is live but not shown is one the
- * owner cannot see to revoke.
+ * A failed load must not read as empty: an unseen live link cannot be
+ * revoked.
  */
 function LoadFailed({ what, onRetry }: { what: string; onRetry: () => void }) {
   return (
@@ -45,11 +44,8 @@ function LoadFailed({ what, onRetry }: { what: string; onRetry: () => void }) {
 }
 
 /**
- * People and links for one note.
- *
- * A private note is end-to-end encrypted and unreadable by the server, so it
- * cannot be collaborated on until it is published. That is an explicit,
- * stated step rather than something that happens quietly on first share.
+ * People and links for a note. Private notes are unreadable by the server,
+ * so publishing is an explicit step.
  */
 export function CollaboratorsPanel({
   clientId,
@@ -300,9 +296,8 @@ export function CollaboratorsPanel({
         </p>
       </div>
 
-      {/* Invitations nobody has answered yet. A list that failed to load is not
-          an empty one: hiding it leaves an invitation the owner can no longer
-          see, and so cannot withdraw. */}
+      {/* A failed load is not empty: a hidden invitation cannot be
+          withdrawn. */}
       {invitations.isError && (
         <LoadFailed
           what="the invitations waiting for a reply"

@@ -49,9 +49,7 @@ async function findAvailablePort(startPort: number = 3000): Promise<number> {
 async function resolvePort(): Promise<number> {
   const preferredPort = parseInt(process.env.PORT || "3000");
 
-  // A managed host assigns PORT and routes to exactly that port, so scanning
-  // past a busy one there just makes the deploy fail its health check with no
-  // obvious cause. Only hunt for a free port in local development.
+  // Only scan for a free port in development.
   if (process.env.NODE_ENV === "production") {
     return preferredPort;
   }
@@ -73,9 +71,7 @@ async function startServer() {
   const app = express();
   const server = createServer(app);
   applyServerTimeouts(server);
-  // Before anything that answers: a redirect must not be served over the plain
-  // connection it is telling the browser to stop using, and the headers have to
-  // be on every response, including the error ones.
+  // Redirect and headers first, so every response gets them.
   app.use(requireHttps);
   app.use(securityHeaders);
   app.use("/api", noStore);
@@ -91,12 +87,7 @@ async function startServer() {
   registerChatStoreRoute(app);
   // Real-time collaboration WebSocket under /api/collaborate
   registerCollaborationServer(server);
-  // tRPC API
-  //
-  // requireSameOrigin before the router, not inside a procedure: a mutation
-  // that another site provoked should be refused before it reaches anything
-  // that could act on it, and putting the check at the mount point means a
-  // procedure added later is covered without anyone remembering to cover it.
+  // Origin check at the mount point, covering every procedure.
   app.use(
     "/api/trpc",
     requireSameOrigin,
@@ -120,9 +111,7 @@ async function startServer() {
     await setupVite(app, server);
   } else {
     serveStatic(app);
-    // Last, because Express runs an error handler only for what comes before
-    // it. Not in development, where the stack trace is what Vite's overlay and
-    // the person at the keyboard want.
+    // Error handler last; skipped in development to keep stack traces.
     app.use(publicErrors);
   }
 
@@ -144,9 +133,7 @@ async function startServer() {
   installGracefulShutdown(server, { drain: shutdownCollaboration });
 }
 
-// Exit non-zero, not just loudly. `.catch(console.error)` alone logged the
-// failure and then let node exit 0 with nothing listening, so a process manager
-// saw a clean shutdown and a health check was the only thing left to notice.
+// Exit non-zero so supervisors see the failure.
 startServer().catch(error => {
   console.error("[Server] Failed to start", error);
   process.exit(1);

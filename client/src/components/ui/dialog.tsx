@@ -52,13 +52,8 @@ function Dialog({
     []
   );
 
-  // Radix hands focus back to the dialog's trigger, and these dialogs are
-  // mostly opened by a shortcut with no trigger at all, so focus fell to
-  // <body> and the next keystroke went nowhere: Cmd+/ from the editor, Esc, and
-  // the person had to click back into their note. Noted while rendering, before
-  // anything in the dialog can take focus (a field with `autoFocus` already has
-  // by the time Radix's own hooks run). A trigger, when there is one, still
-  // wins: Radix focuses it after `DialogContent` has put focus back.
+  // Restore focus on close: shortcut-opened dialogs have no trigger. Captured
+  // during render, before autoFocus moves focus.
   const openedFrom = React.useRef<HTMLElement | null>(null);
   const wasOpen = React.useRef(false);
   if (props.open && !wasOpen.current) {

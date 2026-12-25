@@ -6,11 +6,16 @@ tracebacks. Nothing here is ever sent to the frontend.
 
 from functools import lru_cache
 from pathlib import Path
+from typing import Literal
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
+
+# What the provider accepts for `reasoning_effort` (it answers 400 to anything else).
+# "none" skips the model's thinking altogether.
+Effort = Literal["none", "minimal", "low", "medium", "high"]
 
 
 class Settings(BaseSettings):
@@ -25,7 +30,7 @@ class Settings(BaseSettings):
 
     nvidia_api_url: str = "https://integrate.api.nvidia.com/v1/chat/completions"
     ai_model: str = "thinkingmachines/inkling-2-small"
-    ai_reasoning_effort: str = "high"
+    ai_reasoning_effort: Effort = "high"
     ai_temperature: float = Field(default=1.0, ge=0, le=2)
     ai_top_p: float = Field(default=1.0, gt=0, le=1)
     ai_max_tokens: int = Field(default=1024, ge=1, le=8192)
@@ -40,7 +45,9 @@ class Settings(BaseSettings):
     chat_max_messages: int = Field(default=20, ge=1)
     chat_max_message_chars: int = Field(default=4000, ge=1)
     chat_max_note_chars: int = Field(default=20000, ge=1)
-    chat_max_total_chars: int = Field(default=24000, ge=1)  # messages + note, as the app's own limit
+    chat_max_total_chars: int = Field(
+        default=24000, ge=1
+    )  # messages + note, as the app's own limit
 
     # The Node app that owns sign-in. Sessions are checked by asking it.
     auth_api_url: str = "http://localhost:5000"

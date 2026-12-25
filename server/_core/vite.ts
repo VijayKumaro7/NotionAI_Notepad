@@ -23,24 +23,8 @@ export async function setupVite(app: Express, server: Server) {
   });
 
   app.use(vite.middlewares);
-  // No path argument. A bare "*" was valid in express 4 but express 5 parses
-  // routes with path-to-regexp v8, which rejects it outright — the server threw
-  // `Missing parameter name` at startup and never listened. `app.use(handler)`
-  // already matches every request, and this handler reads req.originalUrl, so
-  // nothing about its behaviour changes.
-  // This handler re-reads index.html from disk every time, on purpose, so an
-  // edit shows up without a restart — which makes it a filesystem read driven
-  // by whoever asks. Bounded rather than removed, because removing the read is
-  // removing the hot reload.
-  //
-  // Six hundred a minute is far more than reloading, HMR and a dozen tabs
-  // produce, and it only ever guards a developer's own machine: production goes
-  // through serveStatic, which reads the shell once at startup.
-  //
-  // Mounted after vite.middlewares, so assets vite serves never reach it — the
-  // same set of requests the old in-handler check saw. It is middleware rather
-  // than a conditional inside the handler because that is what makes the limit
-  // visible, to a reader and to CodeQL's js/missing-rate-limiting alike.
+  // No path argument: express 5 rejects "*". Rate limited because it reads
+  // index.html from disk (development only).
   const devShellRateLimit = rateLimit({
     windowMs: 60 * 1000,
     limit: 600,
@@ -81,13 +65,7 @@ export async function setupVite(app: Express, server: Server) {
 /** Vite names a built asset `name-<8 hash chars>.ext`, so its URL changes whenever its bytes do. */
 const HASHED_ASSET = /[\\/]assets[\\/][^\\/]+-[A-Za-z0-9_-]{8}\.[A-Za-z0-9]+$/;
 
-/**
- * A hashed asset can be kept for a year without ever being stale, so a repeat
- * visit makes no request for it at all; `express.static`'s default
- * (`max-age=0`) made the browser ask about every one of them each time.
- * Everything else, the shell above all, must be re-checked: it is what names
- * the current hashes, so a cached one would keep serving a deleted bundle.
- */
+/** Hashed assets are immutable; everything else is revalidated. */
 export function setStaticCacheHeaders(res: Response, filePath: string) {
   res.setHeader(
     "Cache-Control",
@@ -110,17 +88,7 @@ export function serveStatic(app: Express) {
 
   app.use(express.static(distPath, { setHeaders: setStaticCacheHeaders }));
 
-  // Read once, at startup, rather than on every request.
-  //
-  // sendFile went to disk for each client-side route a visitor opened, for a
-  // file that cannot change while the process runs — the bundle is built before
-  // `pnpm start`. That is an unbounded filesystem read driven by anonymous
-  // traffic, which is what CodeQL's js/missing-rate-limiting reported here.
-  // Caching removes the read instead of capping it, which is the better answer:
-  // a rate limit on this path would mean 429s on ordinary page loads.
-  //
-  // null when the client was never built. The error above has already said so;
-  // falling through to a 404 beats failing to boot.
+  // Read once, avoiding per-request disk reads. null when not built.
   let indexHtml: string | null = null;
   try {
     indexHtml = fs.readFileSync(path.resolve(distPath, "index.html"), "utf-8");
@@ -128,28 +96,15 @@ export function serveStatic(app: Express) {
     indexHtml = null;
   }
 
-  // Fall through to index.html — but only for something that is actually a
-  // page request.
-  //
-  // A blanket fallback answers *every* unmatched path with HTML, including a
-  // missing asset, and the browser then tries to parse index.html as
-  // JavaScript: "Unexpected token '<'". That is how a 404 turns into a
-  // confusing syntax error with no hint of which file is missing. Requiring
-  // the request to accept HTML keeps client-side routes working and lets a
-  // genuinely missing asset return a genuine 404.
+  // Serve index.html only to page requests, so missing assets 404.
   app.use((req, res, next) => {
     if (req.method !== "GET" && req.method !== "HEAD") return next();
 
-    // Deliberately not req.accepts("html"): a browser asks for a script with
-    // `Accept: */*`, which matches text/html and would sail straight through.
-    // Only a navigation names text/html explicitly.
+    // Not req.accepts("html"), which `Accept: *` matches.
     if (!req.headers.accept?.includes("text/html")) return next();
     if (indexHtml === null) return next();
 
-    // send() sets the content type and an ETag, so conditional requests behave
-    // as they did under sendFile.
-    // Not over a header already set: an unknown /api path that reaches this
-    // fallback is still under the API's `no-store`.
+    // Keep an existing Cache-Control (API no-store).
     if (!res.hasHeader("Cache-Control")) {
       res.setHeader("Cache-Control", "no-cache");
     }

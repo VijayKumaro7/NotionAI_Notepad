@@ -23,9 +23,7 @@ export function calculateNewOrder(
   if (items.length === 0) return 0;
 
   if (targetIndex === 0) {
-    // Halving only opens a gap when there is one. The default folder is created
-    // with order 0, so items[0].order / 2 was 0 — the moved item tied with the
-    // one it was supposed to precede, and the sort settled it arbitrarily.
+    // Halving 0 gives 0 and ties the items.
     return items[0].order > 0 ? items[0].order / 2 : items[0].order - 1;
   }
 
@@ -97,12 +95,8 @@ export function isValidDrop(
     const dropFolder = folders.find(f => f.id === dropZone.folderId);
 
     if (dragFolder && dropFolder) {
-      // Walk up from the drop target looking for the dragged folder.
-      //
-      // `|| current` used to leave the walk standing on the same node when a
-      // parent was missing, and current.parentId was still set, so the loop
-      // never ended — a folder with a dangling parentId froze the tab. A
-      // missing parent means the chain is over; a seen-set covers a cycle.
+      // Walk up from the target; a missing parent ends the chain and `seen`
+      // guards cycles.
       const seen = new Set<string>();
       let current: Folder | undefined = dropFolder;
 
@@ -119,18 +113,7 @@ export function isValidDrop(
   return true;
 }
 
-/**
- * Where a folder dropped on another folder should go: beside it, or into it.
- *
- * Two-way before/after is right for notes, which cannot contain anything, and
- * wrong for folders, which can — with only an edge to aim at there is no
- * gesture for "put this inside that" at all. The middle band is that gesture,
- * and the edges stay as reordering.
- *
- * A quarter at each end rather than even thirds: nesting is the move people
- * come to a folder row wanting, and an eighth of a 32px row is a small target
- * to have to hit. The edges stay wide enough to aim at deliberately.
- */
+/** Folders can be dropped beside (top or bottom quarter) or into (middle). */
 export function getFolderDropIntent(
   clientY: number,
   elementRect: DOMRect

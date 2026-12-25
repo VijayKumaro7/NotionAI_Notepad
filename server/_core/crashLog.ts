@@ -1,22 +1,6 @@
 /**
- * Say why the process is dying, then die exactly as Node would have.
- *
- * Node's default for an unhandled rejection or an uncaught exception is to print
- * the error and exit with code 1. This module keeps that outcome and changes
- * only what is written on the way out: one JSON line (`"event":"fatal"`) a log
- * drain can match, and, for the few failures this app has run into, a hint
- * naming the setting that caused it.
- *
- * It deliberately does not keep the process alive. After an error nobody
- * expected, the server's state is unknown, and carrying on is how a half-broken
- * server keeps answering requests. Restarting is the supervisor's job (Render
- * restarts a process that exits non-zero).
- *
- * The line carries what Node would have printed, the error's name, code,
- * message and stack, and nothing else: no environment, no request, no
- * configuration. A message can repeat a value the operator typed (the AWS SDK's
- * says `got <value>`), exactly as Node's own output does, so this adds no
- * exposure, but it is why the hint names a setting and never repeats a value.
+ * Log a JSON line with a hint, then exit 1 as Node would; the supervisor
+ * restarts.
  */
 
 export type CrashKind = "unhandledRejection" | "uncaughtException";
@@ -31,9 +15,7 @@ export interface CrashRecord {
   stack?: string;
 }
 
-// Failures this app has hit, matched on the message the library throws, which is
-// all there is to go on: both come out of a promise the AWS client starts for
-// itself, with nothing in the stack that points at the setting.
+// Matched on message text, the only clue the AWS client gives.
 const HINTS: { match: RegExp; hint: (m: RegExpMatchArray) => string }[] = [
   {
     match: /Invalid parameter for "defaultsMode"/,
@@ -106,10 +88,7 @@ export function crashLine(kind: CrashKind, reason: unknown): string {
 
 const INSTALLED = Symbol.for("notionai.crashLogging");
 
-/**
- * Takes the process as an argument so a test can hand it a stand-in. Installing
- * twice on the same process does nothing the second time.
- */
+/** `process` is injected for tests; installs once. */
 export function installCrashLogging(
   proc: Pick<NodeJS.Process, "on" | "exit"> & {
     stderr: { write: (chunk: string, cb?: () => void) => unknown };

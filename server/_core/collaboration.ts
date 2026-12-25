@@ -27,16 +27,8 @@ import { ENV } from "./env";
 import { sdk } from "./sdk";
 
 /**
- * Real-time collaboration for published notes.
- *
- * Every connection is authenticated from the session cookie before the socket
- * is accepted, and the room it asked for is authorized against the database.
- * The identity used for presence is the one on the session — a client cannot
- * name itself, and cannot reach a room by guessing an id.
- *
- * The document the room converges on is loaded from and saved back to
- * `collaborativeDocuments`, so state outlives an empty room rather than being
- * lost when the last participant leaves.
+ * Collaboration for published notes. Identity comes from the session cookie
+ * and rooms are authorized in the database.
  */
 
 interface CollaborationMessage {
@@ -77,19 +69,13 @@ interface Room {
 
 const MAX_PAYLOAD_BYTES = 256 * 1024;
 
-/**
- * Open sockets per account, and handshakes per address per minute. The
- * per-socket message cap (below) multiplies by however many sockets one account
- * opens, and a handshake costs several lookups, so neither had a ceiling.
- */
+/** Caps on sockets per account and handshakes per address. */
 export const MAX_CONNECTIONS_PER_USER = 10;
 export const MAX_UPGRADES_PER_MINUTE = 120;
 
 /**
- * The share-link token travels in `Sec-WebSocket-Protocol`, not the URL. A URL
- * is written to access logs, browser history and proxy records; a header is not.
- * The client offers `notepad.v1` plus `link.<token>` and the server selects the
- * first, so the token is never echoed back.
+ * The link token travels in Sec-WebSocket-Protocol, not the logged URL, and
+ * is not echoed.
  */
 export const SOCKET_PROTOCOL = "notepad.v1";
 const LINK_PROTOCOL_PREFIX = "link.";
@@ -150,9 +136,8 @@ function isValidMessage(msg: unknown): msg is CollaborationMessage {
   return (
     typeof m.type === "string" &&
     ["presence", "cursor", "update", "ack", "sync", "error"].includes(m.type) &&
-    // Not just "present": `null` is present, and the handlers read
-    // `.position` and `.update` off it, which throws inside a ws listener —
-    // an uncaught exception, which ends the process.
+    // `null` must be rejected: reading a property of it would crash the
+    // process.
     typeof m.payload === "object" &&
     m.payload !== null &&
     typeof m.timestamp === "number"
@@ -262,12 +247,8 @@ async function flushRoom(room: Room) {
     room.saveFailures += 1;
     console.error("[Collaboration] Failed to persist document", error);
 
-    // Look again by itself. An edit is already on everyone's screen, and
-    // without a timer it waited for someone to type once more or for the room
-    // to empty — so a database that blinked while people had stopped typing
-    // left the last edits only in this process's memory. Not for a room that
-    // has been let go: a newer room for the same note may have saved since,
-    // and this one's older snapshot would write over it.
+    // Retry a failed save without waiting for another edit, unless the room has
+    // been released.
     if (rooms.get(room.noteId) === room && !room.saveTimer) {
       const { retryMs, retryMaxMs } = __saveTimingForTest;
       armSave(
@@ -281,12 +262,7 @@ async function flushRoom(room: Room) {
   }
 }
 
-/**
- * Let an empty room go, but only once everything it holds is written. An empty
- * room whose last write failed is the only copy of those edits: it stays, its
- * retry keeps running, and whoever joins next gets it rather than the older row
- * the database still has. It goes the moment a write lands.
- */
+/** Release an empty room only after its edits are written. */
 function dropIfIdle(room: Room) {
   if (room.members.size > 0 || room.dirty || room.saving > 0) return;
   if (room.saveTimer) {
@@ -337,17 +313,8 @@ type Authorized = {
 };
 
 /**
- * Is this handshake coming from our own page?
- *
- * A WebSocket handshake is not subject to the same-origin policy: any page can
- * open a socket to this server, and the browser sends the session cookie with
- * it. `SameSite=Lax` withholds that cookie on a cross-site handshake in current
- * browsers, which is the real protection, but it is protection by side effect —
- * checking the origin is the control that says so out loud, and it does not
- * depend on a cookie attribute keeping its current meaning.
- *
- * A missing Origin is allowed: browsers always send one, so its absence means a
- * non-browser client (a test, a script), which is not the attack this stops.
+ * Origin check: WebSockets ignore same-origin policy. A missing Origin
+ * means a non-browser client.
  */
 export function isSameOrigin(
   origin: string | undefined,
@@ -377,10 +344,7 @@ export function isSameOrigin(
   return Boolean(host) && requestOrigin.host === host;
 }
 
-/**
- * Authenticate and authorize an upgrade request before any socket exists.
- * Returns the close code to reject with, or the access that was granted.
- */
+/** Authenticate and authorize before a socket exists. */
 async function authorizeUpgrade(
   request: IncomingMessage
 ): Promise<{ ok: true; access: Authorized } | { ok: false; code: number }> {
@@ -534,12 +498,8 @@ async function handleConnection(ws: WebSocket, access: Authorized) {
         try {
           const update = decodeUpdate(encoded);
 
-          // Size is enforced on the merged result, but never by applying the
-          // edit to the room and undoing it: the undo is itself an edit, and
-          // an over-limit update sent in a loop would grow the room's history
-          // without limit while every attempt was refused. An insert cannot add
-          // more characters than the update has bytes, so only an edit that
-          // could cross the line is tried on a copy first.
+          // Check size on a copy when near the limit; undoing an oversized edit
+          // would grow history.
           if (
             docText(room.doc).length + update.byteLength >
             MAX_CONTENT_LENGTH
@@ -622,16 +582,8 @@ async function handleConnection(ws: WebSocket, access: Authorized) {
 }
 
 /**
- * Access is decided when a socket opens and has to be kept decided. A socket
- * outlives everything that granted it: the owner can remove the collaborator,
- * narrow an editor to a viewer, revoke the link it came in on or sign out
- * every device, and the open connection still held its original role and went
- * on reading and writing. These are the same questions the upgrade asked,
- * asked again.
- *
- * Only a definite "no" removes anyone. A lookup that throws says nothing about
- * access, and closing every connection because the database blinked would
- * turn a hiccup into an outage.
+ * Re-check access for open sockets. Only a definite "no" removes anyone; a
+ * failed lookup does not.
  */
 async function reassess(
   room: Room,
@@ -691,11 +643,7 @@ export async function enforceAccess(
 
 export const ACCESS_SWEEP_MS = 15_000;
 
-/**
- * How often the server pings every connection. A connection that has not
- * answered the previous ping by the next one is dropped, so a client that
- * vanished is gone from its room within two intervals.
- */
+/** Unanswered pings drop the connection. */
 export const PING_INTERVAL_MS = 30_000;
 
 export function registerCollaborationServer(
@@ -727,12 +675,7 @@ export function registerCollaborationServer(
       protocols.has(SOCKET_PROTOCOL) ? SOCKET_PROTOCOL : false,
   });
 
-  // A laptop that slept, a phone that lost its signal: nothing tells the server
-  // the peer is gone, so without this the member stays in its room, and shown
-  // as present to everyone else, until TCP gives up, which for an idle
-  // connection is never. A browser answers a protocol ping by itself, so no
-  // client change is needed, and terminate() runs the same close handler a
-  // clean disconnect does.
+  // Ping to detect vanished clients, which send no close.
   const answered = new WeakSet<WebSocket>();
   const pinger = setInterval(() => {
     for (const ws of wss.clients) {
@@ -798,10 +741,7 @@ export function registerCollaborationServer(
             if (left > 0) openByUser.set(userId, left);
             else openByUser.delete(userId);
           });
-          // Not awaited, so a throw in it (the database down, a saved
-          // document that will not decode) has nowhere to go but an
-          // unhandled rejection, which ends the process and every other
-          // room with it. It costs this one socket instead.
+          // Catch here, or one failed room would crash the process.
           handleConnection(ws, result.access).catch(error => {
             console.error("[Collaboration] Could not join the room", error);
             ws.close(CLOSE_INTERNAL_ERROR, "Could not join the room");
@@ -814,10 +754,8 @@ export function registerCollaborationServer(
       });
   };
 
-  // The listener is not awaited by anyone, and it runs before the caller has
-  // been identified: a request target `new URL` refuses (`GET //`), or a throw
-  // from the limiter, would otherwise be an unhandled rejection, which ends the
-  // process, from a single request by anyone who can reach the port.
+  // Catch here: it runs before authentication, and a bad URL would crash the
+  // process.
   server.on(
     "upgrade",
     (request: IncomingMessage, socket: Duplex, head: Buffer) => {
@@ -833,10 +771,8 @@ export const CLOSE_GOING_AWAY = 1001;
 const CLOSE_INTERNAL_ERROR = 1011;
 
 /**
- * For a shutdown: write every room that has an edit waiting out of its debounce,
- * and tell each connection to go (1001, which the client's reconnect treats as
- * any other drop). An upgraded socket belongs to no one once the HTTP server has
- * handed it over, so `server.close()` would wait on these forever.
+ * On shutdown, save pending rooms and close sockets (1001), or
+ * server.close() hangs.
  */
 export async function shutdownCollaboration(): Promise<void> {
   const flushes: Promise<void>[] = [];

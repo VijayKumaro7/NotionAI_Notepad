@@ -84,9 +84,7 @@ import {
   databaseTlsWarnings,
 } from "./startupChecks";
 
-// TLS with certificate checking (ssl={}), because this stands for a deployment
-// with nothing wrong with it: a production config that asked for no TLS now has
-// something to say, and the "this is silent" tests below mean a good one.
+// A clean production config.
 const DB = "mysql://user:pass@db.example.com:3306/notes?ssl=%7B%7D";
 // Seeded, so a result is a fact about the rule and not about luck, and so no
 // secret-shaped literal sits in the repo for a scanner to trip on.
@@ -112,9 +110,7 @@ const random = (length: number, seed = 1, alphabet = HEX) =>
   pick(seeded(seed), alphabet, length);
 const GOOD = random(64);
 
-// A production config with nothing wrong has reCAPTCHA keys too: with neither
-// set, a production server with a database now says registration has no robot
-// check. The recaptcha tests below that want it off say so in their own env.
+// A clean config includes reCAPTCHA keys.
 const FIXTURE_RECAPTCHA_SITE = random(40, 71, BASE64.replace(/[+/]/g, "_"));
 const FIXTURE_RECAPTCHA_SECRET = random(40, 72, BASE64.replace(/[+/]/g, "_"));
 
@@ -129,11 +125,7 @@ const env = (
   ...overrides,
 });
 
-// The real-SDK probes below run a child process with a minimal environment, but
-// the SDK still reads ~/.aws/config and ~/.aws/credentials from whatever home
-// the machine has, and a runner that ships a region or a default profile there
-// changes what a probe resolves. Point both at nowhere unless a probe supplies
-// its own files (a probe's own `set` comes last and wins).
+// Keep the machine's AWS config out of probes.
 const NO_AWS_FILES = {
   AWS_CONFIG_FILE: "/nonexistent/aws/config",
   AWS_SHARED_CREDENTIALS_FILE: "/nonexistent/aws/credentials",
@@ -1688,9 +1680,7 @@ describe("EMAIL_API_URL and the settings email needs", () => {
 });
 
 describe("GOOGLE_CLIENT_ID and the settings Google sign-in needs", () => {
-  // Built at run time, so that no complete client ID or client secret sits in
-  // the repo as a literal: GitHub's push protection matches the shape, not the
-  // value, and these are fixtures.
+  // Built at run time to pass push protection.
   const HOST = [".apps", "googleusercontent", "com"].join(".");
   const idOf = (head: string) => `${head}${HOST}`;
   const secretOf = (tail: string) => ["GOCSPX", tail].join("-");
@@ -4481,9 +4471,7 @@ describe("AWS_ENDPOINT_URL", () => {
   });
 
   describe("what the installed SDK does with the same environment", () => {
-    // Builds the S3 client the way storage.ts does and reads the request it
-    // would send, in a child process with a minimal environment so nothing of
-    // this machine's AWS settings leaks in.
+    // Reads the request the S3 client would send, in a clean child process.
     const PROBE = `
       const { S3Client, HeadBucketCommand } = require(${JSON.stringify(
         resolve(process.cwd(), "node_modules/@aws-sdk/client-s3")
@@ -4967,9 +4955,7 @@ describe("NO_PROXY", () => {
   });
 });
 
-// These run the installed mysql2 over a real-looking URL (building a pool opens
-// no connection), so they pin what the driver does with `ssl` rather than what
-// this file believes it does.
+// Pins mysql2's handling of `ssl`.
 describe("DATABASE_URL and TLS", () => {
   const HOST = "mysql://app:s3cret-pw@db.example.com:3306/notes";
   const withSsl = (value: string) => `${HOST}?ssl=${encodeURIComponent(value)}`;
@@ -5253,9 +5239,7 @@ describe("AWS_USE_FIPS_ENDPOINT", () => {
   });
 
   describe("what the installed SDK does with the same environment", () => {
-    // Builds the S3 client the way storage.ts does and reads the request it
-    // would send, in a child process with a minimal environment so nothing of
-    // this machine's AWS settings leaks in.
+    // Reads the request the S3 client would send, in a clean child process.
     const PROBE = `
       const { S3Client, HeadBucketCommand } = require(${JSON.stringify(
         resolve(process.cwd(), "node_modules/@aws-sdk/client-s3")
@@ -5879,9 +5863,7 @@ describe("AWS_USE_DUALSTACK_ENDPOINT", () => {
   });
 
   describe("what the installed SDK does with the same environment", () => {
-    // Builds the S3 client the way storage.ts does and reads the request it
-    // would send, in a child process with a minimal environment so nothing of
-    // this machine's AWS settings leaks in.
+    // Reads the request the S3 client would send, in a clean child process.
     const PROBE = `
       const { S3Client, HeadBucketCommand } = require(${JSON.stringify(
         resolve(process.cwd(), "node_modules/@aws-sdk/client-s3")
@@ -6213,9 +6195,7 @@ describe("AWS_S3_US_EAST_1_REGIONAL_ENDPOINT", () => {
   });
 
   describe("what the installed SDK does with the same environment", () => {
-    // Builds the S3 client the way storage.ts does and reads the request it
-    // would send, in a child process with a minimal environment so nothing of
-    // this machine's AWS settings leaks in.
+    // Reads the request the S3 client would send, in a clean child process.
     const PROBE = `
       const { S3Client, HeadBucketCommand } = require(${JSON.stringify(
         resolve(process.cwd(), "node_modules/@aws-sdk/client-s3")
@@ -6408,9 +6388,7 @@ describe("AWS_CONFIG_FILE", () => {
   });
 
   describe("what the installed SDK does with the same environment", () => {
-    // The credential chain is run in a child process with a minimal environment,
-    // a throwaway HOME and working directory, and a profile that exists only in
-    // the config file. The check must be silent exactly when the SDK finds it.
+    // The warning must be silent exactly when the SDK finds the profile.
     let dir = "";
     let home = "";
     const PROBE = `
@@ -6788,9 +6766,7 @@ describe("AWS_REQUEST_CHECKSUM_CALCULATION and AWS_RESPONSE_CHECKSUM_VALIDATION"
   });
 
   describe("what the installed SDK does with the same environment", () => {
-    // Builds the S3 client the way storage.ts does and reads the checksum
-    // headers an upload and a download would carry, in a child process with a
-    // minimal environment.
+    // Reads checksum headers in a clean child process.
     const PROBE = `
       const s3 = require(${JSON.stringify(
         resolve(process.cwd(), "node_modules/@aws-sdk/client-s3")
@@ -6959,9 +6935,7 @@ describe("AWS_MAX_ATTEMPTS and AWS_RETRY_MODE", () => {
   });
 
   describe("what the installed SDK does with the same environment", () => {
-    // Builds the S3 client the way storage.ts does (no maxAttempts, no
-    // retryMode) against a local server that answers 503 and counts requests,
-    // in a child process with a minimal environment.
+    // Counts retries against a local 503 server.
     const PROBE = `
       const http = require("http");
       const s3 = require(${JSON.stringify(
@@ -7152,9 +7126,7 @@ describe("AWS_DEFAULT_REGION", () => {
   });
 
   describe("what the installed SDK does with the same environment", () => {
-    // Resolves the region the S3 client would use, with and without the
-    // explicit region storage.ts passes, in a child process with a minimal
-    // environment.
+    // Resolves the region with and without an explicit one.
     const PROBE = `
       const s3 = require(${JSON.stringify(
         resolve(process.cwd(), "node_modules/@aws-sdk/client-s3")
@@ -7168,10 +7140,7 @@ describe("AWS_DEFAULT_REGION", () => {
         console.log(out.join(" "));
       })();
     `;
-    // The installed SDK asks the EC2 instance metadata service for a region
-    // when none is configured, so a runner hosted on AWS answered "us-west-2"
-    // here and the probe, which means "no region configured", read it as one.
-    // The service is switched off unless a probe sets it itself.
+    // Metadata service off by default, or AWS runners supply a region.
     const NO_IMDS = { AWS_EC2_METADATA_DISABLED: "true" };
     const probeEnv = (set: Record<string, string>) => ({
       PATH: process.env.PATH ?? "",
@@ -7210,9 +7179,7 @@ describe("AWS_DEFAULT_REGION", () => {
         };
         expect(await run(where)).toBe("none=missing explicit=us-east-1");
         expect(asked).toBe(0);
-        // The control: with the service on (empty or exactly "false"; any
-        // other value turns it off), the same stand-in does supply the
-        // region, which is the thing the default must not allow.
+        // Control: with the service on, the region is supplied.
         expect(await run({ ...where, AWS_EC2_METADATA_DISABLED: "" })).toBe(
           "none=us-west-2 explicit=us-east-1"
         );
@@ -7417,10 +7384,7 @@ describe("AWS_WEB_IDENTITY_TOKEN_FILE and AWS_ROLE_ARN", () => {
   });
 
   describe("what the installed SDK does with the same environment", () => {
-    // Resolves credentials through the S3 client's default chain, the way
-    // storage.ts leaves it, in a child process with a minimal environment, a
-    // throwaway HOME and working directory, the instance metadata lookup off,
-    // and a local stand-in for STS that counts the exchanges it is asked for.
+    // Resolves credentials against a local STS stand-in.
     let dir: string;
     beforeAll(() => {
       dir = mkdtempSync(join(tmpdir(), "web-identity-"));
@@ -7804,10 +7768,7 @@ describe("AWS_CONTAINER_CREDENTIALS_* and AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE
   });
 
   describe("what the installed SDK does with the same environment", () => {
-    // Resolves credentials through the S3 client's default chain in a child
-    // process with a minimal environment, the instance metadata lookup off, and
-    // a local credentials server on loopback that records the Authorization
-    // header. "PORT" in a value is replaced by that server's port.
+    // Resolves against a local credentials server; "PORT" is replaced.
     let dir: string;
     beforeAll(() => {
       dir = mkdtempSync(join(tmpdir(), "container-creds-"));
@@ -8046,11 +8007,7 @@ describe("AWS_DEFAULTS_MODE", () => {
   });
 
   describe("what the installed SDK does with the same environment", () => {
-    // Builds the S3 client the way storage.ts does (no defaultsMode option) in a
-    // long-lived child process with a minimal environment, sends one request that
-    // is stopped before it leaves, and reports whether the process survives. The
-    // crash comes from a promise the client starts itself, so it is the exit
-    // status, not an error from send, that shows it.
+    // The exit status shows whether the client crashed the process.
     const PROBE = `
       const s3 = require(${JSON.stringify(
         resolve(process.cwd(), "node_modules/@aws-sdk/client-s3")

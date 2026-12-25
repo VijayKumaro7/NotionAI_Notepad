@@ -241,9 +241,7 @@ describe("Export Service", () => {
       expect(blob.size).toBeGreaterThan((await exportAsPDF(testNote)).size);
     });
 
-    // A standard PDF font draws Windows-1252 only. jsPDF writes a line with
-    // anything outside it as UTF-16, which a viewer shows as spaced-out
-    // mojibake for the whole line, the Latin words beside the emoji included.
+    // Non-Windows-1252 text would garble the whole line.
     const pdfSource = async (blob: Blob) =>
       new TextDecoder("latin1").decode(await blob.arrayBuffer());
 

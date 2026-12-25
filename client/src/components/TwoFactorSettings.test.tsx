@@ -1,8 +1,6 @@
 /**
- * Two-step verification settings. What matters here is what the panel refuses
- * to claim and refuses to do: it must not say "Off" when it could not find out,
- * must not turn the protection off on one click or without a code, and must
- * not let go of recovery codes that can never be shown again until asked to.
+ * The panel must not claim "Off" when unknown, disable in one click, or
+ * drop recovery codes.
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -124,6 +122,38 @@ describe("TwoFactorSettings", () => {
 
     fireEvent.click(turnOff());
     expect(state.mutate.disable).toHaveBeenCalledWith({ code: "123456" });
+  });
+
+  it("does not leave Turn off armed after an unrelated regenerate", async () => {
+    state.status = loaded({ enabled: true, recoveryCodesRemaining: 8 });
+    open();
+    const turnOff = () =>
+      screen.getByRole("button", { name: /turn off|confirm turning it off/i });
+
+    fireEvent.change(screen.getByLabelText(/current code/i), {
+      target: { value: "123456" },
+    });
+
+    // Arm the confirmation, then reconsider and regenerate codes instead —
+    // an unrelated, already-completed action.
+    fireEvent.click(turnOff());
+    expect(turnOff().textContent).toMatch(/confirm turning it off/i);
+
+    await act(async () => {
+      await state.opts.regenerate.onSuccess!({
+        recoveryCodes: ["aaaa-1111"],
+      } as never);
+    });
+    fireEvent.click(screen.getByRole("button", { name: /i have saved them/i }));
+
+    // Turn off must need two clicks again.
+    expect(turnOff().textContent).toMatch(/^turn off$/i);
+    fireEvent.change(screen.getByLabelText(/current code/i), {
+      target: { value: "654321" },
+    });
+    fireEvent.click(turnOff());
+    expect(state.mutate.disable).not.toHaveBeenCalled();
+    expect(turnOff().textContent).toMatch(/confirm turning it off/i);
   });
 
   it("warns when two or fewer recovery codes are left", () => {

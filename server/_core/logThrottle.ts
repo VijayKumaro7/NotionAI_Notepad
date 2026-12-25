@@ -5,12 +5,8 @@ interface Bucket {
   timer?: NodeJS.Timeout;
 }
 
-// Lets the first `limit` lines per key through each window and counts the rest,
-// then reports how many were held back once the window ends. The count matters:
-// a flood that simply goes quiet in the log reads as no flood at all.
-//
-// The key space is capped so that what a sender controls cannot grow the map
-// without bound; keys past the cap share one bucket.
+// Throttle log lines per key, reporting how many were suppressed. Keys are
+// capped.
 export function createLogThrottle(options: {
   limit: number;
   windowMs: number;

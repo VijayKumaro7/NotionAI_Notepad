@@ -92,9 +92,7 @@ describe("applyTextToYText", () => {
 
     applyTextToYText(text, "hello brave world");
 
-    // Six inserted characters, nothing deleted. Rewriting the whole string
-    // would report far more and would clobber a collaborator's concurrent
-    // edit elsewhere in the line.
+    // Only the inserted characters change.
     expect(touched).toBe(6);
   });
 });

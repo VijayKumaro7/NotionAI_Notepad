@@ -158,9 +158,7 @@ export default function NotesApp() {
 
   const { logout, isAuthenticated } = useAuth();
 
-  // A failure after the workspace opened is said once and the page stays put.
-  // It used to replace the whole workspace with the message, for good: one
-  // save that did not land took the editor away, with the unsaved text in it.
+  // Show later failures once, keeping the workspace.
   useEffect(() => {
     if (!problem) return;
     toast.error(problem);
@@ -190,10 +188,7 @@ export default function NotesApp() {
     }
   }, [logout, navigate]);
 
-  // Local-only mode: this deployment has no server, so there is no demo to
-  // run out and no account to run out into. Held in state rather than read
-  // at render because the expired-demo dialog can turn it on, and the rest of
-  // this page has to notice.
+  // In state because the expired-demo dialog can turn it on.
   const [localOnly, setLocalOnly] = useState(isLocalModeActive);
 
   // Demo session. Only relevant while signed out — signing in ends it, so an
@@ -203,9 +198,7 @@ export default function NotesApp() {
   );
   const [demoExpired, setDemoExpired] = useState(false);
 
-  // The server holds this visitor's deadline when DEMO_LIMIT_SALT is set. Its
-  // answer overrides the local record, which is what closes the cleared-site-
-  // data hole. Public procedure, so no 401 for a signed-out visitor.
+  // The server's demo deadline overrides the local one.
   const serverDemo = trpc.demo.status.useQuery(undefined, {
     enabled: !isAuthenticated,
     retry: false,
@@ -213,15 +206,8 @@ export default function NotesApp() {
   });
 
   /**
-   * Whether there is a server here at all, from the one public query this page
-   * already makes rather than a second one asking the same thing.
-   *
-   * Left enabled during local-only mode on purpose, and this is the whole
-   * reason: someone who took the local-only offer has no sign-in control
-   * anywhere, so if the deployment later grows a backend — the /api proxy in
-   * netlify.toml, most likely — nothing would ever tell them, and the mode
-   * would be a door that only locks. An answer to this query is the app
-   * noticing, and the header offers signing in from that moment.
+   * Stays enabled in local-only mode so a later-added backend offers
+   * sign-in.
    */
   const serverUnreachable = serverDemo.isError;
   const serverAnswered = serverDemo.isSuccess;
@@ -242,9 +228,7 @@ export default function NotesApp() {
 
   useEffect(() => {
     if (isAuthenticated) {
-      // Signing in during a demo retires it rather than leaving a timer
-      // running — and retires local-only mode too, which only ever existed
-      // because there was no account to be signed in to.
+      // Signing in ends demo and local-only mode.
       endDemoSession();
       disableLocalMode();
       setLocalOnly(false);
@@ -288,13 +272,7 @@ export default function NotesApp() {
     navigate("/");
   }, [navigate]);
 
-  /**
-   * The way out of an expired demo when signing in is not one.
-   *
-   * The demo record goes rather than being left to sit expired: local-only
-   * mode is what lets this browser into /app now, and a stale deadline behind
-   * it would only be something to trip over later.
-   */
+  /** Remove the stale demo record; local-only mode grants access now. */
   const handleContinueLocally = useCallback(() => {
     enableLocalMode();
     endDemoSession();
@@ -304,9 +282,7 @@ export default function NotesApp() {
   }, []);
 
   const [searchQuery, setSearchQuery] = useState("");
-  // The query the list on screen is the answer to; empty when it is the whole
-  // workspace. An empty list is a result while this is set, not a sign that
-  // nothing has been loaded.
+  // The query the list answers; empty means the whole workspace.
   const [searchedQuery, setSearchedQuery] = useState("");
   const [exportFormat, setExportFormat] = useState<
     "markdown" | "plaintext" | "html" | "json" | "pdf"
@@ -323,10 +299,8 @@ export default function NotesApp() {
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // Whether the sidebar is a static column rather than a drawer. CSS handles
-  // the layout on its own, but `inert` cannot be set from a stylesheet, and an
-  // off-canvas drawer whose buttons are still in the tab order is a trap: you
-  // tab off the header and focus disappears to something nobody can see.
+  // `inert` cannot be set from CSS, and an off-canvas drawer must not be
+  // tabbable.
   const [sidebarIsStatic, setSidebarIsStatic] = useState(
     () =>
       typeof window !== "undefined" &&
@@ -341,13 +315,7 @@ export default function NotesApp() {
     return () => query.removeEventListener("change", sync);
   }, []);
   const [showCloudBackups, setShowCloudBackups] = useState(false);
-  /**
-   * The restore being considered, and what it would do.
-   *
-   * Held rather than acted on: a restore is reached for when something has
-   * already gone wrong, and the archive is not always the one someone meant.
-   * Nothing is written until this is confirmed.
-   */
+  /** Show the restore plan and write nothing until confirmed. */
   const [pendingRestore, setPendingRestore] = useState<{
     backupId: string;
     archive: BackupArchive;
@@ -358,12 +326,7 @@ export default function NotesApp() {
   const [showAccount, setShowAccount] = useState(false);
   const [restoringId, setRestoringId] = useState<string | null>(null);
 
-  // Reports false when S3 is unconfigured, so the UI can hide the feature
-  // rather than offer a button that always errors.
-  //
-  // Gated on being signed in: these are protected procedures, and a 401 from
-  // any query trips the global handler in main.tsx, which sends the browser to
-  // the login page. During a demo that would end the session on arrival.
+  // Only when signed in: a 401 from any query redirects to login.
   const backupStatus = trpc.backups.status.useQuery(undefined, {
     retry: false,
     enabled: isAuthenticated,
@@ -378,13 +341,7 @@ export default function NotesApp() {
   const createCloudBackup = trpc.backups.create.useMutation();
   const utils = trpc.useUtils();
 
-  /**
-   * Take a backup.
-   *
-   * `announce` is false for the automatic ones. A toast every day saying
-   * something worked is how people learn to dismiss toasts without reading
-   * them, and the one that matters here is the failure.
-   */
+  /** Automatic backups announce only failures. */
   const runCloudBackup = useCallback(
     async (announce: boolean) => {
       if (!encryptionKey) {
@@ -431,12 +388,7 @@ export default function NotesApp() {
     [runCloudBackup]
   );
 
-  /**
-   * Fetch and decrypt an archive, and work out what restoring it would do.
-   *
-   * Nothing is written here. The plan goes on screen first, because the cost of
-   * reaching for the wrong archive is a second loss on top of the first one.
-   */
+  /** Fetch, decrypt and plan; writes nothing. */
   const handleRestore = useCallback(
     async (backupId: string) => {
       if (!encryptionKey) {
@@ -490,17 +442,7 @@ export default function NotesApp() {
     }
   }, [encryptionKey, pendingRestore, restoreFromArchive]);
 
-  /**
-   * Take a backup on a cadence, and prove an old one still opens.
-   *
-   * Both were manual, which meant both were theoretical. `backupDue` and
-   * `verificationDue` hold the decisions so they can be tested without a clock;
-   * this effect only supplies the time and acts on the answer.
-   *
-   * The verification is the half that pays off least visibly and matters most:
-   * an archive that cannot be decrypted looks exactly like one that can, right
-   * up until it is needed.
-   */
+  /** Take scheduled backups and verify old ones. */
   const readyAtRef = useRef(Date.now());
   const autoBackupRunning = useRef(false);
 
@@ -520,10 +462,7 @@ export default function NotesApp() {
           now: Date.now(),
         };
 
-        // `notes` can be a search or tag filter's narrowed results, not the
-        // whole workspace — deciding "no notes yet" from its length would
-        // skip a due backup for as long as the filter stayed applied. The
-        // store's own count is never filtered.
+        // `notes` may be filtered, so ask the store for the count.
         if (backupDue(clock, await getNoteCount()).due) {
           await runCloudBackup(false);
           return;
@@ -570,11 +509,7 @@ export default function NotesApp() {
     utils,
   ]);
 
-  // The list is only rewritten when the autosave lands, up to two seconds after
-  // a keystroke, so the open note's row showed the old title (or "Untitled" for
-  // an emptied one) while the title box showed the new one. The open note is
-  // the one thing on screen that is ahead of the list, so its row takes the
-  // title from it.
+  // The open note is ahead of the list, so its row uses its title.
   const sidebarNotes = useMemo(
     () =>
       currentNote
@@ -585,10 +520,7 @@ export default function NotesApp() {
     [notes, currentNote]
   );
 
-  // These two dialogs are drawn only for an open note, but their flags outlive
-  // it: the shortcut pressed with nothing open, or the note deleted under an
-  // open dialog, left the flag set and the dialog came up on its own over the
-  // next note someone opened.
+  // Clear these flags without a note, or a dialog reopens over the next one.
   useEffect(() => {
     if (currentNote) return;
     setShowShare(false);
@@ -701,13 +633,7 @@ export default function NotesApp() {
     },
   ];
 
-  /**
-   * Turn a chosen template into a note.
-   *
-   * One path for both entry points — the picker in this page's header, and the
-   * hand-off from the landing page via sessionStorage. They used to be the same
-   * code written twice, which is how they would drift.
-   */
+  /** One path for the picker and the landing-page hand-off. */
   const applyTemplate = useCallback(
     async (template: NoteTemplate, customName?: string) => {
       const defaultFolder = folders[0]?.id;
@@ -755,9 +681,7 @@ export default function NotesApp() {
     }
   }, [folders, notes.length, loadAllNotes, searchedQuery]);
 
-  // Emptying the box ends the search. The list is only ever refreshed by
-  // Enter or the button, so without this it went on answering a question nobody
-  // was asking any more until someone pressed Enter on an empty box.
+  // An emptied search box ends the search.
   useEffect(() => {
     if (searchQuery.trim() || !searchedQuery) return;
     setSearchedQuery("");
@@ -846,18 +770,13 @@ export default function NotesApp() {
     }
   }, [getAllNotesForExport, folders]);
 
-  // The selection belongs to the note it was made in. The editor reports it as
-  // it changes, but switching notes changes nothing in the textarea that fires
-  // an event, so without this the assistant would go on working on text from the
-  // note that was just closed.
+  // The selection belongs to its note; switching fires no editor event.
   useEffect(() => {
     setSelectedText("");
     cursorRange.current = null;
   }, [currentNote?.id]);
 
-  // Appended to the note as it is when the transcription arrives, not as it was
-  // when Transcribe was clicked: the reply takes seconds, and whatever was typed
-  // in the meantime is in the note now and not in any copy taken earlier.
+  // Append to the note as it is when the reply arrives.
   const handleVoiceTranscription = useCallback(
     (text: string) => {
       updateCurrentNote(current => ({
@@ -899,9 +818,7 @@ export default function NotesApp() {
       >
         Skip to content
       </a>
-      {/* Backdrop for the sidebar drawer. Below md the sidebar sits over the
-          content rather than beside it — 256px of a 375px phone leaves no room
-          to write in. */}
+      {/* Below md the sidebar overlays the content. */}
       {sidebarOpen && (
         <div
           className="fixed inset-0 z-30 bg-black/50 md:hidden"
@@ -942,9 +859,7 @@ export default function NotesApp() {
         />
       </div>
 
-      {/* Main Content. min-w-0 is load-bearing: a flex child defaults to
-          min-width:auto and refuses to shrink below its content, which is what
-          pushed the search box and the buttons off the screen. */}
+      {/* min-w-0 lets the flex child shrink, or buttons go off screen. */}
       <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
         <h1 className="sr-only">Notes</h1>
 
@@ -1057,17 +972,7 @@ export default function NotesApp() {
                   </DialogContent>
                 </Dialog>
 
-                {/* Downloads a readable JSON file, and says so. It was
-                    labelled "encrypted", which it has never been: the notes
-                    are decrypted in memory and `createBackup` is a
-                    JSON.stringify over them, so the file lands in Downloads in
-                    clear text. Saying otherwise is the worst kind of wrong in
-                    an app built on the content being unreadable at rest —
-                    someone leaves it in a shared folder believing it is sealed.
-                    The format is left alone, because a readable export is
-                    useful and people have these files already; only the claim
-                    is corrected. The cloud backup beside it is the encrypted
-                    one. */}
+                {/* A readable, unencrypted JSON export. */}
                 <button
                   onClick={handleBackup}
                   disabled={isBackingUp}
@@ -1109,9 +1014,7 @@ export default function NotesApp() {
                       </DialogHeader>
 
                       <div className="space-y-4">
-                        {/* Said before the button, not after: a backup that
-                            cannot be read is the thing worth knowing, and it
-                            is invisible until someone needs it. */}
+                        {/* Warn before an unreadable backup is needed. */}
                         {(() => {
                           const health = describeBackupHealth({
                             lastBackupAt: journal.lastBackupAt,
@@ -1308,10 +1211,7 @@ export default function NotesApp() {
                   <Clock className="w-3.5 h-3.5" />
                   Demo {formatTimeRemaining(demoRemaining)}
                 </span>
-                {/* Only where there is a server to sign in to. A deployment
-                    with no API answers this button with the login page's own
-                    "there is no server here", which is a round trip to a dead
-                    end from inside a session that was working. */}
+                {/* Only offer sign-in where there is a server. */}
                 {!serverUnreachable && (
                   <button
                     onClick={handleDemoSignIn}
@@ -1324,9 +1224,7 @@ export default function NotesApp() {
               </>
             )}
 
-            {/* Local-only mode has no countdown to show, but it does have
-                something worth saying: these notes are in this browser and
-                nowhere else, so clearing site data is deleting them. */}
+            {/* Local notes exist only in this browser. */}
             {localOnly && !isAuthenticated && (
               <>
                 <span
@@ -1341,9 +1239,7 @@ export default function NotesApp() {
                   <span className="hidden sm:inline">On this device</span>
                 </span>
 
-                {/* Appears the moment the API starts answering, which is the
-                    only way out of a mode that was entered because it did
-                    not. Signing in retires the mode and keeps the notes. */}
+                {/* Shown once the API answers. */}
                 {serverAnswered && (
                   <button
                     onClick={handleDemoSignIn}
@@ -1492,9 +1388,7 @@ export default function NotesApp() {
             </div>
           </div>
         ) : (
-          // Editor and the AI/voice column. Side by side needs roughly 1024px
-          // to leave the editor a usable width, so below lg they stack and the
-          // whole area scrolls instead of being clipped.
+          // Editor and side column stack below lg.
           <div
             id="main-content"
             role="main"
@@ -1542,15 +1436,8 @@ export default function NotesApp() {
               )}
             </div>
 
-            {/* Right Sidebar with AI and Voice. Full width when stacked; the
-                fixed 320px only applies once there is room beside the editor.
-
-                Signed in only. Every card here calls an `ai.*` procedure, and
-                those are protected — a demo visitor pressing any of the
-                buttons got a 401, which the global handler turns into a trip
-                to the login page. Offering a control that cannot work and
-                ejects you for trying is worse than not offering it. The column
-                itself goes too, rather than leaving a 320px gutter. */}
+            {/* AI and voice need sign-in (a demo would get 401), so hide
+                the whole column. */}
             {currentNote && isAuthenticated && (
               <div className="w-full lg:w-80 shrink-0 flex flex-col gap-4 lg:overflow-y-auto">
                 <AIChatBox
@@ -1618,9 +1505,7 @@ export default function NotesApp() {
         commands={commandPaletteActions}
       />
 
-      {/* Templates. Only mounted while open — its AI drafting panel calls a
-          protected procedure, and mounting it permanently would put that query
-          on every render of the workspace. */}
+      {/* Mounted only while open, as it calls a protected procedure. */}
       {showTemplates && (
         <TemplateSelector
           isOpen={showTemplates}

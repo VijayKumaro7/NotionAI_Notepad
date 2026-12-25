@@ -1,18 +1,4 @@
-/**
- * `URL.createObjectURL` keeps its Blob alive until revoked, not until
- * garbage collected. `exportService.ts` and `TwoFactorSettings.tsx` both
- * revoke theirs immediately after one `<a>` click; this component's URL has
- * to survive for playback and download, so it has to be revoked wherever the
- * recording is discarded instead — on delete, on a successful transcription,
- * and on unmount. Before the fix it was created once per recording and never
- * revoked at all: `setAudioURL("")` drops the component's only reference to
- * it but leaves the browser holding the recording in memory regardless.
- *
- * These tests drive the real component, with `MediaRecorder` and
- * `getUserMedia` stubbed (jsdom has neither) and `URL.createObjectURL` /
- * `revokeObjectURL` spied on rather than mocked away, so a fix that revokes
- * the wrong URL or skips a path still fails these.
- */
+/** Recording URLs must be revoked on delete, transcription and unmount. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -185,16 +171,11 @@ describe("recording lifecycle", () => {
       ).not.toBeNull()
     );
 
-    // No `.stop()` was ever clicked — the recording is still in progress,
-    // with no blob and no URL yet, when the panel goes away (switching
-    // notes, signing out).
+    // Unmounted mid-recording: no blob or URL yet.
     expect(createdURLs).toHaveLength(0);
     unmount();
 
-    // `MediaRecorder.stop()` is synchronous in this fake and fires `onstop`
-    // immediately, which checks `isMountedRef` before creating anything —
-    // so this proves both halves at once: the mic was released, and doing
-    // so didn't leak a URL nothing is left to revoke.
+    // Proves the mic is released without leaking a URL.
     expect(stopTrack).toHaveBeenCalledTimes(1);
     expect(createdURLs).toHaveLength(0);
     expect(revokedURLs).toHaveLength(0);
@@ -222,10 +203,7 @@ describe("transcribing a recording", () => {
       ).not.toBeNull()
     );
 
-    // Delete and Download sit beside the Transcribe/Stop-transcribing
-    // button, not behind it — the panel never disables them while a
-    // transcription is in flight, so this is a real, reachable sequence,
-    // not a contrived race.
+    // Delete stays enabled during transcription, so this race is real.
     fireEvent.click(screen.getByRole("button", { name: /delete recording/i }));
     expect(revokedURLs).toEqual([recordingA]);
 
@@ -242,10 +220,7 @@ describe("transcribing a recording", () => {
     // The stale request for A finally answers.
     resolveTranscribe!({ text: "transcribed A" });
 
-    // Give the resolved promise's .then chain a turn, the same way the
-    // other tests let an async click settle — there is no further UI
-    // transition to wait on if the bug is present, since a wrongly cleared
-    // B looks identical to a correctly-kept B until the URL log is read.
+    // Let the promise chain settle.
     await waitFor(() => expect(transcribeMock).toHaveBeenCalledTimes(1));
     await new Promise(resolve => setTimeout(resolve, 0));
 
@@ -269,10 +244,7 @@ describe("downloading a recording", () => {
   });
 
   it("saves under .m4a, not .webm, when the browser recorded audio/mp4", async () => {
-    // Safari's MediaRecorder: no webm support, mp4 instead. Before the fix the
-    // Blob was always labelled "audio/webm" regardless of what was actually
-    // recorded, so this filename stayed .webm even here — a file that opens
-    // wrong in whatever the OS hands it to, because it isn't webm inside.
+    // Safari records mp4, so the extension must follow.
     fakeRecorderMimeType = "audio/mp4";
     await recordAndStop();
 
@@ -297,12 +269,7 @@ describe("the recorded blob's declared type", () => {
   });
 });
 
-/**
- * The panel is mounted once and stays up while notes are switched, and a
- * transcription takes seconds. The text has to land in the note the recording
- * was made for: before, it was handed to whichever note was open when the reply
- * arrived, built from the content that note had when Transcribe was clicked.
- */
+/** The text goes to the note the recording was made for. */
 describe("a transcription that arrives after the note has changed", () => {
   async function startTranscribing(onTranscription: () => void) {
     let resolveTranscribe: (value: { text: string }) => void;

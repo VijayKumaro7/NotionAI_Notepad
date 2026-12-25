@@ -1,7 +1,4 @@
-/**
- * Guards the layouts a viewport audit fixed: nothing the person needs sits
- * past the edge of a narrow screen, and nothing grows without a cap on a tablet.
- */
+/** Narrow screens must not overflow. */
 import { expect, test } from "@playwright/test";
 import { createBlankNote, openLocalWorkspace } from "./helpers";
 

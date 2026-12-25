@@ -1,12 +1,4 @@
-/**
- * The tag list and the active tag filter follow the notes that carry the tag.
- *
- * `availableTags` was refreshed on load and on an autosave, and by nothing
- * else. Deleting the last note with a tag left that tag in the sidebar, and if
- * the tag was the active filter the list emptied, the "empty means not loaded"
- * reload put the whole workspace back, and the sidebar went on saying the
- * workspace was filtered by a tag nothing carried.
- */
+/** Tags and the active filter follow the notes. */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";

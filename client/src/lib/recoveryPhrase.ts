@@ -1,34 +1,6 @@
 /**
- * Turning the encryption key into something a person can carry.
- *
- * The key is 32 random bytes that never leave the browser that made them. That
- * is the whole design — it is why the server holds ciphertext it cannot read —
- * and it is also why signing in on a second device shows an empty workspace
- * next to a server full of notes nobody can open. This module is the way
- * across: the key, written down.
- *
- * Why this encoding rather than a word list
- * -----------------------------------------
- * BIP39's 24 words would be friendlier to transcribe by hand, and it is the
- * obvious reference point. It also means shipping 2048 words to every visitor
- * for a feature most will use once. The common path here is copy-and-paste or
- * the downloaded file; hand-copying is the fallback, not the norm. So this uses
- * Crockford base32, which needs no table:
- *
- *   - no I, L, O or U, so there is no 1/l, 0/O confusion to make, and no
- *     four-letter word to accidentally spell;
- *   - decoding folds the confusable characters anyway, so someone who writes
- *     "O" where the phrase said "0" is simply right;
- *   - case is irrelevant, spacing is irrelevant, and the grouping is cosmetic.
- *
- * Why a checksum
- * --------------
- * Importing a key is not a read-only act: it replaces the one this browser is
- * using. A mistyped phrase that was accepted would install 32 bytes of noise as
- * the key, and the notes it then wrote would be unreadable by the device that
- * made the phrase. Two bytes of CRC turn that into a message saying there is a
- * typo. It is error *detection*, not correction — it cannot say which character
- * is wrong, and it does not try to.
+ * The encryption key written as a phrase. Crockford base32 (no I, L, O, U;
+ * no word list) with a CRC, so a typo cannot install a wrong key.
  */
 
 /** Crockford's alphabet: the digits and the unambiguous letters. */
@@ -56,13 +28,7 @@ export type PhraseError =
 export type DecodeResult =
   { ok: true; key: Uint8Array } | { ok: false; error: PhraseError };
 
-/**
- * CRC-16/CCITT-FALSE.
- *
- * Chosen over a sum because a sum does not notice transposition, and swapping
- * two characters is the mistake people actually make when copying a long
- * string by eye.
- */
+/** CRC-16/CCITT-FALSE, which catches transpositions, unlike a sum. */
 export function crc16(bytes: Uint8Array): number {
   let crc = 0xffff;
 
@@ -99,13 +65,7 @@ function base32Encode(bytes: Uint8Array): string {
   return output;
 }
 
-/**
- * Fold the characters people substitute, then look up the rest.
- *
- * Crockford's point: O is visually 0, and I and L are visually 1. Accepting
- * them silently is not leniency for its own sake — it means a phrase copied
- * correctly by a human who reads an O as an O still works.
- */
+/** Accept O as 0, and I and L as 1. */
 function symbolValue(character: string): number {
   const upper = character.toUpperCase();
 
@@ -138,10 +98,8 @@ function base32Decode(text: string): Uint8Array | null {
 }
 
 /**
- * The key, as a phrase to write down or paste.
- *
- * Throws on the wrong number of bytes rather than encoding them. A phrase that
- * is not a key is worse than no phrase: it looks like a backup.
+ * Throws on the wrong length: a phrase that is not a key looks like a
+ * backup.
  */
 export function encodeRecoveryPhrase(key: Uint8Array): string {
   if (key.length !== KEY_BYTES) {
@@ -161,14 +119,7 @@ export function encodeRecoveryPhrase(key: Uint8Array): string {
   return (encoded.match(new RegExp(`.{1,${GROUP}}`, "g")) ?? []).join("-");
 }
 
-/**
- * Read a phrase back, or say what is wrong with it.
- *
- * Never throws and never returns a partially-trusted key: the caller gets bytes
- * that passed the checksum, or a reason. The reasons are distinguished because
- * "you have pasted half of it" and "there is a typo in it" call for different
- * things from the person reading the message.
- */
+/** Never throws; returns checksummed bytes or a reason. */
 export function decodeRecoveryPhrase(phrase: string): DecodeResult {
   // Everything that is not a symbol is decoration: the grouping dashes, the
   // spaces and newlines a phrase picks up in an email, the stray tab.

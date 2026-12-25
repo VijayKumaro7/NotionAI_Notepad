@@ -83,9 +83,7 @@ describe("account.requirements", () => {
 });
 
 describe("account.export", () => {
-  // The only id that can reach the query is the session's own. There is no
-  // input to carry someone else's, which is the point: ownership is a shape,
-  // not a check that could be forgotten.
+  // Only the session's id reaches the query.
   it("reads the chats of the signed-in account and no one else's", async () => {
     const { caller, ctx } = createCaller();
     vi.mocked(db.exportChats).mockResolvedValue([
