@@ -1,14 +1,6 @@
 /**
- * Encrypted cloud backup.
- *
- * The archive is built and encrypted in the browser with the user's AES-GCM key
- * before it is uploaded, so the server stores an opaque blob — the same
- * arrangement as note sync. Lose the key and the backup is unreadable; nobody
- * can recover it for you.
- *
- * What the archive holds is `ARCHIVE_NOT_INCLUDED`, kept here for the same
- * reason `lib/dataExport.ts` keeps its own list: a copy that quietly omits
- * something is only discovered to have omitted it once the original is gone.
+ * Backups are encrypted in the browser; lose the key and they are
+ * unreadable. ARCHIVE_NOT_INCLUDED lists what they omit.
  */
 
 import { nanoid } from "nanoid";
@@ -31,11 +23,7 @@ import {
 } from "./restorePlan";
 import type { VerificationOutcome } from "./backupSchedule";
 
-/**
- * Archives written before version history and the bin were carried. They are
- * still readable and still restorable; the fields they lack simply arrive
- * empty.
- */
+/** Older archives lack history and the bin; those arrive empty. */
 export const ARCHIVE_VERSION_LEGACY = "1.0";
 export const ARCHIVE_VERSION = "2.0";
 
@@ -139,41 +127,9 @@ export function restoreSummary(r: RestoreResult): string {
 }
 
 /**
- * Write a decrypted archive back into local storage.
- *
- * Two rules, both learned the hard way elsewhere in this codebase.
- *
- * **Winning must not destroy the loser.** A note edited since the backup was
- * taken is newer than the archive's copy of it, and the old restore wrote over
- * it without a word. Now the local version is kept as a note of its own first —
- * `displacedCopy`, the same shape `conflictCopy` uses for a sync conflict — and
- * only then is the archive's version written. The bin gets the identical
- * treatment via `displacedDeletedCopy`: a note deleted again since the backup
- * was taken is newer than the archive's copy of it too, and a bare
- * `putDeletedNotes(archive.deletedNotes)` used to write straight over it with
- * no comparison at all — the exact failure this function exists to stop,
- * just never extended past the active notes it was written for.
- *
- * **An id does not get to live in both stores.** `planRestore`'s two calls
- * below used to run in total ignorance of each other: an id the archive
- * lists as active that this browser currently has in the bin (deleted since
- * the backup, then un-mentioned by `archive.deletedNotes` because at backup
- * time it hadn't happened yet) was written into the active store while the
- * stale bin row sat there untouched — the same id in both at once. Restoring
- * that ghost bin entry would then clobber the just-restored active note with
- * no comparison, and the 30-day cleanup deleting the ghost would take the
- * active note's version history with it, since both are looked up by the
- * same id. `siblingStoreIds`, passed into both `planRestore` calls, is what
- * lets a `"elsewhere"` disposition catch this before anything is written.
- *
- * **A restore has to survive the next sync.** Timestamps used to be preserved,
- * on the reasoning that a restore should not win every later comparison. The
- * consequence was that it won none: the server still held the newer copy, the
- * merge read it as a clean win because the baseline agreed with it, and the
- * restored content was replaced with no conflict reported and no copy kept — a
- * restore that undid itself, quietly, some seconds after it said it had worked.
- * Restoring is a deliberate act, so what it writes is dated now and propagates
- * like any other edit.
+ * Restore an archive. A newer local note or bin entry is kept as a copy
+ * first; an id must not end up in both stores; restored notes are dated now
+ * so sync does not revert them.
  */
 export async function restoreArchive(
   archive: BackupArchive,
@@ -286,14 +242,7 @@ export function formatBackupSize(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-/**
- * Prove a stored archive can still be opened and would restore something.
- *
- * Decryption alone is not the whole question — a blob that decrypts to
- * something which is not an archive is just as useless on the day it is needed
- * — so the shape is checked too, by the same `decryptBackup` a restore would
- * use. Whatever a restore would choke on, this chokes on first, months earlier.
- */
+/** Check a stored archive decrypts and has the right shape. */
 export async function verifyBackup(
   payload: string,
   key: CryptoKey,

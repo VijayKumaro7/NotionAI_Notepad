@@ -1,25 +1,6 @@
 /**
- * What this device and the server last agreed a note said.
- *
- * Last-write-wins needs this and does not have it. Given a local note and a
- * remote one with different timestamps, `updatedAt` alone cannot tell you
- * which of two very different things happened:
- *
- *   - the remote is newer because another device edited and this one did not,
- *     so taking the remote copy loses nothing; or
- *   - both devices edited since they last agreed, so taking the remote copy
- *     destroys writing that only exists here.
- *
- * The two are indistinguishable without a third number: the `updatedAt` this
- * device last reconciled with the server. If the local note still carries that
- * number, this device has not touched it. If the remote does, the other side
- * has not. If neither does, both edited, and somebody's work is about to be
- * thrown away.
- *
- * It is per-device state, not per-account — "what *I* last agreed to" — so it
- * belongs in this browser and is never synced. localStorage rather than
- * IndexedDB because it is one number per note and has to be readable during a
- * merge without awaiting a transaction.
+ * The `updatedAt` last agreed with the server, per note. It tells a
+ * one-sided edit from a conflict. Per device, never synced.
  */
 
 const STORAGE_KEY = "notepad-sync-baselines";
@@ -28,11 +9,8 @@ const STORAGE_KEY = "notepad-sync-baselines";
 export type Baselines = Record<string, number>;
 
 /**
- * Reading has to survive a browser that refuses storage, a key holding
- * something that is not JSON, and JSON that is not the shape expected — a
- * corrupt baseline file must not take sync down with it. An empty map is the
- * safe answer: every note then looks like a possible conflict, and a conflict
- * keeps both sides.
+ * Unreadable or malformed storage gives an empty map, which keeps both
+ * sides.
  */
 export function readBaselines(): Baselines {
   let raw: string | null = null;
@@ -67,10 +45,7 @@ export function writeBaselines(baselines: Baselines): void {
   }
 }
 
-/**
- * The agreement reached for one note. Pure, so the rules above can be tested
- * without a browser.
- */
+/** Record agreement for one note. */
 export function agree(
   baselines: Baselines,
   id: string,
@@ -79,9 +54,7 @@ export function agree(
   return { ...baselines, [id]: updatedAt };
 }
 
-/** A note that is gone has nothing left to agree about. Left behind, its
- *  baseline would outlive it and a note later created with the same id — a
- *  restore from the recycle bin — would inherit a stale agreement. */
+/** Drop it, or a restored note with the same id inherits it. */
 export function forget(baselines: Baselines, id: string): Baselines {
   if (!(id in baselines)) return baselines;
   const next = { ...baselines };
@@ -89,10 +62,7 @@ export function forget(baselines: Baselines, id: string): Baselines {
   return next;
 }
 
-/**
- * Drop baselines for notes this device no longer has and the server no longer
- * sends. Without this the map grows for the life of the browser profile.
- */
+/** Prune, or the map grows forever. */
 export function prune(
   baselines: Baselines,
   liveIds: Iterable<string>

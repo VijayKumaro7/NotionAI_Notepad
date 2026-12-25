@@ -1,20 +1,4 @@
-/**
- * Note titles, and whether they are actually encrypted.
- *
- * Content has been encrypted at rest since this app had encryption at all;
- * title was not — not in the notes store, not in the bin, not in version
- * history. The server never saw the gap (the whole note, title included, is
- * JSON-stringified and encrypted as one opaque blob before it is synced), but
- * locally a title sat in IndexedDB in the clear next to ciphertext it was
- * supposedly protecting, in an app whose whole premise is that nothing here
- * is readable at rest.
- *
- * So the assertions below are of the same two kinds `versionEncryption.test.ts`
- * uses for content: that a title really is ciphertext once it is saved, and
- * that every path which reads one back still works — including for a title
- * already sitting in plaintext in someone's browser, which is real writing
- * and cannot be refused or garbled just because this field is encrypted now.
- */
+/** Titles are encrypted in every store, and old plaintext titles still read. */
 
 import { beforeEach, describe, expect, it } from "vitest";
 import { nanoid } from "nanoid";
@@ -124,9 +108,7 @@ describe("reading notes back", () => {
   });
 
   it("still reads a title written before this field was encrypted", async () => {
-    // Exactly the shape every existing note has the moment this feature
-    // ships: content genuinely encrypted, title plaintext, both under the
-    // one `isEncrypted` flag.
+    // Existing notes: encrypted content, plaintext title.
     const subject = note({ title: "Legacy title" });
     await saveNote(subject, key);
 
@@ -230,9 +212,7 @@ describe("version history", () => {
   });
 
   it("restores the decrypted title, not ciphertext, onto the live note", async () => {
-    // The dangerous case: `restoreNoteVersion` reading a version's title raw
-    // would write the version's ciphertext title literally into the note —
-    // the same class of bug this codebase already fixed once for content.
+    // Restore must not write a ciphertext title.
     const subject = note({ title: "Original title", content: "original" });
     await saveNote(subject, key);
     const version1 = await createNoteVersion(subject.id, subject, "edit", key);

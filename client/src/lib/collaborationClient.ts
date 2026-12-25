@@ -56,12 +56,7 @@ const FLUSH_INTERVAL_MS = 1000;
 /** A client that keeps trying should not be polite for ever or rude at once. */
 const RECONNECT_BASE_MS = 1_000;
 const RECONNECT_MAX_MS = 30_000;
-/**
- * About eight minutes of trying (1s, 2s, 4s, 8s, 16s, then 30s each). The old
- * limit of five was thirty-one seconds, shorter than a deploy, after which the
- * client stopped for good and a shared note went quiet until a reload. A tab
- * whose connection is refused every time still stops, eventually.
- */
+/** About eight minutes of retries, enough to outlast a deploy. */
 const MAX_RECONNECT_ATTEMPTS = 20;
 const REFUSED = new Set([
   CLOSE_UNAUTHENTICATED,
@@ -69,12 +64,7 @@ const REFUSED = new Set([
   CLOSE_BAD_ROOM,
 ]);
 
-/**
- * How long to wait before attempt number `attempt` (1-based): doubling from a
- * second, capped, and then spread between half and all of that. Without the
- * spread every client a deploy disconnected retries at the same instant, and
- * again at the next power of two, against a server that is only just starting.
- */
+/** Exponential backoff with jitter, so clients do not reconnect in step. */
 export function reconnectDelayMs(
   attempt: number,
   random = Math.random
@@ -86,17 +76,10 @@ export function reconnectDelayMs(
   return ceiling / 2 + (random() * ceiling) / 2;
 }
 
-/**
- * The most one folded update may grow to, in the base64 characters that go on
- * the wire. The server refuses a frame over 256KB and closes the socket, so
- * folding stops well short of that and starts a new update instead.
- */
+/** Cap for a folded update; the server closes frames over 256KB. */
 const MAX_FOLDED_UPDATE_CHARS = 64 * 1024;
 
-/**
- * Two updates as one, or null if they should stay two: too big together, or
- * not something Yjs can read (the caller then keeps them as they are).
- */
+/** Merge two updates, or null if too large or unreadable. */
 function foldUpdates(first: string, second: string): string | null {
   if (first.length + second.length > MAX_FOLDED_UPDATE_CHARS) return null;
   try {
@@ -114,39 +97,22 @@ export class CollaborationClient {
   private userId: string;
   private userColor: string;
   /**
-   * Document updates waiting for a connection. Nothing else is queued: a
-   * cursor move or a sync request is stale by the time it could be delivered,
-   * and a long offline stretch of them in front of the real edits is a burst the
-   * server's rate limit throws away, edits included.
+   * Only document updates are queued; stale cursor and sync messages would
+   * crowd them out of the server's rate limit.
    */
   private messageQueue: CollaborationMessage[] = [];
   private flushTimer: ReturnType<typeof setTimeout> | null = null;
   private isConnected = false;
   private reconnectAttempts = 0;
   private wsUrl: string | null = null;
-  /**
-   * Set when the server closed the socket on purpose (see REFUSED), so waking
-   * up does not ask again; cleared by the next connection that opens.
-   */
+  /** The server refused this client; do not reconnect on wake. */
   private refused = false;
   private heartbeatInterval: NodeJS.Timeout | null = null;
-  /**
-   * The timer from a scheduled attemptReconnect(), so disconnect() can
-   * cancel it. Without this handle, a reconnect scheduled by a drop that
-   * happened moments earlier still fires after disconnect() — closedByUs
-   * guards the synchronous case (a close triggering an immediate reconnect
-   * attempt), not an already-pending one — and connect() unconditionally
-   * clears closedByUs at its own start, so the stale timer reopens exactly
-   * the connection disconnect() just closed.
-   */
+  /** Kept so disconnect() can cancel a reconnect already scheduled. */
   private reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
   private presenceUsers: Map<string, CollaborationUser> = new Map();
   private contentVersion = 0;
-  /**
-   * Set by disconnect() so the close handler can tell a deliberate teardown
-   * from a dropped connection. Without it, leaving a shared note reconnected a
-   * second later and kept heartbeating into a room nobody was in.
-   */
+  /** Distinguishes a deliberate disconnect from a dropped one. */
   private closedByUs = false;
 
   constructor(config: CollaborationClientConfig) {
@@ -170,11 +136,8 @@ export class CollaborationClient {
         // Identity comes from the session cookie the browser sends with the
         // upgrade; nothing about who we are travels in the query string.
         url.searchParams.append("room", this.config.room);
-        // A link token is a credential, so it goes in a header (the WebSocket
-        // subprotocol list) and not the URL, which ends up in access logs and
-        // browser history. The server selects `notepad.v1` and never echoes it.
-        // A token that is not valid in a header falls back to the old query
-        // parameter rather than leaving that link unable to connect.
+        // The link token goes in the WebSocket subprotocol, not the URL, which
+        // gets logged. Invalid header values fall back to the query.
         const token = this.config.linkToken;
         const inHeader = token && /^[A-Za-z0-9_-]{1,128}$/.test(token);
         if (token && !inHeader) {
@@ -335,13 +298,7 @@ export class CollaborationClient {
     }
   }
 
-  /**
-   * Keep an update for later. Every keystroke is its own CRDT update, so a long
-   * stretch offline was hundreds of them, held without limit and let out thirty
-   * a second. Updates commute and merge, so one that follows another in the
-   * queue is folded into it; the queue then holds roughly what changed, not how
-   * many keys it took.
-   */
+  /** Fold offline updates together so the queue stays small. */
   private queueUpdate(message: CollaborationMessage): void {
     const last = this.messageQueue[this.messageQueue.length - 1];
     if (last && last.type === "update") {
@@ -432,11 +389,7 @@ export class CollaborationClient {
     this.config.onCursorUpdate?.(payload);
   }
 
-  /**
-   * Let the queue out a batch at a time. The server accepts 60 messages a
-   * second from one connection and silently drops the rest, so the queue goes
-   * out at half that, and the remainder waits for the next second.
-   */
+  /** Flush at half the server's 60/s limit, which silently drops the excess. */
   private flushMessageQueue(): void {
     this.cancelFlush();
 
@@ -493,13 +446,7 @@ export class CollaborationClient {
     }
   }
 
-  /**
-   * The browser saying the world changed: the network is back, or the tab is in
-   * front again after the laptop slept. The backoff above is for a server that
-   * is briefly away; it has either run out by now or has up to half a minute
-   * left, and neither is a reason to leave someone editing alone once whatever
-   * was in the way is gone. So try now, with a fresh budget.
-   */
+  /** On reconnect or tab focus, retry at once with a fresh budget. */
   private wake = (): void => {
     if (this.closedByUs || this.refused || !this.wsUrl) return;
     if (this.isConnected) return;

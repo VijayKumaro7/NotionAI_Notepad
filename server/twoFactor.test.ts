@@ -25,11 +25,7 @@ const {
 const { decryptSecret, decryptSecretAged, hashRecoveryCode, totp } =
   await import("./totp");
 
-/**
- * A stand-in for the two-factor tables. Behaviour matters here — half of what
- * is being tested is the ordering between a check and a write — so the mocks
- * are wired to a real store rather than returning fixed values.
- */
+/** A stateful fake, since ordering matters. */
 type Enrollment = {
   secret: string;
   confirmedAt: Date | null;
@@ -220,9 +216,7 @@ describe("verifySecondFactor", () => {
     ).resolves.toEqual({ usedRecoveryCode: false });
   });
 
-  // The guard used to be a read followed by a write, so two requests arriving
-  // together both saw the step unspent and both were let in. The claim is now a
-  // conditional UPDATE and only one can win it.
+  // Claiming a step is atomic.
   it("lets exactly one of two simultaneous requests through with the same code", async () => {
     await enroll();
     const code = totp(phoneSecret(), Date.now() + 30_000);

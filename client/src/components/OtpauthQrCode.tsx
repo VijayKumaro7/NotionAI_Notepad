@@ -8,17 +8,8 @@ interface OtpauthQrCodeProps {
 }
 
 /**
- * The enrolment QR code.
- *
- * The encoder is loaded on demand rather than imported at the top. This panel
- * is opened once in an account's lifetime; bundling a QR encoder into the main
- * chunk would make every page load pay for it. Same arrangement as the PDF
- * export.
- *
- * Rendered light-on-white in both themes and given a white surround. That is
- * not an oversight about dark mode: phone cameras expect dark modules on a
- * light field, and an inverted code with no quiet zone is one many scanners
- * simply will not read.
+ * The encoder is loaded on demand. Always dark on white with a quiet zone,
+ * or cameras fail to scan.
  */
 export function OtpauthQrCode({ value, size = 176 }: OtpauthQrCodeProps) {
   const [dataUrl, setDataUrl] = useState<string | null>(null);

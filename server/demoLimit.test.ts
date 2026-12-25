@@ -130,9 +130,7 @@ describe("behind a proxy", () => {
     expect(throughProxy).toBe(direct);
   });
 
-  // The entry the trusted proxy appended, not the one the caller sent. This is
-  // the whole point of counting hops: everything to the left of that is text
-  // the client chose.
+  // Use the entry the trusted proxy appended.
   it("ignores entries the caller prepended to the header", () => {
     const honest = visitorHash(
       request({ ip: "10.0.0.1", forwarded: "198.51.100.7" })

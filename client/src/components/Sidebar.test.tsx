@@ -1,15 +1,6 @@
 /**
- * Firefox refuses to start an HTML5 drag at all unless `dataTransfer.setData`
- * is called during `dragstart` — a spec requirement Chrome does not enforce,
- * which is exactly why a Chromium-only sandbox like this one would never
- * catch it. `handleNoteDragStart` and `handleFolderDragStart` tracked the
- * dragged item entirely through React state and never called `setData`, so
- * dragging a note or folder would silently fail to even begin in Firefox,
- * with every drop handler here unreachable as a result.
- *
- * jsdom does not implement a real `DataTransfer`, so `fireEvent.dragStart`
- * is given a fake one to spy on — this is testing that the component calls
- * the API correctly, not that jsdom's drag-and-drop matches a real browser's.
+ * Firefox needs setData to start a drag; a fake DataTransfer checks the
+ * call.
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -108,10 +99,7 @@ describe("an empty folder's message", () => {
   });
 
   it("says 'No matches' instead, once a search has returned nothing", () => {
-    // `notes` here is what a search already filtered to zero, not a
-    // genuinely empty folder — reusing the same "No notes" text for both
-    // reads as every folder in the workspace being empty, which a search
-    // finding nothing is not.
+    // An empty search result is not an empty folder.
     const props = baseProps();
     render(<Sidebar {...props} notes={[]} searchActive />);
 
@@ -173,9 +161,7 @@ describe("a row's buttons while the pointer is on it", () => {
 
     fireEvent.mouseEnter(row);
     fireEvent.focus(titleButton());
-    // What clicking "New note in this folder" does: focus moves on to the
-    // editor. The pointer is still on the row, and mouseenter will not fire
-    // for it again.
+    // Focus moves to the editor while the pointer stays on the row.
     fireEvent.blur(titleButton(), { relatedTarget: document.body });
 
     expect(deleteButton()).not.toBeNull();

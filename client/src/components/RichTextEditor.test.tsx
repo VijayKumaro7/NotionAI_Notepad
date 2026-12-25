@@ -1,18 +1,4 @@
-/**
- * ShortcutsModal lists the whole Formatting category — Bold, Italic,
- * Underline, Code, Heading 1/2/3, Bullet List, Numbered List, Quote — with a
- * platform-correct key combo next to each, as though pressing it does
- * something. None of them did: the global handler in useKeyboardShortcuts
- * only lets `help`/`command-palette`/`open-search` through while focus sits
- * in a textarea, and NotesApp never registered the rest regardless. The
- * editor's own `<textarea>` is the one place focus for typing actually
- * reaches, so it is the one place that can make the advertised keys real.
- *
- * The toolbar buttons already did the right insertMarkdown call on click;
- * this is the same action, reached from the keyboard instead, through the
- * same `formattingActions` map the keyboard handler and the toolbar buttons
- * both read from.
- */
+/** Advertised Formatting shortcuts must work in the textarea. */
 
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -202,12 +188,7 @@ describe("undo and redo shortcuts reaching the textarea", () => {
   });
 });
 
-/**
- * A parent that does what the real one does: it applies the editor's `onChange`
- * and can also change the content, or switch notes, on its own. The editor is a
- * controlled component, so a test that never feeds `onChange` back is not
- * modelling anything the app does.
- */
+/** Feeds onChange back, like the real parent of this controlled component. */
 type HostApi = {
   calls: string[];
   setContent: (content: string) => void;
@@ -257,13 +238,7 @@ const undoKey = () =>
 const redoKey = () =>
   fireEvent.keyDown(getTextarea(), { key: "Z", ctrlKey: true, shiftKey: true });
 
-/**
- * The editor is mounted once and shown for whichever note is open: nothing
- * remounts it on a switch. Its undo history and its counts were state seeded
- * from the first note's content, so after a switch undo could write the
- * previous note's text into the new one, and the counts described a note that
- * was no longer there.
- */
+/** Undo history and counts must not carry across notes. */
 describe("switching notes", () => {
   it("does not undo into the previous note's text", () => {
     setPlatform("Win32");
@@ -315,12 +290,8 @@ describe("counts", () => {
 });
 
 /**
- * What the AI assistant treats as "the selected text". It used to come from the
- * page's `mouseup`, through `window.getSelection()`: a selection made with the
- * keyboard never arrived, one that was then edited away stayed behind, and
- * Firefox does not report text selected inside a textarea through that API at
- * all. The textarea's own `select` event covers mouse and keyboard alike, and
- * `selectionStart`/`selectionEnd` work everywhere.
+ * Selection comes from the textarea's select event, not
+ * window.getSelection().
  */
 describe("reporting the selection", () => {
   it("reports the selected text from the textarea itself", () => {
@@ -378,13 +349,7 @@ describe("reporting the selection", () => {
   });
 });
 
-/**
- * The parent changes the content without the editor typing anything: an AI
- * insertion, a voice transcription, a restored version, a sync. The history only
- * learned about the editor's own typing, so undo stepped over those changes, and
- * when nothing had been typed yet it was disabled outright — the person could
- * not take back an insertion they did not want.
- */
+/** Outside content changes must be undoable. */
 describe("a change the editor did not make", () => {
   it("can be undone", () => {
     setPlatform("Win32");

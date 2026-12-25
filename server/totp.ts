@@ -1,28 +1,6 @@
 /**
- * Two-step verification primitives.
- *
- * TOTP as specified in RFC 6238 (which is HOTP, RFC 4226, with a time-derived
- * counter): SHA-1, six digits, a thirty-second step. Those parameters are not a
- * choice — they are what Google Authenticator, 1Password, Authy and the rest
- * assume when they scan a QR code, and deviating means codes that do not match.
- *
- * Everything here is built on node's crypto module. There is no dependency to
- * add and nothing to keep patched, and the algorithm is small enough to read in
- * one sitting.
- *
- * Three things are deliberate and worth not undoing:
- *
- *   - Comparisons of anything secret go through timingSafeEqual. A byte-by-byte
- *     `===` on a six-digit code leaks, over enough attempts, how many leading
- *     digits were right.
- *   - Verification returns the time step it matched, and the caller is expected
- *     to store it and refuse anything at or below it. Without that, a code
- *     shoulder-surfed or captured from a phishing page stays usable for the rest
- *     of its window.
- *   - The shared secret is encrypted before it reaches the database, so a leaked
- *     dump is not a set of working second factors. The key is derived from
- *     JWT_SECRET, which means rotating that value invalidates every enrolment —
- *     the same bargain already made for session cookies.
+ * TOTP (RFC 6238): constant-time comparison, single-use steps, secrets
+ * encrypted under JWT_SECRET.
  */
 
 import { deriveKey, secretsInOrder } from "./_core/signingSecrets";
@@ -41,12 +19,7 @@ export const TOTP_STEP_SECONDS = 30;
 /** Digits in a generated code. */
 export const TOTP_DIGITS = 6;
 
-/**
- * Steps either side of the present that are accepted. One step is ±30 seconds,
- * which covers a phone whose clock has drifted and the person who starts typing
- * as the code rolls over. Widening this widens the window an intercepted code
- * stays useful for.
- */
+/** One step either side, for clock drift. */
 export const TOTP_WINDOW = 1;
 
 /** Recovery codes handed out when two-step verification is switched on. */
@@ -104,10 +77,7 @@ export function base32Decode(encoded: string): Buffer {
   return Buffer.from(bytes);
 }
 
-/**
- * A fresh shared secret, base32 encoded. Twenty bytes is the SHA-1 block size
- * and what RFC 4226 recommends.
- */
+/** Twenty bytes, per RFC 4226. */
 export function generateSecret(): string {
   return base32Encode(randomBytes(20));
 }
@@ -125,18 +95,8 @@ export function hotp(
   const counterBytes = Buffer.alloc(8);
   counterBytes.writeBigUInt64BE(BigInt(counter));
 
-  // HMAC-SHA-1, and it has to be. RFC 4226 defines HOTP over HMAC-SHA-1, and
-  // every authenticator app people actually have — Google Authenticator, iOS
-  // Passwords, most password managers — ignores the `algorithm` parameter in
-  // the otpauth:// URI and assumes SHA-1. Choosing SHA-256 here would produce
-  // codes no enrolled device could generate.
-  //
-  // A static scanner reads "sha1" and reports a broken algorithm; the reason
-  // that does not apply here is that SHA-1's weakness is collision resistance,
-  // and nothing in HOTP depends on it. This is a MAC over an eight-byte
-  // counter under a 160-bit secret, truncated to six digits — an attack needs
-  // a preimage or a key recovery against HMAC-SHA-1, and neither exists. See
-  // SECURITY.md, "Two-step verification".
+  // SHA-1 is required by authenticator apps; HMAC does not depend on collision
+  // resistance (see SECURITY.md).
   const digest = createHmac("sha1", key).update(counterBytes).digest();
 
   // Dynamic truncation: the low nibble of the last byte picks the offset.
@@ -165,9 +125,7 @@ export function safeEqual(a: string, b: string): boolean {
   const bufferA = Buffer.from(a, "utf8");
   const bufferB = Buffer.from(b, "utf8");
 
-  // timingSafeEqual throws on a length mismatch, and the throw itself is the
-  // leak it is meant to avoid. Comparing each against itself keeps the work
-  // constant, then the length difference decides the result.
+  // timingSafeEqual throws on length mismatch.
   if (bufferA.length !== bufferB.length) {
     timingSafeEqual(bufferA, bufferA);
     return false;
@@ -180,13 +138,7 @@ export type VerifyResult =
   /** The step the code matched. Store it; reject anything at or below it next time. */
   { valid: true; step: number } | { valid: false };
 
-/**
- * Check a submitted code against the secret.
- *
- * `lastUsedStep` is the step of the last code this account successfully used.
- * Passing it makes each code single-use: a code captured in flight cannot be
- * replayed for the remainder of its thirty seconds.
- */
+/** `lastUsedStep` makes codes single use. */
 export function verifyTotp(
   secret: string,
   code: string,
@@ -218,11 +170,7 @@ export function verifyTotp(
   return { valid: false };
 }
 
-/**
- * The otpauth:// URI an authenticator app reads from a QR code. The label
- * carries the issuer twice by convention — once in the path, once as a
- * parameter — because apps disagree about which one they read.
- */
+/** The issuer appears twice because apps differ. */
 export function otpauthUrl(options: {
   secret: string;
   account: string;
@@ -240,10 +188,7 @@ export function otpauthUrl(options: {
   return `otpauth://totp/${encodeURIComponent(label)}?${params.toString()}`;
 }
 
-/**
- * Recovery codes, for the phone that was lost or wiped. Formatted in two groups
- * so they can be read aloud and typed without losing your place.
- */
+/** Grouped for reading aloud. */
 export function generateRecoveryCodes(count = RECOVERY_CODE_COUNT): string[] {
   const codes: string[] = [];
 
@@ -261,14 +206,8 @@ export function generateRecoveryCodes(count = RECOVERY_CODE_COUNT): string[] {
 }
 
 /**
- * Stored form of a recovery code.
- *
- * A single SHA-256, not a password hash. That is the right call here and not a
- * shortcut: these codes are fifty bits of uniform randomness that nobody
- * chooses, remembers, or reuses, so there is no dictionary to run and brute
- * force is the only avenue. Stretching would buy nothing against that and cost
- * on every verification. Passwords, which people pick and reuse, would need
- * argon2 or scrypt — but there are no passwords in this app.
+ * A single SHA-256 suffices for random codes; do not use this for
+ * passwords.
  */
 export function hashRecoveryCode(code: string): string {
   return createHmac("sha256", secretKey("recovery-codes"))
@@ -276,11 +215,7 @@ export function hashRecoveryCode(code: string): string {
     .digest("hex");
 }
 
-/**
- * Every form the code may be stored in: under JWT_SECRET, and under
- * JWT_SECRET_PREVIOUS for codes issued before a rotation. Look a code up by
- * each; store new ones with hashRecoveryCode alone.
- */
+/** Hashes under the current and previous secrets. */
 export function recoveryCodeHashes(code: string): string[] {
   return secretKeys("recovery-codes").map(key =>
     createHmac("sha256", key).update(normalizeRecoveryCode(code)).digest("hex")
@@ -292,11 +227,7 @@ export function normalizeRecoveryCode(code: string): string {
   return code.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
-/**
- * A purpose-scoped key derived from JWT_SECRET. Separate purposes get separate
- * keys from HKDF's info parameter, so the key encrypting secrets is not the key
- * hashing recovery codes.
- */
+/** HKDF gives each purpose its own key. */
 function secretKey(purpose: string): Buffer {
   const secret = process.env.JWT_SECRET ?? "";
   if (!secret) {
@@ -308,23 +239,13 @@ function secretKey(purpose: string): Buffer {
   return deriveKey(secret, purpose);
 }
 
-/**
- * The same key from each secret a stored value may have been made under, newest
- * first (JWT_SECRET, then JWT_SECRET_PREVIOUS). Reading tries them all; writing
- * only ever uses the first.
- */
+/** Current then previous; write with the first only. */
 function secretKeys(purpose: string): Buffer[] {
   secretKey(purpose);
   return secretsInOrder().map(secret => deriveKey(secret, purpose));
 }
 
-/**
- * Encrypt a TOTP secret for storage. AES-256-GCM, random 12-byte nonce, output
- * `v1.<nonce>.<tag>.<ciphertext>` in base64url.
- *
- * The version prefix is there so a future change of scheme can be recognised
- * rather than guessed at.
- */
+/** AES-256-GCM, `v1.<nonce>.<tag>.<ciphertext>`. */
 export function encryptSecret(plaintext: string): string {
   const nonce = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", secretKey("totp-secret"), nonce);
@@ -346,11 +267,7 @@ export function decryptSecret(stored: string): string {
   return decryptSecretAged(stored).plaintext;
 }
 
-/**
- * decryptSecret, also saying whether it took the current key. `current: false`
- * means the secret was sealed before a rotation and should be sealed again with
- * encryptSecret, so JWT_SECRET_PREVIOUS can eventually be dropped.
- */
+/** `current: false` means it should be re-sealed. */
 export function decryptSecretAged(stored: string): {
   plaintext: string;
   current: boolean;

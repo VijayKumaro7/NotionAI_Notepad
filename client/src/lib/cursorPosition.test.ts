@@ -1,16 +1,4 @@
-/**
- * `cursorPixelPosition` exists because a `<textarea>`'s text is never DOM
- * content: `LiveCursors` used to read `editor.textContent` off the textarea's
- * wrapper, which is always empty, so every collaborator's cursor rendered at
- * a fixed point regardless of where they actually were.
- *
- * jsdom does not lay out real text, so none of this can prove where a
- * wrapped line actually breaks — that is left to a real browser, same as
- * other text-reflow bugs in this codebase. What is tested here is the
- * plumbing around that: which element's text and scroll position feed the
- * measurement, and the arithmetic that turns a raw screen measurement into a
- * position relative to the positioned ancestor `LiveCursors` draws into.
- */
+/** Tests the measurement plumbing; real wrapping needs a browser. */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cursorPixelPosition } from "./cursorPosition";
@@ -33,13 +21,7 @@ function rectAt(left: number, top: number): DOMRect {
   } as DOMRect;
 }
 
-/**
- * Lays text out as `CHAR_WIDTH` px per character on one line — enough to
- * tell which text and how much of it was measured, without claiming to
- * reproduce a real browser's word-wrap. One spy for the whole test: a second
- * `vi.spyOn` on an instance whose method already resolves to this one would
- * not layer on top of it, it would reconfigure the same shared mock.
- */
+/** Fixed-width fake layout; one spy per test. */
 function stubLayout(container: HTMLElement, containerRect?: DOMRect) {
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
     function (this: Element) {
@@ -53,12 +35,7 @@ function stubLayout(container: HTMLElement, containerRect?: DOMRect) {
   );
 }
 
-/**
- * `getComputedStyle` reads an empty string for every property of an element
- * that was never attached to the document — not "0px", an empty string,
- * which `parseFloat` turns into `NaN` and the `|| 0` fallback then hides as
- * if nothing had been set. Padding and border only resolve once attached.
- */
+/** Computed styles are empty unless attached. */
 function buildTextarea(value: string): {
   container: HTMLDivElement;
   textarea: HTMLTextAreaElement;
@@ -81,9 +58,7 @@ describe("cursorPixelPosition", () => {
     const { container, textarea } = buildTextarea("hello world");
     stubLayout(container);
 
-    // A textarea's value never shows up as text content anywhere in the DOM
-    // — this is what the fixed-position bug came from. Proving the function
-    // used `.value` is proving the bug is gone.
+    // Must use `.value`, not textContent.
     expect(container.textContent).toBe("");
 
     const { x, y } = cursorPixelPosition(textarea, container, 5);

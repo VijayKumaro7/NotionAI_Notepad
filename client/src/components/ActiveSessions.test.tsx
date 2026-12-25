@@ -1,9 +1,4 @@
-/**
- * The device list is only worth anything if it is honest. A list that failed
- * to load must not read as "no other devices", the current device must not
- * offer to sign itself out, and the bulk button must only exist when there is
- * something else to sign out.
- */
+/** A failed list must not read as "no other devices"; no self sign-out. */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";

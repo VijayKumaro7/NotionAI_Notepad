@@ -68,25 +68,10 @@ function writeToLogFile(source: LogSource, entries: unknown[]) {
   trimLogFile(logPath, MAX_LOG_SIZE_BYTES);
 }
 
-/**
- * Where the browser-side collector script lives.
- *
- * Not `client/public/`. Everything in that directory is copied verbatim into
- * `dist/public` by a production build, so the collector — 25KB of development
- * tooling — was being published and served on the live site, reachable by
- * anyone who guessed the path, despite the script tag below never being
- * injected outside development. Keeping it outside the published directory and
- * serving it from the dev middleware means it exists exactly where it is used.
- */
+/** Kept outside client/public, which is copied into production builds. */
 const DEV_ASSET_DIR = path.join(PROJECT_ROOT, "client", "dev", "manus");
 
-/**
- * Vite plugin to collect browser debug logs
- * - GET  /__manus__/debug-collector.js: the collector itself, development only
- * - POST /__manus__/logs: Browser sends logs, written directly to files
- * - Files: browserConsole.log, networkRequests.log, sessionReplay.log
- * - Auto-trimmed when exceeding 1MB (keeps newest entries)
- */
+/** Dev-only browser log collector under /__manus__/. */
 function vitePluginManusDebugCollector(): Plugin {
   return {
     name: "manus-debug-collector",
@@ -111,9 +96,7 @@ function vitePluginManusDebugCollector(): Plugin {
     },
 
     configureServer(server: ViteDevServer) {
-      // GET /__manus__/debug-collector.js: served from client/dev rather than
-      // from the published asset directory. The path the browser asks for is
-      // unchanged, so nothing about the dev experience moves.
+      // Served from client/dev.
       server.middlewares.use(
         "/__manus__/debug-collector.js",
         (_req, res, next) => {
@@ -180,10 +163,7 @@ function vitePluginManusDebugCollector(): Plugin {
   };
 }
 
-// The Manus runtime and the JSX source-location plugin are development tooling.
-// Both default to running in every build, which inlined a 358 kB script into the
-// production index.html and stamped data-loc attributes onto every element.
-// apply: "serve" keeps them in the dev server only.
+// Dev-server only; these bloat production builds.
 const devOnly = (plugin: Plugin): Plugin => ({ ...plugin, apply: "serve" });
 
 const plugins = [

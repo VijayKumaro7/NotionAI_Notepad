@@ -41,24 +41,9 @@ interface AccountSettingsProps {
 }
 
 /**
- * The account panel, which is mostly one irreversible button.
- *
- * Two decisions worth knowing about:
- *
- * The proof is asked for up front. `account.requirements` says whether this
- * account has a second factor or a password, so the form can show the right
- * field the first time rather than refusing once and then explaining what it
- * actually wanted.
- *
- * The browser's own copy is offered, not assumed. Deleting the account removes
- * what the server holds — for notes, ciphertext it could never read — while the
- * readable copy sits in IndexedDB on this machine. Wiping it silently would
- * destroy notes that were never synced anywhere; not mentioning it would leave
- * someone believing their notes were gone when the plainest copy is still here.
- *
- * Downloading everything sits directly above deleting everything, on purpose.
- * They are the same question asked twice, and the only honest order to offer
- * them in is that one.
+ * Account panel. Ask for the proof (password or 2FA) up front. Offer to
+ * wipe the local copy rather than assume it, and put "download everything"
+ * above delete.
  */
 export function AccountSettings({
   open,
@@ -105,10 +90,7 @@ export function AccountSettings({
           : `Account deleted, along with ${summary.notes} synced notes.`
       );
 
-      // A full load rather than a route change: the app is holding notes, a
-      // query cache and an encryption key for an account that no longer
-      // exists, and the cheapest way to be sure none of it survives the next
-      // render is not to have a next render.
+      // A full load, so no notes, cache or key survive for a deleted account.
       window.location.replace("/");
     },
     onError: error => toast.error(error.message),
@@ -122,9 +104,8 @@ export function AccountSettings({
     try {
       const notes = await getNotes();
 
-      // The chats are the reason this exists, but a server that will not
-      // answer must not silently turn into "you had none": the archive
-      // records null, and says so in the toast.
+      // If chats cannot be fetched, the archive records null, not "none", and
+      // says so.
       let chats = null;
       try {
         chats = (await utils.client.account.export.query()).chats;
@@ -266,9 +247,8 @@ export function AccountSettings({
                 Delete account
               </Button>
             ) : requirements.isError ? (
-              // Without this the form would ask for nothing and the server
-              // would refuse, which reads as a broken button rather than as a
-              // panel that could not reach the server.
+              // Otherwise the form asks for nothing and the server refuses,
+              // which looks broken.
               <div className="space-y-3">
                 <p className="text-sm text-foreground">
                   Could not reach your account settings, so this cannot ask for

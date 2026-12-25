@@ -1,12 +1,8 @@
 import { useId } from "react";
 
 /**
- * A vector portrait of the workspace itself — sidebar, editor and AI panel —
- * drawn from the same theme tokens the real app renders with, so it follows the
- * light/dark switch instead of going stale the way a screenshot does. It ships
- * inside the bundle rather than over the network, which is also why there is a
- * single drawing here: `crop` only moves the viewBox, so the mobile close-up
- * and the desktop wide shot cannot drift apart.
+ * A vector mock of the workspace using theme tokens. `crop` only moves the
+ * viewBox.
  */
 type Crop = "full" | "detail" | "editor" | "people" | "assistant";
 

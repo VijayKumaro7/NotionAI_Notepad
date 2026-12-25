@@ -192,9 +192,7 @@ describe("failureMessage", () => {
   });
 
   it("does not show the browser's wording for a request that never landed", () => {
-    // tRPC wraps a failed fetch in the same error type as a refusal from the
-    // server. Passing every one of those through verbatim put "Failed to
-    // fetch" in front of people and made this branch unreachable.
+    // A failed fetch must not surface as "Failed to fetch".
     const networkFailure = new TRPCClientError("Failed to fetch");
 
     expect(networkFailure.data).toBeUndefined();

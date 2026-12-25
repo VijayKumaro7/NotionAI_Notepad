@@ -115,5 +115,7 @@ class SharedRateLimiter:
             now = time.monotonic()
             if now - self._last_failure_log >= 60:
                 self._last_failure_log = now
-                logger.error("shared rate limit unavailable (%s); counting locally", type(exc).__name__)
+                logger.error(
+                    "shared rate limit unavailable (%s); counting locally", type(exc).__name__
+                )
             return None

@@ -1,30 +1,6 @@
 /**
- * The order `runSync` applies a plan in, and a bug living in that order.
- *
- * `syncIntegration.test.ts` drives the merge and storage together and proves
- * the pieces compose into the right result; its own header says plainly that
- * it does not prove `runSync` sequences them that way, because the order lives
- * in the hook's body and nothing called the hook. `useNotes.sync.test.tsx`
- * calls the hook, but asserts outcomes, not the order calls happen in.
- *
- * This file asserts the order. Both mocked collaborators — the network client
- * and `saveNote` — write into one shared log, so "pull before push" and
- * "conflict copy before overwrite" are read off actual call sequence rather
- * than inferred from a final state that could have arrived several ways.
- *
- * Writing this test surfaced a real bug on the first attempt, in the same
- * session and the same file this harness was built to catch that kind of
- * thing in. `runSync`'s two push loops recorded a baseline right after
- * `await pushNoteToServer(...)`, and `pushNoteToServer` catches its own
- * errors and never rethrows — so the `await` always resolved, and the
- * baseline was written whether or not the server actually took the push. A
- * push that failed then looked exactly like one that had succeeded: the next
- * pull would read local as "unchanged since we agreed," and a genuinely
- * independent edit arriving after it would be taken as a clean win instead of
- * the conflict it was — local's still-owed writing gone, no copy kept, no
- * conflict raised, nothing said. `pushNoteToServer` and `pushDeletionToServer`
- * now report whether the push landed, and both loops in `runSync` gate the
- * baseline on that.
+ * Asserts the order of runSync's calls. A baseline is recorded only if the
+ * push landed.
  */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
@@ -67,10 +43,7 @@ vi.mock("@/lib/trpc", () => ({
   },
 }));
 
-// Wraps the real `saveNote` rather than replacing it: everything else in
-// storage.ts stays exactly itself, and IndexedDB genuinely gets written to.
-// Only the moment of the call is recorded, so the log reads out the true
-// sequence `runSync` executed rather than one reconstructed from side effects.
+// Wraps the real saveNote to log call order.
 vi.mock("@/lib/storage", async importOriginal => {
   const actual = await importOriginal<typeof import("@/lib/storage")>();
   return {
@@ -96,11 +69,7 @@ import { readBaselines, writeBaselines } from "@/lib/syncBaselines";
 let run = 0;
 let FOLDER = "folder-0";
 
-// One IDBFactory, and therefore one encryption key, for the whole file — see
-// the identical note in useNotes.sync.test.tsx for why a fresh factory per
-// test (the repo-wide default) breaks a suite that calls getAllNotes across
-// tests: the key would be fresh too, and every earlier row would fail to
-// decrypt under it.
+// One IDBFactory for the file, so the encryption key stays the same.
 let sharedIdb: IDBFactory | undefined;
 
 beforeEach(() => {
@@ -138,24 +107,7 @@ async function remoteRow(n: Note, key: CryptoKey) {
   };
 }
 
-/**
- * Mount, and settle the sync the hook runs on its own on mount.
- *
- * The log is cleared once this returns, so every test's own `events.current`
- * reflects only the sync it goes on to trigger explicitly, not the mount's.
- *
- * Settling it means *waiting* for it, not calling `syncNow()`. The hook fires
- * `void runSync()` from an effect once the key and the notes have loaded, and
- * `runSync` returns immediately while one is already running — so an explicit
- * call here is usually a no-op, and the tests below end up relying on the
- * effect's run finishing inside the same await chain. That holds while the
- * stubs resolve in one tick and stops holding when they take a moment: put a
- * 40ms delay in the push stub and four of the five tests in this file fail,
- * on a sync that never ran rather than on anything they assert.
- *
- * `lastSyncedAt` is stamped only by a run that finished with nothing owed, so
- * it says the mount sync is over rather than that one has started.
- */
+/** Wait for the mount sync (lastSyncedAt), then clear the log. */
 async function mount() {
   const key = await getOrCreateEncryptionKey(LOCAL_KEY_ID);
   await saveFolder({
@@ -180,11 +132,7 @@ async function mount() {
 
 describe("the pull happens before anything is pushed", () => {
   it("pulls before pushing a note that was already owed", async () => {
-    // The scenario CLAUDE.md names directly: sending an owed edit before
-    // looking at the server overwrites whatever arrived there in the
-    // meantime. Here it is enough to show the pull is not skipped or
-    // deferred — `readsWhatIsThereBeforePushing` below covers the
-    // consequence of getting this backwards.
+    // The pull must happen before any owed push.
     const { view, key } = await mount();
     const n = note("owed-note", { updatedAt: 500 });
     await saveNote(n, key, { preserveTimestamp: true });
@@ -202,10 +150,7 @@ describe("the pull happens before anything is pushed", () => {
   });
 
   it("persists a pending edit before the pull, not after", async () => {
-    // Complements the ordering above from the other end: what goes out has
-    // to be read in first, which means what is *typed* has to be on disk
-    // before the read happens at all. `useNotes.sync.test.tsx` proves this by
-    // outcome; this proves it by call order.
+    // The pending edit is stored before the local read.
     const { view, key } = await mount();
     const n = note("typed-note", { updatedAt: 500 });
     await saveNote(n, key, { preserveTimestamp: true });
@@ -246,14 +191,7 @@ describe("a failed push must not look like an agreement", () => {
   });
 
   it("reads what is actually there before pushing, so a failed push cannot overwrite a genuine edit unseen", async () => {
-    // The consequence, played all the way through. Without the fix: the
-    // wrongly-recorded baseline makes the next pull read local as unchanged
-    // since agreement, a real independent edit arriving after is taken as a
-    // clean win, and it silently replaces local's still-owed writing — no
-    // conflict raised, no copy kept, nothing reported. This is the same
-    // failure mode `mergeNotes`'s baseline tests already guard against,
-    // arriving here by a different door: a push that failed instead of a
-    // clock that lied.
+    // A false baseline after a failed push would silently lose the local edit.
     const { view, key } = await mount();
     const n = note("racing-note", { updatedAt: 500 });
     await saveNote(n, key, { preserveTimestamp: true });
@@ -264,9 +202,7 @@ describe("a failed push must not look like an agreement", () => {
     });
     expect(readBaselines()["racing-note"]).toBeUndefined();
 
-    // The push can go through from here; what matters is that the server
-    // genuinely never took the first attempt. A second device's real edit
-    // now lands — from this test's point of view, on the server all along.
+    // The server never took the first push; another device now edits.
     failPush.current.delete("racing-note");
     remoteRows.current = [
       await remoteRow(
@@ -341,12 +277,7 @@ describe("a conflict copy survives before the note it lost to is overwritten", (
       .map((e, i) => ({ e, i }))
       .filter(({ e }) => e.startsWith("saveNote:"));
 
-    // Two writes to "contested" happen in this run: `persistPendingLocally`
-    // puts the local edit on disk before the pull, and `plan.saveLocal` later
-    // overwrites it with the version that won. The copy's own save — a fresh
-    // id, since `conflictCopy` never reuses the note's own — has to land
-    // before that second one, or a run that died in between would have lost
-    // the losing content for good.
+    // The conflict copy is saved before the original is overwritten.
     const contestedIndices = saveNoteEvents
       .filter(({ e }) => e === "saveNote:contested")
       .map(({ i }) => i);

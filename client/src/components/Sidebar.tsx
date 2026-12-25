@@ -32,12 +32,7 @@ interface SidebarProps {
   encryptionKey: CryptoKey | null;
   availableTags?: string[];
   activeTagFilter?: string | null;
-  /**
-   * A search has replaced `notes` with its results, rather than this
-   * folder genuinely holding nothing — "No notes" at zero results reads as
-   * every folder in the workspace being empty, which a search returning
-   * nothing is not.
-   */
+  /** A search replaced `notes`, so an empty folder means "no matches". */
   searchActive?: boolean;
   onSelectNote: (note: Note) => void;
   onCreateNote: (folderId: string) => void;
@@ -51,9 +46,7 @@ interface SidebarProps {
   onShowRecentlyDeleted?: () => void;
 }
 
-// A row whose title (or any control inside it) has keyboard focus shows it on
-// the whole row: the title alone is a narrow target, and the row is what the
-// eye reads as the selected thing.
+// Focus on any control shows it on the whole row.
 const ROW_FOCUS_RING =
   " has-[:focus-visible]:outline-2 has-[:focus-visible]:-outline-offset-2 has-[:focus-visible]:outline-ring";
 
@@ -85,9 +78,7 @@ export function Sidebar({
     () => new Set(remembered ?? [])
   );
 
-  // Whether the "nothing remembered, so open them" default has had its turn.
-  // It cannot run at mount: `folders` arrives from IndexedDB a moment later,
-  // and there is nothing to open yet.
+  // Whether the default-open has run. `folders` loads after mount.
   const [defaultsApplied, setDefaultsApplied] = useState(remembered !== null);
   const [editingFolderId, setEditingFolderId] = useState<string | null>(null);
   const [editingFolderName, setEditingFolderName] = useState("");
@@ -98,20 +89,14 @@ export function Sidebar({
     null
   );
   const [subFolderName, setSubFolderName] = useState("");
-  // Two reasons a row shows its action buttons, kept apart: the pointer is on
-  // it, or keyboard focus is inside it. They shared one id, so the focus
-  // leaving (a button that unmounts, the editor taking focus after "New note
-  // in this folder") cleared it while the pointer was still on the row, and
-  // mouseenter does not fire again for a pointer that has not left: the
-  // buttons stayed hidden until the mouse went out and back in.
+  // Hover and focus are tracked separately: sharing one id hid the buttons
+  // under a still pointer.
   const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
   const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
   const isRevealed = (id: string) =>
     hoveredItemId === id || focusedItemId === id;
 
-  // Row actions (rename, delete) only render for the hovered row, so a keyboard
-  // user has to be able to summon them too: focusing anything inside the row
-  // counts, and leaving it for somewhere outside the row stops counting.
+  // Row actions must appear on keyboard focus too.
   const revealOnFocus = (id: string) => ({
     onFocus: () => setFocusedItemId(id),
     onBlur: (e: React.FocusEvent<HTMLElement>) => {
@@ -152,14 +137,8 @@ export function Sidebar({
   );
 
   /**
-   * A browser that has never used the sidebar sees its folders open.
-   *
-   * Everything shut is the wrong default: the sidebar's job is to show what
-   * you have written, and a workspace full of notes rendered as a list of
-   * closed folders reads as an empty one. Root folders only, and only when
-   * nothing was remembered — reopening what someone deliberately closed would
-   * be overriding them, which is why `[]` and "never said" are different
-   * answers.
+   * First visit: open root folders. A remembered `[]` means closed on
+   * purpose.
    */
   useEffect(() => {
     if (defaultsApplied || folders.length === 0) return;
@@ -171,17 +150,8 @@ export function Sidebar({
   }, [defaultsApplied, folders]);
 
   /**
-   * Open the folder holding the note being looked at.
-   *
-   * Notes arrive in the editor by routes the sidebar knows nothing about — a
-   * new note, a template, a search result, a version restored, a sync
-   * replacing what was open — and every one of them used to leave the note
-   * selected and highlighted inside a folder that was still shut. Creating a
-   * note and not being able to find it is the worst of those.
-   *
-   * Keyed on the note rather than on the expansion, so collapsing the folder
-   * of the open note stays collapsed: this runs when the note changes, not
-   * when the person does something.
+   * Open the current note's folder. Keyed on the note, so collapsing it
+   * stays collapsed.
    */
   useEffect(() => {
     const folderId = currentNote?.folderId;
@@ -192,13 +162,7 @@ export function Sidebar({
     );
   }, [currentNote?.id, currentNote?.folderId]);
 
-  /**
-   * Remember it, pruned to folders that still exist.
-   *
-   * Held back until the defaults have run, or the empty set this starts with
-   * would be written as "they closed everything" before the folders had even
-   * loaded — turning a first visit into a permanently shut sidebar.
-   */
+  /** Wait for defaults, or the initial empty set is saved as "all closed". */
   useEffect(() => {
     if (!defaultsApplied || folders.length === 0) return;
 
@@ -226,12 +190,7 @@ export function Sidebar({
     }
   }, [newFolderName, onCreateFolder]);
 
-  /**
-   * Create a folder inside another, and open the parent so it can be seen.
-   *
-   * Without the expand the new folder lands inside a closed row: the same
-   * "created it and cannot find it" the note path had.
-   */
+  /** Expand the parent so the new folder is visible. */
   const handleCreateSubFolder = useCallback(
     (parentId: string) => {
       if (!subFolderName.trim()) return;
@@ -278,11 +237,7 @@ export function Sidebar({
     (e: React.DragEvent, noteId: string) => {
       setDraggedItem({ id: noteId, type: "note" });
       e.dataTransfer.effectAllowed = "move";
-      // Firefox refuses to start the drag at all unless `setData` is called
-      // during `dragstart` — Chrome tracks the dragged item from in-page
-      // state and never needed this, which is why it went unnoticed here.
-      // The value itself is never read back; every drop handler below goes
-      // through `draggedItem` state instead.
+      // Firefox needs `setData` to start a drag; the value is never read.
       e.dataTransfer.setData("text/plain", noteId);
     },
     []
@@ -331,9 +286,8 @@ export function Sidebar({
         const currentIndex = targetNotes.findIndex(
           n => n.id === draggedItem.id
         );
-        // `adjustedIndex` counts the dragged note, which the reorder takes out
-        // before it puts it back: a note dragged down has to land one place
-        // earlier in that shorter list, or it ends up past the line shown.
+        // `adjustedIndex` counts the dragged note, which the reorder removes
+        // first.
         const insertAt =
           currentIndex < adjustedIndex ? adjustedIndex - 1 : adjustedIndex;
         if (currentIndex !== insertAt) {
@@ -381,10 +335,7 @@ export function Sidebar({
     (e: React.DragEvent, folderId: string, folderIndex: number) => {
       e.preventDefault();
 
-      // A note dropped anywhere on a folder row files it there, appended to
-      // the end. Folders get quarter bands because they have an interior to
-      // divide into "beside" and "inside"; a note does not, so the whole row
-      // means the one thing dropping a note on a folder can mean.
+      // A note dropped on a folder row is appended to it.
       if (draggedItem?.type === "note") {
         const draggedNote = notes.find(n => n.id === draggedItem.id);
 
@@ -417,11 +368,8 @@ export function Sidebar({
       const newParentId =
         position === "inside" ? folderId : (target?.parentId ?? null);
 
-      // Asked before the target is drawn rather than after it is dropped: a
-      // highlight on a row that will refuse the drop is a promise the sidebar
-      // cannot keep. isValidDrop is what stops a folder being moved into
-      // itself or into something already inside it — the move that detaches
-      // a subtree from the tree entirely.
+      // Checked before highlighting; isValidDrop stops a folder moving into
+      // itself or its subtree.
       const allowed =
         newParentId === null ||
         isValidDrop(
@@ -492,9 +440,7 @@ export function Sidebar({
         return;
       }
 
-      // Beside the target, which means inside whatever the target is inside.
-      // This used to be computed against the root list whatever was dragged,
-      // which was harmless only while no folder ever had a parent.
+      // Beside the target means inside the target's parent.
       const siblings = childFolders(folders, target.parentId).filter(
         f => f.id !== draggedItem.id
       );
@@ -519,14 +465,8 @@ export function Sidebar({
   );
 
   /**
-   * One folder, its notes, and the folders inside it.
-   *
-   * No depth parameter: the expanded block a child renders into is already
-   * indented, so each level nests by being inside the last. An explicit
-   * per-level margin on top of that both double-indents and widens the row,
-   * which in a 16rem column pushes the ancestors' chevrons off the left edge.
-   * The expansion set is keyed by folder id at any level, so nesting needed
-   * nothing from it either.
+   * A folder, its notes and subfolders. Indentation comes from nesting; no
+   * depth parameter.
    */
   const renderFolder = (folder: Folder, folderIndex: number) => {
     const isExpanded = expandedFolders.has(folder.id);
@@ -549,9 +489,7 @@ export function Sidebar({
           className={`flex items-center gap-1 group rounded-md transition-colors duration-200${ROW_FOCUS_RING} ${
             isDragging ? "opacity-50" : ""
           } ${
-            // Dropping into this folder — a folder nesting inside it, or a
-            // note being filed there. A ring on the row it would land in,
-            // because a line between rows cannot say "inside" either way.
+            // A ring means "inside"; a line between rows cannot say that.
             isDropTarget && dropIndicator.position === "inside"
               ? "ring-2 ring-accent/60 bg-accent/10"
               : ""
@@ -646,9 +584,7 @@ export function Sidebar({
                     onClick={() => {
                       setSubFolderParentId(folder.id);
                       setSubFolderName("");
-                      // The name box lives inside the expanded block, so on a
-                      // collapsed folder this button would otherwise look
-                      // like it did nothing at all.
+                      // The name box is in the expanded block, so expand first.
                       setExpandedFolders(prev => new Set(prev).add(folder.id));
                     }}
                     aria-label={`New folder inside ${folder.name}`}
@@ -699,10 +635,7 @@ export function Sidebar({
               </div>
             )}
 
-            {/* Folders inside this one, before its notes: the tree first,
-                then the leaves, which is the order every file browser uses
-                and the order that keeps a long note list from burying a
-                subfolder. */}
+            {/* Subfolders before notes. */}
             {subFolders.map((child, childIndex) =>
               renderFolder(child, childIndex)
             )}

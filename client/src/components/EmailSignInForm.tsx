@@ -11,13 +11,8 @@ import { Recaptcha, type RecaptchaHandle } from "@/components/Recaptcha";
 export type Mode = "signin" | "register" | "forgot";
 
 /**
- * Email and password, plus Google.
- *
- * Only the methods the server says it can actually do are offered — a Google
- * button that dead-ends because no client id is configured is worse than no
- * button. The success messages are deliberately identical whether or not an
- * address has an account; the server is careful about that and the UI must not
- * undo it by saying something more specific.
+ * Email, password and Google, offering only what the server supports.
+ * Success messages must not reveal whether an account exists.
  */
 export function EmailSignInForm({
   initialMode = "signin",
@@ -32,9 +27,7 @@ export function EmailSignInForm({
   const [notice, setNotice] = useState<string | null>(null);
   const recaptcha = useRef<RecaptchaHandle | null>(null);
 
-  // A token is spent once Google has verified it, so every outcome — success or
-  // failure — has to clear the tick. Leaving it would make the next submit send
-  // a token the server has already seen and will refuse.
+  // A reCAPTCHA token is single use, so clear the tick after every outcome.
   const clearRecaptcha = () => recaptcha.current?.reset();
 
   const methods = trpc.auth.methods.useQuery(undefined, {
@@ -45,9 +38,7 @@ export function EmailSignInForm({
   const signIn = trpc.auth.email.signIn.useMutation({
     onSettled: clearRecaptcha,
     onSuccess: ({ destination }) => {
-      // A full load rather than a client-side navigation: the session cookie
-      // was just set, and every query mounted under the old signed-out state
-      // has to be re-made against the new one.
+      // A full load, so queries are re-made with the new session cookie.
       window.location.href = destination;
     },
     onError: error => toast.error(error.message),
@@ -78,9 +69,7 @@ export function EmailSignInForm({
     event.preventDefault();
     setNotice(null);
 
-    // Empty when the box is unticked. Sent anyway rather than blocked here: the
-    // server decides, and it is the only side that can. A client-side "tick the
-    // box first" is a convenience, not a check.
+    // Sent even when empty: the server decides.
     const recaptchaToken = recaptcha.current?.getToken() ?? "";
 
     if (recaptchaNeeded && !recaptchaToken) {
@@ -112,16 +101,8 @@ export function EmailSignInForm({
     );
   }
 
-  // "The server says these are off" and "no server answered" are different
-  // problems with different fixes, and they must not render the same sentence:
-  // "not configured on this server" sends someone off to set environment
-  // variables that will change nothing.
-  //
-  // The whole-API-is-gone case belongs to the page rather than to this form —
-  // the portal button lives out there too, and NoServerNotice is where the
-  // static-only deploy is explained and offered a way in. What is left here is
-  // the narrow case where only this one query failed, which is worth saying
-  // because the alternative is a form with no fields and no explanation.
+  // "Not configured" and "no server answered" differ. A missing API is handled
+  // by NoServerNotice; this covers only this query failing.
   if (methods.isError) {
     return (
       <p className="rounded-lg border border-border bg-muted/40 p-4 text-sm text-muted-foreground">

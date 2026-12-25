@@ -43,21 +43,15 @@ import { copyToClipboard } from "@/lib/clipboard";
 import { toast } from "sonner";
 
 const SAVE_CHATS_KEY = "ai-chat-save";
+const QUICK_ANSWERS_KEY = "ai-chat-quick";
 
 /** Chat turns go to the Python service when it is configured; it saves through the Node app. */
 const viaChatApi = isChatApiConfigured();
 
 /**
- * The assistant's operations, as the chat box offers them.
- *
- * `action` names an instruction the server holds (server/chat.ts, ACTIONS) —
- * so a button cannot write the
- * assistant's instructions, only choose from a list the server defines. The
- * enum is checked at compile time by the tRPC client's input type.
- *
- * `needsText` marks the actions that work on something rather than on the
- * conversation: they take the selection when there is one and the note
- * otherwise, and say so rather than running on nothing.
+ * `action` names a prompt held by the server (server/chat.ts ACTIONS), so a
+ * button cannot write instructions. `needsText` actions work on the
+ * selection, else the note.
  */
 const QUICK_ACTIONS = [
   {
@@ -115,52 +109,38 @@ export function AIChatBox({
   const [draft, setDraft] = useState("");
   const [useNote, setUseNote] = useState(true);
   /**
-   * The saved conversation this transcript belongs to, once there is one. The
-   * server answers with it, so a chat becomes saved by being sent rather than
-   * by anyone pressing save — and stays null where nothing is stored, which is
-   * an installation with no database.
+   * The saved conversation for this transcript; null until the server
+   * stores it.
    */
   const [conversationId, setConversationId] = useState<number | null>(null);
   /**
-   * Whether to keep transcripts. Notes are encrypted and unreadable by the
-   * server; a saved chat is not, so this is a choice rather than a default
-   * nobody was told about. Kept per device, like the theme.
+   * Saved chats are readable by the server, unlike notes, so saving is
+   * opt-out.
    */
   const [saving, setSaving] = useState(
     () => getStored(SAVE_CHATS_KEY) !== "off"
   );
+  /** Skips model reasoning. Only the Python service supports it. */
+  const [quick, setQuick] = useState(
+    () => viaChatApi && getStored(QUICK_ANSWERS_KEY) === "on"
+  );
   const [renaming, setRenaming] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   /**
-   * A turn in flight, and the handle that stops it.
-   *
-   * Not `mutation.isPending`: cancelling needs an AbortSignal per request, and
-   * the React hook has nowhere to put one — it builds its own call. The vanilla
-   * client under `utils.client` takes one, so the request goes through that and
-   * the pending state is kept here instead.
+   * Not `mutation.isPending`: cancelling needs a per-request AbortSignal,
+   * which only the vanilla client accepts.
    */
   const [generating, setGenerating] = useState(false);
   const inFlight = useMemo(createInFlight, []);
   /**
-   * How to put the box back the way it was before the turn in flight — the
-   * transcript without it, and the message back in the composer.
-   *
-   * Held here because only Stop needs it, and Stop is a button at the top of
-   * the component with no view of the turn's own variables. Leaving the
-   * restore to the request's catch worked only while a stop was guaranteed to
-   * make the request fail, which it is not: a reply already on its way still
-   * arrives, and then nothing rejects and nothing is given back.
+   * Restores transcript and composer on Stop. The request's catch is not
+   * enough: a reply already on its way makes nothing reject.
    */
   const restoreTurn = useRef<(() => void) | null>(null);
   const transcriptEnd = useRef<HTMLDivElement>(null);
   /**
-   * Which conversation `openConversation`'s own fetch is for, or null when
-   * nothing is loading. `chatHistory.fetch` takes no AbortSignal, so a second
-   * click while the first is still in the air starts a second, independent
-   * fetch rather than cancelling the first — and whichever one resolved last
-   * used to win regardless of which the person clicked last. Checked before
-   * every write `openConversation` makes, success or failure, the same way
-   * `inFlight.owns` guards `send()`'s own reply.
+   * The conversation being fetched. The fetch cannot be aborted, so check
+   * this before writing, or the last to resolve wins.
    */
   const openingConversationId = useRef<number | null>(null);
 
@@ -189,10 +169,8 @@ export function AIChatBox({
     note,
   });
   const attachesNote = useNote && noteFits;
-  // The model reasons before it writes, and from the Python service that wait
-  // (several seconds) is visible: nothing has arrived yet, so say it is thinking
-  // rather than writing. The built-in chat answers in one piece and keeps its
-  // single label.
+  // The Python service shows nothing while the model reasons, so say
+  // "thinking".
   const replyStarted = messages[messages.length - 1]?.role === "assistant";
   const progressLabel =
     viaChatApi && !replyStarted
@@ -207,6 +185,10 @@ export function AIChatBox({
     setStored(SAVE_CHATS_KEY, saving ? "on" : "off");
   }, [saving]);
 
+  useEffect(() => {
+    if (viaChatApi) setStored(QUICK_ANSWERS_KEY, quick ? "on" : "off");
+  }, [quick]);
+
   // Closing the note, or the panel, should not leave a request running against
   // a component that is gone — React would warn, and nobody is waiting for it.
   useEffect(
@@ -217,29 +199,19 @@ export function AIChatBox({
   );
 
   /**
-   * Turning saving off detaches from the stored conversation rather than
-   * deleting it: what is already saved stays saved, and is still in the list to
-   * delete deliberately. From here the transcript is only on this device, and
-   * turning saving back on stores it from the beginning.
+   * Turning saving off detaches from the stored conversation; it does not
+   * delete it.
    */
   /**
-   * Walk away from a turn still in flight.
-   *
-   * Aborting alone is not enough: the request rejects a moment later, and its
-   * catch would restore the abandoned conversation's transcript and message
-   * into a box that has moved on. Dropping the handle is what makes the
-   * identity check in send() say "this turn is nobody's".
+   * Drop the handle as well as aborting, or the rejected request restores
+   * the abandoned transcript.
    */
   const abandonTurn = useCallback(() => {
     inFlight.abandon();
-    // Dropped rather than run: these callers are leaving the conversation on
-    // purpose, and putting its message back in the composer would undo the
-    // clearing they just asked for. Stop is the one that gives it back.
+    // Dropped, not run: the caller is leaving the conversation on purpose.
     restoreTurn.current = null;
     setGenerating(false);
-    // Whichever conversation was loading belongs to the state being left
-    // behind too — a fetch landing after this must not write into whatever
-    // the caller is about to set up instead.
+    // A conversation still loading must not write over what comes next.
     openingConversationId.current = null;
   }, [inFlight]);
 
@@ -247,9 +219,8 @@ export function AIChatBox({
     (next: boolean) => {
       setSaving(next);
       if (!next) {
-        // The reply in flight would otherwise come back with a conversation id
-        // and re-attach the chat that was just detached — the one combination
-        // the procedure refuses, leaving every later turn failing.
+        // Otherwise the reply re-attaches the detached chat and later turns
+        // fail.
         abandonTurn();
         setConversationId(null);
       }
@@ -295,18 +266,9 @@ export function AIChatBox({
     [utils, conversations, abandonTurn]
   );
 
-  /**
-   * Stop a turn in flight.
-   *
-   * The person's message stays in the transcript and the draft is left alone —
-   * stopping is "I do not want this answer", not "forget I asked". The request
-   * is aborted so the browser is not left holding a connection, though the
-   * model call it started is already paid for.
-   */
+  /** Stop keeps the message and draft. The model call is already paid for. */
   const stop = useCallback(() => {
-    // Letting go as well as aborting: the reply may already be on its way, and
-    // a turn the box still holds is one it would write into the transcript
-    // when it lands.
+    // Let go too: the reply may already be on its way.
     if (!inFlight.abandon()) return;
     restoreTurn.current?.();
     restoreTurn.current = null;
@@ -317,10 +279,8 @@ export function AIChatBox({
   }, [inFlight]);
 
   /**
-   * Send one turn: a typed question, or an action from the bar above.
-   *
-   * `action` shapes the reply and lives on the server; `text` is what appears
-   * in the transcript, so the conversation reads as what was actually asked.
+   * Send one turn. `action` shapes the reply on the server; `text` is what
+   * the transcript shows.
    */
   const send = useCallback(
     async (
@@ -346,9 +306,7 @@ export function AIChatBox({
       setDraft("");
 
       const attempt = inFlight.start();
-      // The turn did not happen, so the transcript goes back to what it was
-      // and the message returns to the box rather than making someone retype
-      // it. Stop and a failed request both want this, from different places.
+      // The turn did not happen: restore the transcript and the message.
       const restore = () => {
         setMessages(history);
         setDraft(message);
@@ -366,6 +324,7 @@ export function AIChatBox({
                   noteContext: attachesNote ? note : undefined,
                   save: saving,
                   conversationId,
+                  effort: quick ? "none" : undefined,
                 },
                 attempt.signal,
                 // The reply is shown as it is written, by the turn still being
@@ -394,11 +353,8 @@ export function AIChatBox({
               { signal: attempt.signal }
             );
 
-        // Only the turn still being waited on may write to the box. Anything
-        // else — a reply arriving after Stop, after New chat, after another
-        // conversation was opened, after saving was switched off — would put
-        // an answer in a conversation that did not ask the question, and
-        // re-set the conversation id that those actions had just cleared.
+        // Only the turn still awaited may write; a late reply belongs to a
+        // conversation that has moved on.
         if (!inFlight.owns(attempt)) return;
 
         // Streamed replies are already in the transcript, written as they came.
@@ -417,9 +373,7 @@ export function AIChatBox({
         // box left to put anything into.
         if (attempt.signal.aborted) return;
 
-        // Same rule as the reply for a failure: restoring this turn's
-        // transcript into a box that has moved on would resurrect a
-        // conversation someone just left.
+        // Same for failures: do not restore into a box that has moved on.
         if (!inFlight.owns(attempt)) return;
 
         restore();
@@ -441,17 +395,15 @@ export function AIChatBox({
       note,
       conversationId,
       saving,
+      quick,
       utils,
       inFlight,
     ]
   );
 
   /**
-   * Run one of the actions from the bar.
-   *
-   * The ones that work on text take the selection when there is one and fall
-   * back to the note, and say so when there is neither rather than sending an
-   * empty request the server would refuse.
+   * Run a bar action on the selection, else the note; say so if both are
+   * empty.
    */
   const runAction = useCallback(
     (quick: (typeof QUICK_ACTIONS)[number]) => {
@@ -507,9 +459,7 @@ export function AIChatBox({
   }, []);
 
   return (
-    // `shrink-0` and no `h-full`: this card sits in a scrolling column beside
-    // the editor, and a percentage height there lets flexbox compress it until
-    // the composer is cut off — the "not saved" line was the first casualty.
+    // No `h-full`: flexbox would compress the card and cut off the composer.
     <div
       data-chat-backend={viaChatApi ? "python" : "trpc"}
       className="bg-card border border-border rounded-lg flex flex-col shrink-0 overflow-hidden"
@@ -646,9 +596,8 @@ export function AIChatBox({
             {messages.map((message, index) => (
               <div
                 key={index}
-                // Indent, ground and border all differ, so which side a turn
-                // came from is legible without reading the label — and the
-                // label is there for anyone the colours do not reach.
+                // Indent, background and border all differ, and the label
+                // covers those who cannot see colour.
                 className={
                   message.role === "user"
                     ? "ml-6 bg-accent/10 border border-accent/20 rounded-lg p-3"
@@ -681,9 +630,8 @@ export function AIChatBox({
                       >
                         Insert in note
                       </button>
-                      {/* The other half of the choice: rather than taking the
-                        reply as it stands, put it in the composer and work on
-                        it before asking again. */}
+                      {/* Or put the reply in the composer to edit before
+                          asking again. */}
                       <button
                         className="btn-notion-secondary btn-notion-sm"
                         onClick={() => setDraft(message.content)}
@@ -752,10 +700,7 @@ export function AIChatBox({
               </div>
             ) : (
               <>
-                {/* Ask AI: the assistant's operations, where the conversation
-                    is, rather than in a panel someone has to leave the chat
-                    for. Wraps to as many rows as the width allows, so the bar
-                    survives the 320px column and a phone alike. */}
+                {/* Actions sit in the chat and wrap to fit narrow columns. */}
                 <div className="flex flex-wrap gap-1.5">
                   {QUICK_ACTIONS.map(quick => (
                     <button
@@ -824,9 +769,8 @@ export function AIChatBox({
                         Use this note as context
                       </label>
                     ) : (
-                      // Said out loud rather than dropped quietly: an assistant
-                      // answering without the note it was asked about looks
-                      // like a bad model, not a size limit.
+                      // Say so, or the answer looks like a bad model rather
+                      // than a size limit.
                       <span className="block text-xs text-muted-foreground">
                         Note too long to include — select a section and paste it
                       </span>
@@ -841,6 +785,20 @@ export function AIChatBox({
                       />
                       Save this chat
                     </label>
+                    {viaChatApi && (
+                      <label
+                        className="flex items-center gap-2 text-xs text-muted-foreground cursor-pointer"
+                        title="Skips the model's thinking before it answers: faster and cheaper, but less careful on hard questions."
+                      >
+                        <input
+                          type="checkbox"
+                          checked={quick}
+                          onChange={e => setQuick(e.target.checked)}
+                          className="accent-accent"
+                        />
+                        Quick answers
+                      </label>
+                    )}
                   </div>
 
                   <button
@@ -860,9 +818,7 @@ export function AIChatBox({
                 </div>
 
                 {!saving && (
-                  // Notes are encrypted and unreadable by the server. A saved
-                  // chat is not, which is the whole reason this switch exists,
-                  // so it says what off actually means.
+                  // Saved chats are not encrypted, so say what off means.
                   <p className="text-xs text-muted-foreground">
                     Not saved — this chat stays on this device and is gone when
                     you reload.

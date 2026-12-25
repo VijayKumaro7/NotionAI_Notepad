@@ -1,16 +1,6 @@
 /**
- * `openConversation` had no guard against its own fetch landing out of order.
- * `chatHistory.fetch` takes no AbortSignal, so clicking a second saved chat
- * while the first one's fetch was still in the air started a second,
- * independent request — and whichever one resolved last won, regardless of
- * which the person actually clicked last. This drives the real component
- * with a controllable mock for `chatHistory.fetch` so the test decides the
- * order the two replies land in.
- *
- * `@/components/ui/select` is mocked to a plain button per item: the real
- * Radix Select renders its options through a portal driven by pointer
- * events, which nothing else in this codebase drives in jsdom, and the race
- * being tested only needs `onValueChange` to fire — not the dropdown itself.
+ * A slower earlier openConversation fetch must not win. Select is mocked to
+ * plain buttons.
  */
 
 import * as React from "react";
@@ -178,6 +168,15 @@ describe("AIChatBox openConversation", () => {
     expect(conversationsRefetch).not.toHaveBeenCalled();
     expect(screen.getByText("B's answer")).toBeTruthy();
     expect(headerTitle()).toBe("Chat B");
+  });
+});
+
+describe("AIChatBox against the built-in chat", () => {
+  it("does not offer quick answers, which only the Python service takes", () => {
+    render(<AIChatBox noteContent="" onInsert={() => {}} />);
+    openPanel();
+    expect(screen.getByText("Save this chat")).toBeTruthy();
+    expect(screen.queryByLabelText("Quick answers")).toBeNull();
   });
 });
 

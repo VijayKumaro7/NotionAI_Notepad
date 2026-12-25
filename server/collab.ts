@@ -1,10 +1,6 @@
 /**
- * Collaboration service: publishing a note, managing who may open it, and
- * resolving share links.
- *
- * Authorization happens here rather than in the router, so every path — HTTP
- * and WebSocket alike — reaches the same rules. Callers pass an authenticated
- * user id; nothing trusts a role sent by a client.
+ * Publishing, access and share links. Authorization lives here for HTTP and
+ * WebSocket alike.
  */
 
 import { randomBytes } from "crypto";
@@ -36,13 +32,7 @@ function newShareToken(): string {
   return randomBytes(24).toString("hex");
 }
 
-/**
- * Publish a note for collaboration: make sure it has a server row, then write
- * the readable copy collaborators and the realtime layer work on.
- *
- * Re-publishing an already-published note refreshes that copy, which is how a
- * note edited privately catches its shared version up.
- */
+/** Publish a note for collaboration; republishing refreshes the copy. */
 export async function publishNote(input: {
   userId: number;
   clientId: string;
@@ -58,11 +48,7 @@ export async function publishNote(input: {
   return { noteId };
 }
 
-/**
- * Whether one of the caller's own notes has been published, addressed by the
- * client-side id the browser knows it by. Unpublished is a normal answer, not
- * an error — it is what the share dialog asks before offering to publish.
- */
+/** Unpublished is a normal answer. */
 export async function getStatusByClientId(userId: number, clientId: string) {
   const note = await db.getNoteByClientId(userId, clientId);
   if (!note || note.deletedAt !== null) {
@@ -101,10 +87,7 @@ export async function getDocumentFor(noteId: number, userId: number) {
   };
 }
 
-/**
- * Open a note through a share link. The link is resolved server-side, which is
- * what lets a link work on a device that has never seen the note.
- */
+/** Resolved server-side, so links work on any device. */
 export async function getDocumentByLink(token: string, userId: number | null) {
   const access = await resolveShareLinkAccess(token, userId);
   if (!access) {
@@ -176,15 +159,8 @@ export async function listCollaborators(noteId: number, userId: number) {
 const INVITATION_DAYS = 30;
 
 /**
- * Offer someone access to a note by email address.
- *
- * Nothing here looks the address up, so what this does and what it answers are
- * the same whether or not anyone has an account with it. The invitation waits
- * until the person it was sent to signs in with that verified address and
- * accepts it; until then it grants nothing and appears in no one's list but the
- * owner's. That is what keeps the invite box from being a way to ask "does
- * this address have an account?", and keeps anyone from being added to a note
- * they were never asked about.
+ * Invite by email without looking the address up, so it does not reveal
+ * accounts.
  */
 export async function inviteCollaborator(input: {
   noteId: number;
@@ -263,11 +239,7 @@ type Invitee = {
   emailVerifiedAt: Date | null;
 };
 
-/**
- * The address an account can accept invitations for, or null. A signed-in
- * account that has not proved it controls its address could otherwise accept
- * anything sent to it by registering with someone else's.
- */
+/** Only a verified address can accept. */
 const verifiedAddress = (user: Invitee) =>
   user.email && user.emailVerifiedAt ? db.normalizeEmail(user.email) : null;
 

@@ -8,10 +8,7 @@ export const INTERNAL_ERROR_MESSAGE =
 
 const t = initTRPC.context<TrpcContext>().create({
   transformer: superjson,
-  // An error nobody threw on purpose reaches here as INTERNAL_SERVER_ERROR with
-  // the original attached as `cause`, carrying whatever it said: a failed query
-  // is the SQL and its parameters. Deliberate errors either have another code
-  // or are thrown by hand with no cause, so they pass through untouched.
+  // Unplanned errors carry SQL and parameters in `cause`; hide them.
   errorFormatter({ shape, error }) {
     if (
       shape.data.code === "INTERNAL_SERVER_ERROR" &&

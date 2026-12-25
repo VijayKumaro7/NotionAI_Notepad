@@ -1,14 +1,4 @@
-/**
- * Asking the browser not to delete the notes.
- *
- * In this app the browser's own storage can be the only copy of someone's
- * notes. Left at the default ("best effort") a browser may discard the whole
- * origin under disk pressure, and Safari clears a site's storage after a week
- * without use, with no warning. `navigator.storage.persist()` is the request
- * that makes it ask the person first. It is made after the first note has been
- * written, not at page load: Firefox shows a prompt for it, and a prompt before
- * the person has done anything is one they have no reason to grant.
- */
+/** Ask for persistent storage after the first write. */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";

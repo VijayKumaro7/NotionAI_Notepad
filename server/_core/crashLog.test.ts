@@ -326,9 +326,7 @@ describe("what a real process does", () => {
   });
 
   describe("with the installed AWS SDK", () => {
-    // The failure that motivated this: an invalid AWS_DEFAULTS_MODE throws in a
-    // promise the client starts itself, so it is an unhandled rejection even with
-    // the send inside a catch.
+    // An unhandled rejection from the AWS client.
     const SDK = `
       const s3 = require("@aws-sdk/client-s3");
       const c = new s3.S3Client({ region: "us-east-1", credentials: { accessKeyId: "a", secretAccessKey: "b" } });

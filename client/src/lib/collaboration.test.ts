@@ -25,10 +25,7 @@ describe("Collaboration Utilities", () => {
       expect(id1).toMatch(/^user-\d+-[a-z0-9]+$/);
     });
 
-    // Two ids minted in the same millisecond differ only in the random part, so
-    // pinning Math.random and the clock is enough to catch a return to it. It
-    // used to be `Math.random().toString(36)`, which CodeQL reported as
-    // js/insecure-randomness where the value lands on `this.userId`.
+    // Pins clock and Math.random to catch non-CSPRNG ids.
     it("does not draw on Math.random", () => {
       const random = vi.spyOn(Math, "random").mockReturnValue(0.5);
       const now = vi.spyOn(Date, "now").mockReturnValue(1_700_000_000_000);
