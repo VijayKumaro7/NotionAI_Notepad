@@ -147,6 +147,8 @@ This file holds rules, not history. Put the story of a bug in the commit message
 - Deleting a folder moves its notes and subfolders up; write moves before deleting.
 - Permanently deleting a note deletes its version history, only if it is still in the bin.
 
+- **A held chord runs its shortcut once (`useKeyboardShortcuts`).** The hook ignores `event.repeat` after calling `preventDefault`, so holding Ctrl+N makes one note, not one per key repeat.
+
 ### Backend
 
 - Endpoints are tRPC procedures in `server/routers.ts`; queries in `server/db.ts`; keep routers thin.
