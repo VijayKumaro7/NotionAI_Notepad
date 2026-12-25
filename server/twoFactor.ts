@@ -1,21 +1,6 @@
 /**
- * Two-step verification, the part with the rules in it.
- *
- * server/totp.ts does the arithmetic; this decides who is allowed to do what.
- * It lives outside routers.ts so the procedures stay thin, and so the decisions
- * that matter — when a code counts, when to lock someone out, what a failure is
- * allowed to reveal — are in one file rather than scattered across a router.
- *
- * The shape of the flow:
- *
- *   setup    → a secret exists but is unconfirmed. Sign-in is unaffected.
- *   enable   → a code proves the secret made it onto a phone. Now sign-in asks.
- *   verify   → at sign-in, a code or a recovery code clears the second factor.
- *   disable  → needs a current code, so a stolen session cannot switch it off.
- *
- * The gap between setup and enable is the point. Storing a secret is not the
- * same as being able to generate codes from it, and treating them as the same
- * locks people out of their own accounts when a QR code fails to scan.
+ * Two-step rules: setup (unconfirmed), enable (proves the code), verify at
+ * sign-in, disable (needs a code).
  */
 
 import { waitMinutes } from "./_core/retryText";
@@ -36,10 +21,7 @@ import {
 
 export const ISSUER = "Notepad AI";
 
-/**
- * A recovery code may have been stored before a rotation of JWT_SECRET, hashed
- * under the secret then in use; try the current form and the previous one.
- */
+/** Try the current and previous secrets. */
 async function consumeAnyRecoveryCode(
   userId: number,
   code: string
@@ -87,14 +69,7 @@ export async function getStatus(userId: number): Promise<TwoFactorStatus> {
   };
 }
 
-/**
- * Hand out a secret to scan.
- *
- * Refuses when two-step verification is already on: the way to change the
- * secret is to disable it first, which requires a current code. Otherwise a
- * session someone else had hold of could quietly swap the second factor for
- * their own.
- */
+/** Refused while enabled, so a stolen session cannot swap the factor. */
 export async function beginEnrollment(user: {
   id: number;
   email: string | null;
@@ -121,12 +96,7 @@ export async function beginEnrollment(user: {
   };
 }
 
-/**
- * Confirm the secret arrived, switch it on, and issue recovery codes.
- *
- * The codes are returned here and nowhere else — only their hashes are stored,
- * so this is genuinely the one chance to write them down.
- */
+/** Recovery codes are only returned here. */
 export async function completeEnrollment(
   userId: number,
   code: string
@@ -164,13 +134,7 @@ export async function completeEnrollment(
   return { recoveryCodes: codes };
 }
 
-/**
- * The check at sign-in. Accepts a TOTP code or a recovery code.
- *
- * Returns quietly on failure rather than saying which of the two was wrong.
- * "That is not a valid recovery code" would confirm to someone holding a
- * captured code that the account has recovery codes left to guess at.
- */
+/** Accepts TOTP or a recovery code, without saying which failed. */
 export async function verifySecondFactor(
   userId: number,
   code: string
@@ -191,10 +155,7 @@ export async function verifySecondFactor(
   });
 
   if (totpResult.valid) {
-    // Claiming the step is the check, not a note taken afterwards. The claim is
-    // a conditional UPDATE, so if two requests arrive carrying the same code
-    // exactly one of them can win it; the loser is told the code is wrong,
-    // which by then it is.
+    // Claiming the step is atomic.
     const claimed = await db.claimTwoFactorStep(userId, totpResult.step);
     if (!claimed) {
       throw new TwoFactorError(
@@ -203,9 +164,7 @@ export async function verifySecondFactor(
       );
     }
 
-    // Sealed before a rotation: seal it again now that the secret is in hand,
-    // so JWT_SECRET_PREVIOUS is not needed for this account any longer. A
-    // failure here costs nothing but a later retry.
+    // Re-seal after rotation; failure only delays it.
     if (!sealed.current) {
       await db
         .resealTwoFactorSecret(userId, encryptSecret(sealed.plaintext))
@@ -231,11 +190,7 @@ export async function verifySecondFactor(
   );
 }
 
-/**
- * Turn it off. Requires a current code — a session alone is not enough, because
- * a session alone is exactly what an attacker who got past the first factor
- * would have.
- */
+/** Requires a current code. */
 export async function disable(userId: number, code: string): Promise<void> {
   await limitManagement(userId);
   await requireCurrentCode(userId, code);

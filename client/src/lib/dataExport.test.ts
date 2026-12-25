@@ -91,9 +91,7 @@ describe("what goes into the archive", () => {
   });
 });
 
-// superjson revives timestamps as Date objects, so this is the shape the
-// procedure actually hands over — the archive must not pass that on to a file
-// someone opens in a year.
+// Dates from superjson become ISO strings.
 describe("timestamps", () => {
   it("normalises the Dates the transport revives into ISO strings", () => {
     const archive = buildExportArchive({
@@ -137,9 +135,7 @@ describe("timestamps", () => {
 });
 
 describe("when the chats could not be fetched", () => {
-  // null, not []. "You have no saved chats" and "we could not ask" are
-  // different facts, and an export that flattens them into an empty list is
-  // telling someone their transcripts did not exist.
+  // null (could not ask) is not [] (none).
   it("keeps not-asked apart from none-saved", () => {
     const unreachable = buildExportArchive({
       notes: [note("a")],

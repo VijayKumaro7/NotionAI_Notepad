@@ -1,9 +1,4 @@
-/**
- * After a link is revoked the modal re-reads the sharing activity.
- * That read is a convenience: the link was already revoked by then, so
- * a failure of the read must not be reported as a failure of the action, and a
- * reply for a note that is no longer open must not land in the new note's log.
- */
+/** A failed activity read is not a failed revoke, and stays with its note. */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, act, fireEvent } from "@testing-library/react";

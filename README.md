@@ -384,6 +384,8 @@ Dependency review is stricter in the one place it can afford to be: it blocks a
 pull request that _introduces_ a vulnerable dependency, because that is a choice
 the author can act on.
 
+CI's `Backend tests` job builds the Python chat service's container image and starts it, checking the health endpoint, that a request with no session is refused, and that no `.env` is baked in.
+
 A third workflow, `pr-visualization.yml`, keeps `docs/PR_BRANCH_VISUALIZATION.md` in step with the repository's pull requests; it only touches documentation and opens its own pull request.
 
 CI's `Browser tests` job builds the app, installs Chromium and runs `pnpm test:e2e` on every pull request and on pushes to `main`.

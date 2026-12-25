@@ -21,13 +21,8 @@ export function RecentlyDeleted({
   onRestore,
   onPermanentlyDelete,
 }: RecentlyDeletedProps) {
-  // Which notes have a restore or delete in flight right now — keyed by
-  // note id, not a single shared value. A single `string | null` meant
-  // clicking Delete on note B overwrote note A's own busy flag: A's buttons
-  // re-enabled while A's own restore (whose async chain outlives the
-  // IndexedDB write itself — a folder fallback, a server push, reloading
-  // the workspace) was still running, letting a second click start on A
-  // concurrently with the first.
+  // Keyed by note id: a single value let one row's action re-enable another's
+  // busy buttons.
   const [busyNoteIds, setBusyNoteIds] = useState<Set<string>>(new Set());
 
   const setBusy = (noteId: string, busy: boolean) => {

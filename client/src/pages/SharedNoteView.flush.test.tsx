@@ -1,7 +1,4 @@
-/**
- * An edit to a note opened through a local share link is saved 1.5s after the
- * last keystroke. Leaving the page inside that window must not lose it.
- */
+/** Leaving within the 1.5s debounce must still save. */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, act } from "@testing-library/react";

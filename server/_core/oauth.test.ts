@@ -5,9 +5,7 @@ vi.mock("../db", () => ({
   upsertUser: vi.fn(async () => undefined),
   getUserByOpenId: vi.fn(async () => ({ id: 7, openId: "sample-user" })),
   getTwoFactor: vi.fn(async () => null),
-  // Signing in now writes a session row, so the callback cannot complete
-  // without a store that accepts one. Returning a row is what "the session was
-  // recorded" looks like to establishSession.
+  // Sign-in writes a session row.
   createSession: vi.fn(async (input: Record<string, unknown>) => ({
     id: 1,
     ...input,
@@ -170,9 +168,7 @@ describe("GET /api/oauth/callback", () => {
     expect(redirects).toEqual([{ status: 302, location: "/login" }]);
   });
 
-  // Scanning the QR code is not the same as proving you can generate a code.
-  // Gating on an unconfirmed enrolment would lock people out of their own
-  // account halfway through setting it up.
+  // Unconfirmed enrolment must not gate sign-in.
   it("ignores an enrolment that was never confirmed", async () => {
     vi.mocked(db.getTwoFactor).mockResolvedValue({
       confirmedAt: null,
@@ -186,9 +182,7 @@ describe("GET /api/oauth/callback", () => {
     expect(redirects).toEqual([{ status: 302, location: "/app" }]);
   });
 
-  // A database that answers "no second factor" because it is broken would be a
-  // way straight past one. The lookup is allowed to throw, and the throw lands
-  // on the failure path rather than in the workspace.
+  // A failed 2FA lookup must not skip 2FA.
   it("fails sign-in rather than skipping the second factor when the lookup throws", async () => {
     vi.mocked(db.getTwoFactor).mockRejectedValueOnce(
       new Error("connection lost")
@@ -276,9 +270,7 @@ describe("GET /api/oauth/callback", () => {
     );
   });
 
-  // Pinning Secure to a literal true would settle a scanner alert and break
-  // sign-in over plain http, where the browser drops the cookie. The flag is
-  // the request's own (and always true in production, see cookies.ts).
+  // Secure follows the request.
   it("marks the flow cookie Secure only when the request arrived over https", async () => {
     const cookieFor = async (protocol: string) => {
       const { res } = createResponse();

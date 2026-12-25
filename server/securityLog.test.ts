@@ -1,11 +1,4 @@
-/**
- * The audit log, tested for what it does not write down.
- *
- * The useful assertions here are all negative. An audit log that records the
- * right events and also records the password that was tried has made the
- * problem worse, and the only way to know which one this is, is to hand it the
- * dangerous values and check they did not land anywhere.
- */
+/** Mostly negative assertions: secrets must not be logged. */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -94,9 +87,7 @@ describe("record", () => {
       type: "password_changed",
     });
 
-    // The row's shape is the control. Every field is either an id, a fixed
-    // string from a closed union, or a keyed hash — there is no free-text
-    // column for a call site written in a hurry to fill in.
+    // No free-text column.
     expect(Object.keys(written[0]).sort()).toEqual([
       "detail",
       "device",

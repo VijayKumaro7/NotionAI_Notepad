@@ -1,7 +1,6 @@
 /**
- * With VITE_CHAT_API_URL set the chat box sends turns to the Python service and
- * not to tRPC. Saving still works: the service reports which saved conversation
- * an exchange landed in, and the box names it on the next turn.
+ * With VITE_CHAT_API_URL set, turns go to the Python service and saving
+ * still works.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -51,6 +50,7 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
 });
 afterEach(() => {
+  localStorage.clear(); // the quick-answers choice is remembered per device
   cleanup();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
@@ -244,5 +244,54 @@ describe("AIChatBox against the chat API", () => {
 
     await waitFor(() => expect(box.value).toBe("hello"));
     expect(trpcChat).not.toHaveBeenCalled();
+  });
+
+  it("offers quick answers, sends them as no thinking, and remembers the choice", async () => {
+    const encoder = new TextEncoder();
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(
+          new ReadableStream({
+            start(c) {
+              for (const e of [{ delta: "ok" }, { done: true }]) {
+                c.enqueue(encoder.encode(`data: ${JSON.stringify(e)}\n\n`));
+              }
+              c.close();
+            },
+          })
+        )
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    const { AIChatBox } = await import("./AIChatBox");
+    const bodyOf = (n: number) =>
+      JSON.parse(
+        (fetchMock.mock.calls[n] as unknown as [string, RequestInit])[1]
+          .body as string
+      );
+
+    const first = render(<AIChatBox noteContent="" onInsert={() => {}} />);
+    fireEvent.click(screen.getByText("AI assistant"));
+    const box = screen.getByPlaceholderText("Ask the assistant…");
+    const quick = screen.getByLabelText("Quick answers") as HTMLInputElement;
+    expect(quick.checked).toBe(false); // thinking is the default
+
+    fireEvent.change(box, { target: { value: "careful" } });
+    fireEvent.click(screen.getByText("Send"));
+    await waitFor(() => expect(screen.getByText("ok")).toBeTruthy());
+    expect("effort" in bodyOf(0)).toBe(false);
+
+    fireEvent.click(quick);
+    fireEvent.change(box, { target: { value: "fast" } });
+    fireEvent.click(screen.getByText("Send"));
+    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
+    expect(bodyOf(1).effort).toBe("none");
+
+    // Remembered on this device: a new box starts with it on.
+    first.unmount();
+    render(<AIChatBox noteContent="" onInsert={() => {}} />);
+    fireEvent.click(screen.getByText("AI assistant"));
+    expect(
+      (screen.getByLabelText("Quick answers") as HTMLInputElement).checked
+    ).toBe(true);
   });
 });

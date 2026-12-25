@@ -1,13 +1,4 @@
-/**
- * The core local-first loop, in a real browser, against the real build.
- *
- * See `playwright.config.ts` for why this exists at all. Local mode is the
- * deliberate scope: it needs no database and no signed-in session, so nothing
- * here can flake on infrastructure this suite does not have, and it is also
- * the one path that runs identically whether a server is behind it or not —
- * proving it works here says something about the app, not about a server this
- * check does not set up.
- */
+/** The local-first loop against the real build. */
 
 import { test, expect } from "@playwright/test";
 import {
@@ -44,12 +35,7 @@ test("a note is encrypted at rest and reads back correctly after a reload", asyn
   await openLocalWorkspace(page);
   await createBlankNote(page);
 
-  // The template writes its own placeholder content the moment it is chosen,
-  // before any of this test's typing — so the store is non-empty from here,
-  // and "a row exists" is not a signal that the *typed* content was ever
-  // saved. `updatedAt` moving past this baseline is: it only advances on a
-  // real write, which is exactly what a still-pending debounce, cut off by
-  // the reload below, would not have produced.
+  // The template already wrote a row, so wait for updatedAt to advance.
   const [before] = await readStoredNotes(page);
 
   const textarea = editorTextarea(page);
@@ -65,10 +51,7 @@ test("a note is encrypted at rest and reads back correctly after a reload", asyn
   const [saved] = await readStoredNotes(page);
 
   expect(saved.isEncrypted).toBe(true);
-  // The one assertion that matters most: the plaintext must not be sitting in
-  // the store under any name. `readVersionContent`'s tests make the same
-  // check on a version snapshot in jsdom; this makes it on the note itself,
-  // in IndexedDB, in Chromium.
+  // No plaintext in the store.
   expect(saved.content).not.toContain(SECRET);
   expect(saved.content.length).toBeGreaterThan(0);
 
@@ -108,10 +91,7 @@ test("deleting a folder does not strand the note filed directly on it", async ({
   await sidebar.getByText("Delete Me", { exact: true }).hover();
   await page.getByRole("button", { name: "Delete folder Delete Me" }).click();
 
-  // This is the failure this test exists to catch: the folder is gone and
-  // the note it held keeps a folderId that names nothing, present on disk
-  // but rendered by no folder in the tree — which reads, from the sidebar,
-  // as the note having vanished.
+  // A note with a missing folder is invisible.
   await expect(sidebar.getByText("Delete Me", { exact: true })).toHaveCount(0);
   await expect(sidebar.getByText(title, { exact: true })).toBeVisible();
 
@@ -124,9 +104,7 @@ test("deleting a folder does not strand the note filed directly on it", async ({
   expect(stored).toHaveLength(1);
   const [moved] = stored;
 
-  // Not just "some string" — a folder with that exact id, still in the
-  // store. Anything less would pass just as happily for the id of the
-  // folder that was just deleted.
+  // The folder must actually exist.
   expect(folders.map(f => f.id)).toContain(moved?.folderId);
 });
 
@@ -145,9 +123,7 @@ test("a search with no matches shows no notes, not the whole workspace", async (
   await search.press("Enter");
   await expect(noteRow(page, "Blank Note").first()).toBeVisible();
 
-  // A term nothing matches empties the list. The workspace reloading itself
-  // behind that — because an empty list looks like an unloaded one — would put
-  // the note straight back and make the search look like it did nothing.
+  // An empty search must not reload the workspace.
   await search.fill("zzz-matches-nothing");
   await search.press("Enter");
   await expect(noteRow(page, "Blank Note")).toHaveCount(0);
@@ -233,9 +209,7 @@ test("the app still renders when the browser refuses site storage", async ({
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(String(error)));
 
-  // What a browser that blocks site data does: every read and write throws.
-  // The theme provider read `localStorage` inside its initial state, so there
-  // the throw ended the render and the page was blank.
+  // Blocked site storage must not blank the page.
   await page.context().addInitScript(() => {
     const refuse = () => {
       throw new DOMException("denied", "SecurityError");
@@ -257,9 +231,7 @@ test("the workspace still opens when sessionStorage is refused", async ({
   const errors: string[] = [];
   page.on("pageerror", error => errors.push(String(error)));
 
-  // `localStorage` works (local mode is on), `sessionStorage` throws on access.
-  // The workspace reads the landing page's template hand-off from it in an
-  // effect on mount, and that throw left the workspace blank.
+  // sessionStorage alone can be refused.
   await page.context().addInitScript(() => {
     Object.defineProperty(window, "sessionStorage", {
       configurable: true,
@@ -546,9 +518,7 @@ test("the shortcuts dialog's category tabs keep their full height", async ({
   const tab = dialog.getByRole("button", { name: "All", exact: true });
   await expect(tab).toBeVisible();
 
-  // The tab row is a flex child that scrolls sideways, which lets flexbox
-  // shrink it below its content: the buttons were squashed to 16px with their
-  // labels cut off. A button whose box is shorter than its content is clipped.
+  // Flexbox must not squash the tabs.
   const { height, scrollHeight } = await tab.evaluate(el => ({
     height: (el as HTMLElement).offsetHeight,
     scrollHeight: el.scrollHeight,
@@ -573,8 +543,6 @@ test("a PDF export says when it had to replace characters", async ({
   await dialog.getByRole("button", { name: "Download" }).click();
   expect((await download).suggestedFilename()).toBe("Blank Note.pdf");
 
-  // A PDF font draws Windows-1252 only, so the CJK and the emoji (4
-  // characters) become "?". The old build said "Note exported as pdf" and
-  // nothing else, over a file whose line was unreadable.
+  // Four characters become "?" with a warning.
   await expect(page.getByText(/4 characters a PDF cannot show/)).toBeVisible();
 });

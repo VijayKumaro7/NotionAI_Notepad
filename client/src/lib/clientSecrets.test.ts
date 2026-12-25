@@ -3,23 +3,11 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 
 /**
- * Nothing in the client may read a credential out of import.meta.env.
- *
- * Vite substitutes `VITE_`-prefixed variables into the bundle at build time, so
- * reading one is the same as publishing it. This is not hypothetical here:
- * aiService.ts and VoiceMemo.tsx both used VITE_FRONTEND_FORGE_API_KEY, and a
- * build with a sentinel value put that value in dist/public/assets twice, in
- * plain text, for anyone who opened the page.
- *
- * The check is on the source rather than the built bundle on purpose. A bundle
- * grep cannot find what it does not know the value of, and in CI the variable
- * is unset — Vite would inline `undefined` and the grep would pass while the
- * deployed build leaked. What can be checked anywhere is the read itself.
+ * The client must not read VITE_ credentials. Checked in source, since CI
+ * builds have no values.
  */
 
-// vitest.config.ts sets root to the repo, so cwd is a stable base here — more
-// so than import.meta.url, which the jsdom environment does not resolve to a
-// usable filesystem path.
+// cwd is the repo root.
 const CLIENT_SRC = resolve(process.cwd(), "client", "src");
 
 const CREDENTIAL_NAME = /KEY|SECRET|TOKEN|PASSWORD|CREDENTIAL|PRIVATE/i;
@@ -70,11 +58,7 @@ describe("client bundle secrets", () => {
   });
 
   it("never imports a server module into the page", () => {
-    // A subtler version of the same mistake. `server/password.ts` and
-    // `server/sessionStore.ts` hold the hashing parameters, the session secret
-    // derivation and the key material they depend on; importing one from the
-    // client would compile all of it into the bundle. The shared bounds in
-    // @shared/password exist precisely so the form does not have to.
+    // The client must not import server password or session code.
     const offenders: string[] = [];
 
     for (const file of files) {
@@ -82,9 +66,7 @@ describe("client bundle secrets", () => {
 
       const source = readFileSync(file, "utf8");
 
-      // The whole import statement, so the `type` keyword is read from this
-      // import rather than from any earlier one in the file — the difference
-      // between a check and a check that passes for the wrong reason.
+      // The whole import, so `type` is read from this one.
       for (const match of source.matchAll(
         /\bimport\s+(type\s+)?[^;]*?from\s+['"`]([^'"`]*\.\.\/server\/[^'"`]*)['"`]/g
       )) {

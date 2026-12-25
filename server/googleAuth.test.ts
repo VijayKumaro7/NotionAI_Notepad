@@ -218,9 +218,7 @@ describe("resolveGoogleAccount", () => {
   });
 
   it("claims an account whose address was never verified, clearing its password", async () => {
-    // The squatting case: someone registered this address and never proved it.
-    // Linking as-is would leave their password working on the real owner's
-    // account, so the account is claimed instead.
+    // An unverified registration is claimed.
     store.getUserByEmail.mockResolvedValue({
       id: 3,
       openId: "email:squatter",
@@ -239,9 +237,7 @@ describe("resolveGoogleAccount", () => {
   });
 
   it("refuses when the account already belongs to a different Google identity", async () => {
-    // linkGoogleSub is conditional on the account having no googleSub yet, so
-    // it reports false when one is already attached. Ignoring that and signing
-    // in anyway hands a second Google identity the first one's account.
+    // A second Google identity is refused.
     store.getUserByEmail.mockResolvedValue({
       id: 4,
       openId: "google:the-original",
@@ -253,9 +249,7 @@ describe("resolveGoogleAccount", () => {
     const refusal = resolveGoogleAccount(identity, store);
 
     await expect(refusal).rejects.toBeInstanceOf(GoogleAuthError);
-    // The reason, not just the type: the sign-in page turns it into what the
-    // person reads, and "start again" — which is what bad_state means, and
-    // what this used to send — is advice that cannot work here.
+    // The reason must not suggest retrying.
     await expect(refusal).rejects.toMatchObject({ reason: "already_linked" });
     expect(store.touchLastSignedIn).not.toHaveBeenCalled();
   });

@@ -38,9 +38,7 @@ describe("eraseLocalData", () => {
     expect(await getNote("note-1")).toBeNull();
   });
 
-  // The module keeps the connection it opened. deleteDatabase waits for open
-  // connections instead of forcing them shut, so without closing it first this
-  // blocks on itself.
+  // Close the connection first, or deleteDatabase blocks.
   it("does not block on the connection this app is holding", async () => {
     await initializeDB();
 

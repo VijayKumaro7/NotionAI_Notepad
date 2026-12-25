@@ -54,14 +54,7 @@ let server: Server;
 let port: number;
 const sockets: WebSocket[] = [];
 
-/**
- * The session cookie stands in for a signed-in user: `uid=<id>` authenticates
- * as that user, and no cookie at all is an anonymous request.
- *
- * Messages are buffered from the moment the socket exists. The server sends
- * the room state immediately on connect, which can arrive before a test has a
- * chance to attach a listener.
- */
+/** `uid=<id>` cookie is the user. Messages are buffered from connect. */
 function connect(room: string, uid: number | null, extraQuery = ""): WebSocket {
   const ws = new WebSocket(
     `ws://127.0.0.1:${port}/api/collaborate?room=${encodeURIComponent(room)}${extraQuery}`,
@@ -92,10 +85,7 @@ function opened(ws: WebSocket): Promise<void> {
   });
 }
 
-/**
- * Resolves with the first buffered message matching `match`, consuming it, or
- * rejects on timeout.
- */
+/** Next buffered match, or time out. */
 async function nextMessage(
   ws: WebSocket,
   match: (msg: any) => boolean,
@@ -112,11 +102,7 @@ async function nextMessage(
   }
 }
 
-/**
- * Build the update a client would send after making `mutate` to the document
- * described by `baseState` — the same diff-against-known-state a real editor
- * produces.
- */
+/** The update a client would send. */
 function updateFrom(baseState: string, mutate: (text: Y.Text) => void): string {
   const doc = new Y.Doc();
   Y.applyUpdate(doc, decodeUpdate(baseState));
@@ -194,10 +180,7 @@ afterEach(async () => {
 });
 
 describe("a failure while joining a room", () => {
-  // The upgrade handler starts handleConnection without awaiting it, so a throw
-  // inside it is an unhandled rejection, which ends the process (crashLog.ts):
-  // one database error, or one saved document that will not decode, taking
-  // every other room down with it.
+  // A throw during connection must not crash the process.
   it("closes that socket and leaves the process running", async () => {
     const unhandled: unknown[] = [];
     const record = (reason: unknown) => unhandled.push(reason);
@@ -225,9 +208,7 @@ describe("a failure while joining a room", () => {
 });
 
 describe("an upgrade request with a target that is not a URL", () => {
-  // `new URL("//", base)` throws, and the upgrade listener is async and runs
-  // before anything has identified the caller, so anyone who can reach the port
-  // could end the process with one request line.
+  // A bad request URL must not crash the process.
   it("is refused without an unhandled rejection", async () => {
     const unhandled: unknown[] = [];
     const record = (reason: unknown) => unhandled.push(reason);
@@ -262,10 +243,7 @@ describe("an upgrade request with a target that is not a URL", () => {
 });
 
 describe("a frame whose payload is not an object", () => {
-  // `payload: null` passes the shape check (it is not undefined), and the
-  // handler then reads `.position` or `.update` off it. A throw inside a ws
-  // event listener is an uncaught exception, which ends the process, and the
-  // cursor frame is open to a viewer as much as to an editor.
+  // A null payload must not crash the process.
   it.each([
     ["cursor", VIEWER],
     ["update", EDITOR],
@@ -627,10 +605,7 @@ describe("persistence", () => {
 });
 
 describe("a save that fails", () => {
-  // flushRoom marks the room dirty when the write fails and nothing ever looks
-  // again: no timer, so the edit, already on everyone's screen, waits for
-  // someone to type once more or for the room to empty. A database that blinks
-  // while people have stopped typing left the last edits only in memory.
+  // A failed save must retry on its own.
   const waitFor = async (check: () => boolean, ms = 3000) => {
     const deadline = Date.now() + ms;
     while (!check()) {
@@ -735,9 +710,7 @@ describe("a save that fails", () => {
   });
 
   describe("when the last person has gone", () => {
-    // The room used to be dropped from memory the moment it emptied, whether or
-    // not its last write landed. With the database down that was the only copy
-    // of the last edits, thrown away.
+    // An empty room with unsaved edits is kept.
     const outage = () => {
       const state = { healthy: false, landed: 0 };
       vi.mocked(db.saveCollaborativeDocument).mockImplementation((async () => {

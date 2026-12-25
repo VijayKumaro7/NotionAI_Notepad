@@ -4,10 +4,8 @@ export interface TextRange {
 }
 
 /**
- * Put `text` where the editor's cursor or selection was. With no range — nothing
- * has reported one for this note — it goes on the end, on its own line. A range
- * is clamped to the content because it can outlive the text it indexed: an undo,
- * a sync or a restore shortens the note without the textarea saying anything.
+ * Insert at the cursor, or append on a new line. The range is clamped, as
+ * it can outlive the text.
  */
 export function insertAtRange(
   content: string,
@@ -23,10 +21,8 @@ export function insertAtRange(
 }
 
 /**
- * Put `prefix` at the start of every line the selection touches. A heading, a
- * list item or a quote marker only means anything at the start of a line, so
- * inserting it at the cursor turned "hello |world" into "hello # world". The
- * returned range is the same selection, moved along with the text it shifted.
+ * Prefix every selected line; heading and list markers only work at line
+ * start.
  */
 export function prefixLines(
   content: string,

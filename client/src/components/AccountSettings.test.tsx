@@ -1,10 +1,6 @@
 /**
- * Deleting an account is the one thing with no holding pen, so the panel's
- * guards are the product: the first click only arms the form, the button stays
- * disabled until the phrase is typed and the right proof is given, a panel
- * that could not ask the server what proof is needed says so instead of
- * showing a form that would be refused, and the browser's own copy is erased
- * only when the box for it was ticked.
+ * Guards on account deletion: arm, phrase, proof, and erase local data only
+ * if ticked.
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";

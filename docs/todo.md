@@ -1164,3 +1164,32 @@ Heading, list and quote shortcuts and buttons inserted their marker at the curso
       Reproducing it needs a controllable mock of
       `templates.draftBlanks.mutate` and a signed-in `useAuth`, neither of
       which the existing test file sets up yet
+
+## A Disable Confirmation That Outlived The Click That Armed It
+
+- [x] `TwoFactorSettings.tsx`'s "Turn off" button is a two-click confirm: the
+      first click sets `confirmDisable`, which relabels the button "Confirm
+      turning it off" and makes a second click actually call
+      `disable.mutate`. Only `reset()` (closing the dialog, or a successful
+      disable) ever cleared that flag — clicking "New recovery codes"
+      instead, an unrelated and already-completed action, was not one of
+      them
+- [x] Concrete sequence: open the dialog with two-step on, enter a code,
+      click Turn off (arms it), reconsider, enter a code and click "New
+      recovery codes" instead, confirm the new codes are saved. Back on the
+      enabled panel the button still read "Confirm turning it off", even
+      though the last thing the person actually asked for was new codes, not
+      disabling. Entering a fresh code and clicking once then disabled
+      two-step immediately, with no second confirmation for that attempt
+- [x] Fixed by adding `setConfirmDisable(false)` to `regenerate`'s
+      `onSuccess`, alongside the `setRecoveryCodes`/`setCode("")` already
+      there
+- [x] Prove it: `TwoFactorSettings.test.tsx`'s "does not leave Turn off
+      armed after an unrelated regenerate" arms the confirmation, drives a
+      regenerate to success, and checks the button reads "Turn off" again
+      (not "Confirm turning it off") before a fresh code is entered and
+      clicked once; fails against the pre-fix code with exactly
+      `expected 'Confirm turning it off' to match /^turn off$/i`
+- [ ] Not run in a real browser; the mutation's `onSuccess` is invoked
+      directly in the test, the same way every other test in this file
+      drives the mocked mutations

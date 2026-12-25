@@ -8,9 +8,7 @@ import {
   eventToShortcutString,
 } from "./shortcuts";
 
-// matchesShortcut and eventToShortcutString read navigator.platform to decide
-// whether the "Cmd" key means Meta or Control. Left to the host platform these
-// tests pass on a Mac and fail everywhere else, so pin it per test instead.
+// Pin navigator.platform per test.
 const setPlatform = (platform: string) => {
   Object.defineProperty(navigator, "platform", {
     value: platform,

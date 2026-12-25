@@ -1,10 +1,4 @@
-/**
- * Reordering notes inside a folder has to leave them in the order the person
- * dropped them in. The new `order` of each note was worked out from the old
- * orders of its neighbours in the already-reordered list, so any move that did
- * not land on an end put the note somewhere else: with notes A, B, C, dragging A
- * to the end gave B, A, C.
- */
+/** Any move must end in the dropped order. */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook } from "@testing-library/react";

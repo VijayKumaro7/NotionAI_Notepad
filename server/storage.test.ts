@@ -21,9 +21,7 @@ vi.mock("@aws-sdk/client-s3", () => {
   };
 });
 
-// ENV is a module-level const in server/_core/env.ts, evaluated when that
-// module is first imported. Stubbing after the fact would not reach it, so the
-// environment has to be in place before the import below.
+// ENV is read at import, so set it first.
 vi.stubEnv("S3_BUCKET", "notes-backups");
 vi.stubEnv("S3_REGION", "eu-west-1");
 
@@ -232,13 +230,7 @@ describe("deleteAllBackups", () => {
         ]
     );
 
-  /**
-   * Answer listings from `pages` in turn and everything else with {}.
-   *
-   * Queueing replies with mockResolvedValueOnce does not work here: the deletes
-   * go through the same mock, so the reply meant for the second page is handed
-   * to the first delete instead.
-   */
+  /** Listings come from `pages`; deletes share the mock, so no Once queue. */
   const listing = (...pages: Record<string, unknown>[]) => {
     let next = 0;
     sent.mockImplementation(async command =>

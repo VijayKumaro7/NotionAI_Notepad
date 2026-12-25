@@ -75,9 +75,8 @@ export default function ShareModal({
     }
   };
 
-  // The log is a convenience read after the action has already happened, so
-  // its failure is not the action's, and its reply is only for the note it was
-  // asked about.
+  // A failed log read is not the action's failure, and only applies to the same
+  // note.
   const refreshActivity = async () => {
     try {
       const log = await getShareActivity(noteId);
@@ -118,11 +117,7 @@ export default function ShareModal({
   };
 
   return (
-    // Radix rather than a hand-rolled overlay: this dialog used to ignore
-    // Escape and clicks outside it, leave focus on the button that opened it,
-    // and carry no role, so a screen reader announced nothing and a keyboard
-    // tabbed straight through to the page behind. All of that comes with the
-    // primitive the rest of the app already uses.
+    // Radix gives Escape, focus handling and a role.
     <Dialog open onOpenChange={onClose}>
       {/* sm: prefix required — DialogContent's own sm:max-w-lg would otherwise
           win. Same reason as the template picker. */}

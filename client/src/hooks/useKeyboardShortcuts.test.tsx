@@ -1,13 +1,4 @@
-/**
- * Which shortcuts reach the app while focus is in a text field.
- *
- * Nearly every shortcut is pressed from inside the note body, which is a
- * `<textarea>`. The hook used to let three through there (`help`,
- * `command-palette`, `open-search`) and drop the rest, so Cmd+S, the one
- * people reach for mid-sentence, did nothing in the app and left the browser's
- * own "save page" to run. The rule is the other way round now: a field keeps
- * the chords it already means something for, and the app gets everything else.
- */
+/** Which shortcuts reach the app from inside a text field. */
 
 import { describe, it, expect, vi } from "vitest";
 import { renderHook } from "@testing-library/react";

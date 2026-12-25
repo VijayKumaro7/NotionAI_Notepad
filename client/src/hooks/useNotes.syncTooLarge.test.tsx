@@ -1,10 +1,4 @@
-/**
- * A note whose sealed form is past the server's limit can never sync. The push
- * used to go out anyway and fail the server's validation, so the header said
- * something about a field and a length, forever, and the note was retried every
- * half minute. It is now refused on this device, with a message that says what
- * is wrong and that nothing is lost.
- */
+/** Oversized notes are refused locally with a clear message. */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";

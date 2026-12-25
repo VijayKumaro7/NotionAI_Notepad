@@ -1,0 +1,13 @@
+# Secrets never enter the build context, so they cannot enter a layer.
+.env
+.env.*
+*.pem
+*.key
+credentials.json
+
+# Not needed to run.
+.venv/
+__pycache__/
+*.pyc
+Dockerfile
+.dockerignore

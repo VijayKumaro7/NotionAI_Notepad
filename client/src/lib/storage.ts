@@ -78,15 +78,7 @@ export interface Comment {
 
 export const DB_NAME = "NotionAINotepad";
 
-/**
- * Which key the browser's single local account uses.
- *
- * A constant rather than a literal repeated at each call site, because the
- * encryption key is stored under this id: a caller that spells it differently
- * does not fail, it silently gets a *different* key — and the one place that
- * would bite hardest is the panel that shows someone their recovery phrase,
- * which would hand them a working phrase for the wrong key.
- */
+/** One constant: a different spelling silently yields a different key. */
 export const LOCAL_KEY_ID = "default-user";
 const DB_VERSION = 5;
 const NOTES_STORE = "notes";
@@ -103,34 +95,13 @@ const VERSION_HISTORY_LIMIT = 50;
 
 let db: IDBDatabase | null = null;
 
-/**
- * Let go of the cached connection.
- *
- * deleteDatabase does not force open connections shut — it waits for them, and
- * fires `blocked` instead if one of them is this module's own. Anything that
- * means to delete the database has to come through here first.
- */
+/** Close the cached connection, or deleteDatabase blocks. */
 export function closeDB(): void {
   db?.close();
   db = null;
 }
 
-/**
- * Adapt an async body to an IndexedDB event handler.
- *
- * IndexedDB invokes handlers and ignores what they return, so an `async`
- * handler that throws has nowhere to send the failure. Two things went wrong at
- * once: the rejection escaped as an unhandled promise rejection, and the
- * surrounding promise — the one the handler was supposed to resolve — stayed
- * pending forever, so every caller awaiting it hung.
- *
- * That is not hypothetical. Opening a note with a key that cannot decrypt it
- * (a second profile, a rotated key, a corrupted record) threw inside the
- * handler, and the editor waited on a promise that could never settle.
- *
- * Routing the failure into `reject` turns a permanent hang into an error the
- * caller can report.
- */
+/** Route async handler errors to `reject`, or the promise hangs forever. */
 function rejectOnThrow(
   reject: (reason?: unknown) => void,
   body: () => Promise<void>
@@ -317,16 +288,7 @@ export async function encryptContent(
   return bytesToBase64(combined);
 }
 
-/**
- * Bytes to base64, in chunks.
- *
- * `String.fromCharCode(...bytes)` passes one argument per byte, so it throws
- * RangeError once the array outgrows the engine's argument limit. Measured on
- * node 22: fine at 100KB, "Maximum call stack size exceeded" at 128KB. That is
- * not an exotic size — it is a long note, and a cloud backup of a whole
- * workspace passes it easily, which made both fail with nothing more useful
- * than "Failed to auto-save".
- */
+/** Chunked: spreading a large array throws RangeError (around 128KB). */
 function bytesToBase64(bytes: Uint8Array): string {
   const CHUNK = 0x8000;
   let binary = "";
@@ -342,24 +304,7 @@ function bytesToBase64(bytes: Uint8Array): string {
   return btoa(binary);
 }
 
-/**
- * Base64 to bytes, one byte at a time into a buffer that is already the right
- * size.
- *
- * The obvious `Array.from(atob(s), c => c.charCodeAt(0))` is correct — unlike
- * its encoding counterpart above it passes no arguments, so there is no limit
- * to blow — but it builds a throwaway JS array of one boxed number per byte
- * before the Uint8Array copies them all back out. That is not free at the rate
- * this runs: every path that reads more than one note decrypts all of them,
- * and a sync does that on mount, on the tab regaining focus, on the network
- * returning and on the retry beat.
- *
- * Measured over 500 notes of about 2KB: the decode alone was 88ms the old way
- * and 3ms this way. More than half the cost of decrypting an entire workspace
- * was a string walk doing no cryptography at all.
- *
- * `shared/crdt.ts` has had this shape all along; only this copy lagged.
- */
+/** Fill a sized buffer; Array.from is far slower in bulk reads. */
 function base64ToBytes(value: string): Uint8Array {
   const binary = atob(value);
   const bytes = new Uint8Array(binary.length);
@@ -405,18 +350,8 @@ export async function decryptContent(
 }
 
 /**
- * A title, decrypted leniently.
- *
- * Content and `isEncrypted` have been in lockstep since encryption was added;
- * title is the new field, and every note already in a browser has
- * `isEncrypted: true` with a title that was never put through
- * `encryptContent`. Treating that as a decryption failure would either refuse
- * to show someone their own note titles or, worse, make a caller that writes
- * back what it read overwrite a real title with ciphertext it manufactured
- * from a failed attempt. A title that is not shaped like ciphertext, or that
- * fails to decrypt, is simply handed back as it was — it heals itself the
- * next time the note is naturally saved, the same way the rest of this file
- * leaves unreadable-as-expected content alone rather than guessing at it.
+ * Titles may predate title encryption, so return anything undecryptable
+ * unchanged.
  */
 async function decryptTitle(
   title: string,
@@ -433,22 +368,7 @@ async function decryptTitle(
   }
 }
 
-/**
- * Decrypt a batch of notes in place, all at once.
- *
- * Four read paths had the same loop, and all four awaited each note's decrypt
- * before starting the next — so a whole workspace was decrypted at the speed
- * of one note after another, on the main thread, while someone was typing.
- * The decrypts are independent: nothing in one is needed by the next, so they
- * are issued together and the browser is free to overlap them.
- *
- * Measured over 500 notes: the AES-GCM work alone went from 39ms to 20ms, and
- * with the base64 fix above `getAllNotes` went from 177ms to 66ms.
- *
- * In place, because every caller resolves with the same array it was handed
- * and the rows come straight out of `request.result` — nothing else holds a
- * reference to mutate out from under.
- */
+/** Decrypt a batch concurrently, in place. */
 async function decryptNotesInPlace(
   notes: Note[],
   encryptionKey?: CryptoKey
@@ -706,16 +626,8 @@ export async function restoreNote(
 }
 
 /**
- * Permanently delete a note.
- *
- * Only a note still actually in the bin loses its version history here. A
- * caller can ask to erase an id that has since been restored — the Recently
- * Deleted panel's own busy flag used to let exactly that happen, re-enabling
- * one note's Delete button while that same note's restore was still in
- * flight — and version history is looked up by this same id with no idea
- * which store it currently names. Without the check, erasing the ghost
- * entry would take the now-active note's history with it, leaving it
- * active, undeleted, and silently stripped of every saved version.
+ * Only erase history if the note is still in the bin; it may have been
+ * restored.
  */
 export async function permanentlyDeleteNote(noteId: string): Promise<void> {
   const database = db || (await initializeDB());
@@ -740,12 +652,7 @@ export async function permanentlyDeleteNote(noteId: string): Promise<void> {
   });
 }
 
-/**
- * Remove every saved version of a note inside a transaction that already covers
- * the versions store. The history is part of the note: erasing the note and
- * leaving its snapshots behind keeps exactly what "permanently" promised to
- * remove, and nothing can ever show it again.
- */
+/** Delete a note's versions within the caller's transaction. */
 function deleteVersionsOf(transaction: IDBTransaction, noteId: string) {
   const versions = transaction.objectStore(VERSIONS_STORE);
   const request = versions.index("noteId").getAllKeys(noteId);
@@ -791,13 +698,7 @@ export async function cleanupExpiredDeletedNotes(): Promise<number> {
 
 const ORPHAN_GRACE_MS = 24 * 60 * 60 * 1000;
 
-/**
- * Remove snapshots whose note is in neither the notes store nor the bin.
- *
- * Permanent deletion used to leave the history behind, so browsers that did it
- * before the fix hold snapshots nothing can reach. A version younger than the
- * grace period is kept: it may belong to a note another step is about to write.
- */
+/** Remove snapshots whose note is gone, except very recent ones. */
 export async function removeOrphanedVersions(): Promise<number> {
   const database = db || (await initializeDB());
   const cutoff = Date.now() - ORPHAN_GRACE_MS;
@@ -849,11 +750,7 @@ export async function searchNotes(
     request.onsuccess = rejectOnThrow(reject, async () => {
       const notes = request.result as Note[];
 
-      // Same reasoning as `decryptNotesInPlace`, but the result is a filtered
-      // copy rather than the rows themselves, so it does not use it. A search
-      // reads every live note's body by definition — there is no index to
-      // consult, and building one would mean keeping plaintext somewhere this
-      // app has decided not to keep it.
+      // Decrypts concurrently. There is no plaintext index, by design.
       const searched = await Promise.all(
         notes.map(async note => {
           if (note.isDeleted) return null;
@@ -968,14 +865,7 @@ export async function getAllNotes(encryptionKey?: CryptoKey): Promise<Note[]> {
   });
 }
 
-/**
- * How many active notes this browser holds, without decrypting any of them.
- *
- * `deleteNote` moves a note to `DELETED_NOTES_STORE` rather than flagging it
- * in place, so `NOTES_STORE` already holds nothing but active notes —
- * `IDBObjectStore.count()` is the real total, not an estimate, and it is
- * cheap because it never touches a note's encrypted content.
- */
+/** Counts active notes without decrypting. */
 export async function getNoteCount(): Promise<number> {
   const database = db || (await initializeDB());
 
@@ -1003,21 +893,12 @@ export async function createNoteVersion(
     try {
       // Get existing versions to determine version number
       const versions = await getNoteVersions(noteId);
-      // One past the highest, not one past the count: the history is capped
-      // and pruned from the old end, so the count stops growing at the cap and
-      // a count-based number repeats from then on.
+      // Highest plus one, not count plus one: pruning makes counts repeat.
       const versionNumber =
         versions.reduce((max, v) => Math.max(max, v.versionNumber), 0) + 1;
 
-      // Encrypted here rather than trusted from the caller, and the flag is set
-      // from what actually happened rather than copied off the note.
-      //
-      // Copying it is what made version history the one place note bodies were
-      // readable at rest. `note` is the in-memory note — plaintext content
-      // carrying `isEncrypted: true` from the record it was loaded out of — so
-      // every autosave wrote the note's words into IndexedDB under a flag
-      // claiming otherwise, and `restoreNoteVersion` then tried to decrypt
-      // plaintext and threw. The bug and the broken restore were the same line.
+      // Encrypt here and set the flag from what happened; the in-memory note is
+      // plaintext even when flagged encrypted.
       const title = encryptionKey
         ? await encryptContent(note.title, encryptionKey)
         : note.title;
@@ -1053,14 +934,7 @@ export async function createNoteVersion(
   });
 }
 
-/**
- * Get all versions of a note
- *
- * Titles are decrypted here, eagerly, rather than left to the caller:
- * `VersionHistory.tsx` renders `version.title` straight from this result with
- * no decryption step of its own, the same way `decryptNotesInPlace` decrypts
- * before the notes list is ever rendered.
- */
+/** Titles are decrypted here because VersionHistory renders them directly. */
 export async function getNoteVersions(
   noteId: string,
   encryptionKey?: CryptoKey
@@ -1124,38 +998,16 @@ export async function getNoteVersion(
 }
 
 /**
- * Could this string have come out of `encryptContent`?
- *
- * Used to avoid attempting a decryption that is certain to fail. Version rows
- * written before snapshots were encrypted are plaintext flagged as encrypted,
- * and feeding each one to `crypto.subtle.decrypt` works — it throws, and the
- * caller falls back — but `decryptContent` logs every failure, so opening the
- * history of an old note would fill the console with errors that are not
- * errors and bury the ones that are.
- *
- * Deliberately a shape check and not a guarantee: base64 of at least a 12-byte
- * nonce plus a 16-byte tag. Something plausible that is not actually ciphertext
- * still fails the real decryption below, which is the part that decides.
+ * Shape check (base64, at least nonce plus tag) to skip certain-to-fail
+ * decryption of old plaintext versions.
  */
 function looksLikeCiphertext(content: string): boolean {
   return /^[A-Za-z0-9+/]+={0,2}$/.test(content) && content.length >= 40;
 }
 
 /**
- * The text of a snapshot, or null if this browser cannot read it.
- *
- * Lenient in one direction and strict in the other, and the asymmetry is the
- * point.
- *
- * Lenient about plaintext: snapshots are encrypted now, but the rows already in
- * people's browsers are not, and they are real writing — the drafts someone
- * opens version history to get back. Dropping them, or refusing to read them,
- * would turn a privacy bug into data loss while fixing it.
- *
- * Strict about ciphertext it cannot open: that returns null rather than the
- * raw base64. A snapshot written under a different key is not text, and the
- * caller that mattered here is `restoreNoteVersion` — handing it gibberish
- * would write base64 over a perfectly good note and call it a restore.
+ * A snapshot's text, or null if unreadable. Old plaintext rows are
+ * accepted; undecryptable ciphertext is never returned.
  */
 export async function readVersionContent(
   version: NoteVersion,
@@ -1191,9 +1043,7 @@ export async function restoreNoteVersion(
         return;
       }
 
-      // A snapshot belongs to the note it was taken of. Anything else is a
-      // caller holding a list for a different note, and writing it here would
-      // replace this note's text with another document's.
+      // Refuse a version of another note.
       if (version.noteId !== noteId) {
         resolve(null);
         return;
@@ -1208,9 +1058,7 @@ export async function restoreNoteVersion(
 
       const content = await readVersionContent(version, encryptionKey);
 
-      // Refuse rather than restore something unreadable. Writing the raw
-      // ciphertext back would replace a working note with base64 and report
-      // success — the restore button's original bug, arriving by a new route.
+      // Refuse rather than write ciphertext over the note.
       if (content === null) {
         resolve(null);
         return;
@@ -1319,12 +1167,7 @@ function generateShareToken(): string {
 /**
  * Create a share link for a note
  */
-/**
- * Append an entry to a note's sharing activity log.
- *
- * Recording is best-effort: a share that was created should not fail because
- * its audit entry could not be written.
- */
+/** Best-effort: a failed log entry must not fail the share. */
 export async function recordShareActivity(
   entry: Omit<ShareActivity, "id" | "createdAt"> & { createdAt?: number }
 ): Promise<ShareActivity | null> {
@@ -1383,10 +1226,7 @@ export async function getShareActivity(
   });
 }
 
-/**
- * Record that someone opened a share link. Kept separate from getShareByToken
- * so reading a share stays a read.
- */
+/** Separate from getShareByToken so reading stays a read. */
 export async function recordShareView(share: NoteShare): Promise<void> {
   await recordShareActivity({
     noteId: share.noteId,
@@ -1621,25 +1461,12 @@ export async function deleteComment(commentId: string): Promise<void> {
   });
 }
 
-/* -------------------------------------------------------------------------- *
- * Carrying the key to another device
- *
- * The key is generated per browser and stored raw in IndexedDB, which is what
- * makes the server unable to read anything — and what makes a second device
- * show an empty workspace next to a server full of notes. These three
- * functions are the way across: read the bytes out, put different bytes in,
- * and re-encrypt what this device already holds so that installing a key does
- * not orphan the notes written before it.
- * -------------------------------------------------------------------------- */
-
-/**
- * The raw key bytes for this account, or null if none has been made yet.
- *
- * Read straight out of the store rather than via `crypto.subtle.exportKey`,
- * because the CryptoKey this module hands out is deliberately created
- * non-extractable — the bytes are already here, and making the live key
- * exportable just to read them would weaken every other use of it.
+/*
+ * Moving the key to another device: read it, write one, re-encrypt local
+ * data.
  */
+
+/** Read from the store, since the live CryptoKey is non-extractable. */
 export async function readEncryptionKeyBytes(
   userId: string
 ): Promise<Uint8Array | null> {
@@ -1661,13 +1488,8 @@ export async function readEncryptionKeyBytes(
 }
 
 /**
- * Put different key bytes in, and return the key they make.
- *
- * Does not touch any note, and is not what installs an imported key: calling it
- * after `reEncryptLocalContent` leaves a gap in which the stored key opens
- * nothing that is actually in the stores. Importing goes through
- * `reEncryptLocalContent`'s `install`, which writes the records and the key in
- * one transaction. This is the key write on its own.
+ * Writes key bytes only. To import a key use reEncryptLocalContent's
+ * `install`.
  */
 export async function replaceEncryptionKey(
   userId: string,
@@ -1708,11 +1530,8 @@ export type ReEncryptSummary = {
   /** Records read with the old key and written back with the new one. */
   converted: number;
   /**
-   * Records the old key could not open, left byte-for-byte as they were.
-   *
-   * Almost always content that arrived from the device the new key came from —
-   * which the new key is about to be able to read. Overwriting or dropping
-   * these would destroy exactly the notes this feature exists to recover.
+   * Records the old key cannot open, left unchanged; likely from the new
+   * key's device.
    */
   leftAlone: number;
 };
@@ -1725,23 +1544,9 @@ const ENCRYPTED_STORES = [
 ] as const;
 
 /**
- * Move everything this device holds from one key to another.
- *
- * Needed because installing a key is not additive. A device that has been used
- * has notes sealed with the key it generated for itself; swapping that key
- * without doing this leaves them as ciphertext nobody can open, which is the
- * same as deleting them while appearing to succeed.
- *
- * A record the old key cannot open is left exactly as it is rather than
- * skipped-and-forgotten: it is counted and reported, because the honest thing
- * to tell someone is how much moved and how much did not.
- *
- * `install` makes the swap atomic. Re-sealing writes records under the new key
- * while the stored key is still the old one, so any gap between those writes
- * and the one that stores the new key — a failed write, a full disk, a tab
- * closed at the wrong moment — leaves notes the browser's own key cannot open,
- * under a message saying nothing changed. With `install` every re-sealed
- * record and the key itself go into one transaction: all of it lands or none.
+ * Re-encrypt everything from one key to another. Unreadable records are
+ * left and counted. With `install`, records and key land in one
+ * transaction.
  */
 export async function reEncryptLocalContent(
   oldKey: CryptoKey,
@@ -1757,9 +1562,8 @@ export async function reEncryptLocalContent(
   let leftAlone = 0;
   const rewritten = new Map<string, Record<string, unknown>[]>();
 
-  // All the reading and all the crypto first. An IndexedDB transaction closes
-  // the moment it yields to something that is not an IndexedDB request, and
-  // `await crypto.subtle.encrypt` inside one is exactly that.
+  // Do all crypto first: awaiting it inside an IndexedDB transaction closes the
+  // transaction.
   for (const storeName of ENCRYPTED_STORES) {
     const records = await new Promise<Record<string, unknown>[]>(
       (resolve, reject) => {
@@ -1791,11 +1595,7 @@ export async function reEncryptLocalContent(
         content: await encryptContent(plaintext, newKey),
       };
 
-      // A title that is genuinely ciphertext under the old key moves the same
-      // way. One that is not — every title from before this field was
-      // encrypted — is left exactly as it is rather than counted here: it is
-      // not a record this key failed to open, and it heals itself the next
-      // time the note is naturally saved.
+      // Old plaintext titles are left as they are and not counted as failures.
       if (
         typeof record.title === "string" &&
         looksLikeCiphertext(record.title)
@@ -1820,9 +1620,7 @@ export async function reEncryptLocalContent(
 
   if (converted === 0 && !install) return { converted, leftAlone };
 
-  // One transaction for every store, and for the key when it is being
-  // installed. Per store would leave the first store on the new key if the
-  // second failed.
+  // One transaction across stores, so a partial failure cannot split keys.
   await new Promise<void>((resolve, reject) => {
     const transaction = database.transaction(
       install
@@ -1859,15 +1657,7 @@ export async function reEncryptLocalContent(
   return { converted, leftAlone };
 }
 
-/**
- * Every version snapshot this device holds, across all notes, decrypted.
- *
- * `getNoteVersions` answers for one note, which is what the history panel
- * wants; a backup has to sweep the store. Snapshots this key cannot open are
- * left out rather than carried as base64 — an archive is only worth having if
- * what comes back out of it is readable, and `readVersionContent` already
- * reports the unreadable ones as null for exactly that reason.
- */
+/** All readable version snapshots, for backup. */
 export async function getAllNoteVersions(
   encryptionKey?: CryptoKey
 ): Promise<NoteVersion[]> {
@@ -1897,15 +1687,7 @@ export async function getAllNoteVersions(
   return readable;
 }
 
-/**
- * Write version snapshots back, sealing them with this device's key.
- *
- * The crypto happens before the transaction opens, not inside it. An IndexedDB
- * transaction closes the moment it yields to anything that is not an IndexedDB
- * request, and `await crypto.subtle.encrypt` is exactly that — doing it inline
- * fails partway through with TransactionInactiveError and leaves half the
- * store written.
- */
+/** Encrypt before opening the transaction, or it closes mid-write. */
 export async function putNoteVersions(
   versions: NoteVersion[],
   encryptionKey?: CryptoKey
@@ -1937,15 +1719,7 @@ export async function putNoteVersions(
   });
 }
 
-/**
- * Write notes back into the recently-deleted store, sealed.
- *
- * Restoring these as ordinary notes would undelete them, which is not what the
- * archive recorded: they were in the bin when it was taken, and putting them
- * anywhere else would resurrect things somebody threw away. The retention
- * window is honoured on the way out by `getDeletedNotes`, so one that has since
- * expired simply stops being listed.
- */
+/** Restore into the bin, not as active notes. */
 export async function putDeletedNotes(
   notes: Note[],
   encryptionKey?: CryptoKey

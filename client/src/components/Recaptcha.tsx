@@ -7,15 +7,8 @@ import {
 } from "react";
 
 /**
- * The reCAPTCHA v2 checkbox.
- *
- * Google's script is loaded on demand rather than from index.html, so a
- * deployment without reCAPTCHA configured never fetches it — the site key
- * arrives from the server at runtime, and no widget renders without one.
- *
- * The token this produces proves nothing by itself. It is checked server-side
- * in server/recaptcha.ts, and that is where the decision is made; this
- * component only collects it.
+ * reCAPTCHA v2 checkbox, loaded only when configured. The server does the
+ * actual check.
  */
 
 const SCRIPT_ID = "recaptcha-script";
@@ -155,8 +148,7 @@ export const Recaptcha = forwardRef<
     return () => {
       cancelled = true;
     };
-    // siteKey does not change within a mounted form, and re-rendering the
-    // widget would wipe a tick the person already made.
+    // Re-rendering on a siteKey change would wipe the tick.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [siteKey]);
 

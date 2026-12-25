@@ -1,11 +1,4 @@
-/**
- * The tag list is in alphabetical order, not in character-code order.
- *
- * `loadAvailableTags` ended in a bare `.sort()`, which compares UTF-16 units:
- * every capital letter sorts before every lower-case one, so "Banana" sat above
- * "apple" and "Zebra" above "apple", and a tag with an accent went to the very
- * end. The list is what a person scans to pick a filter.
- */
+/** Tags sort alphabetically, not by code unit. */
 
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";

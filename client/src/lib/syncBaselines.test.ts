@@ -27,9 +27,7 @@ describe("what was agreed, across a reload", () => {
   });
 });
 
-// A corrupt or hostile baselines entry must not take sync down with it, and
-// must not be trusted either. Empty is the safe answer: every note then looks
-// like a possible conflict, and a conflict keeps both sides.
+// Corrupt baselines read as empty.
 describe("when the stored value cannot be trusted", () => {
   it("survives text that is not JSON", () => {
     localStorage.setItem(KEY, "{not json");
@@ -95,9 +93,7 @@ describe("recording and dropping agreements", () => {
     expect(base).toEqual({ a: 1_000, b: 2_000 });
   });
 
-  // A baseline outliving its note would be inherited by anything later given
-  // the same id — a note restored from the recycle bin — and a stale agreement
-  // is how a real conflict gets mistaken for a clean win.
+  // A deleted note's baseline must not be inherited.
   it("forgets a note that is gone", () => {
     expect(forget(base, "a")).toEqual({ b: 2_000 });
   });

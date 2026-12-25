@@ -51,9 +51,7 @@ export default function ShortcutsModal({
   });
 
   return (
-    // Radix rather than a hand-rolled overlay: a help sheet opened from the
-    // keyboard that Escape would not close is the worst place to leave that
-    // gap. It also had no role, and left focus on whatever was behind it.
+    // Radix gives Escape, focus handling and a role.
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-3xl h-[min(40rem,80vh)] flex flex-col p-0 gap-0 [@media(max-height:500px)]:overflow-y-auto">
         {/* Header */}

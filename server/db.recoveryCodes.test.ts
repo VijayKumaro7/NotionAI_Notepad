@@ -1,12 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-/**
- * Replacing recovery codes is "delete the old set, insert the new one". Done as
- * two statements, an insert that fails leaves the account with two-step
- * verification on and no recovery codes at all: the old ones are already gone
- * and the new ones were never shown. This drives the real function against a
- * stand-in database whose transaction rolls back when its work throws.
- */
+/** A failed insert must keep the old codes. */
 const state = vi.hoisted(() => ({
   codes: [] as Array<{ userId: number; codeHash: string }>,
   failInsert: false,
