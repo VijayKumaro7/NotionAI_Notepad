@@ -132,6 +132,12 @@ describe("actionSubject", () => {
     expect(actionSubject("  ", "   ")).toBeNull();
   });
 
+  it("does not cut the subject inside an emoji", () => {
+    const room = CHAT_LIMITS.message - 40;
+    const subject = actionSubject(undefined, "a".repeat(room - 1) + "😀😀");
+    expect(subject).toBe("a".repeat(room - 1));
+  });
+
   it("leaves room for the lead-in the action wraps around it", () => {
     // Trimming to the whole message budget would send a request the server
     // then refuses for the sake of "Rewrite this:" in front of it.

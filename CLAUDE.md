@@ -128,7 +128,7 @@ This file holds rules, not history. Put the story of a bug in the commit message
 - Revoke object URLs wherever the thing is discarded, including unmount.
 - Label recordings with `mediaRecorder.mimeType` (Safari records mp4). Stop the recorder on unmount.
 - Firefox needs `dataTransfer.setData` in `dragstart`.
-- Never cut a string inside a UTF-16 surrogate pair.
+- Never cut a string inside a UTF-16 surrogate pair; cut chat text with `cutUnits` (`shared/chat.ts`).
 - Shortcuts: labels go through `formatKeys`; every advertised shortcut must work, including inside text fields, which keep only delete-line, undo/redo and formatting.
 - `Dialog` restores focus on close; keep that when changing it.
 - A line prefix (heading, list, quote) on an empty first line goes on that line (`prefixLines`).

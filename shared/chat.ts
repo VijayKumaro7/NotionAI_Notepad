@@ -34,3 +34,15 @@ export function chatPayloadSize(payload: {
     )
   );
 }
+
+/**
+ * The first `max` UTF-16 units of `text`, without ending in half a character.
+ * The limits above count units, and `slice` cuts at one: an emoji straddling
+ * the cut leaves a lone high surrogate, which has no UTF-8 form and reaches the
+ * model (and, in a saved chat, the database) as a replacement character.
+ */
+export function cutUnits(text: string, max: number): string {
+  const cut = text.slice(0, max);
+  const last = cut.charCodeAt(cut.length - 1);
+  return last >= 0xd800 && last <= 0xdbff ? cut.slice(0, -1) : cut;
+}
