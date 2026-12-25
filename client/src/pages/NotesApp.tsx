@@ -556,9 +556,22 @@ export default function NotesApp() {
     if (searchInput) searchInput.focus();
   }, []);
 
+  const deleteNoteWithUndo = useCallback(
+    async (noteId: string) => {
+      if (!(await removeNote(noteId))) return;
+      toast("Note moved to Recently Deleted", {
+        action: {
+          label: "Undo",
+          onClick: () => void restoreDeletedNote(noteId),
+        },
+      });
+    },
+    [removeNote, restoreDeletedNote]
+  );
+
   const handleDeleteCurrentNote = useCallback(() => {
-    if (currentNote) removeNote(currentNote.id);
-  }, [currentNote, removeNote]);
+    if (currentNote) void deleteNoteWithUndo(currentNote.id);
+  }, [currentNote, deleteNoteWithUndo]);
 
   const { toggleTheme } = useTheme();
 
@@ -849,7 +862,7 @@ export default function NotesApp() {
           }}
           onCreateNote={createNote}
           onCreateFolder={createFolder}
-          onDeleteNote={removeNote}
+          onDeleteNote={deleteNoteWithUndo}
           onDeleteFolder={removeFolder}
           onUpdateFolder={(folderId, name) => updateFolder(folderId, { name })}
           onNotesChange={setNotes}

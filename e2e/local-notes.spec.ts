@@ -546,3 +546,18 @@ test("a PDF export says when it had to replace characters", async ({
   // Four characters become "?" with a warning.
   await expect(page.getByText(/4 characters a PDF cannot show/)).toBeVisible();
 });
+
+test("deleting a note offers an Undo that brings it back", async ({ page }) => {
+  await openLocalWorkspace(page);
+  await createBlankNote(page);
+
+  const row = page.locator('div[class*="cursor-pointer"]', {
+    hasText: "Blank Note",
+  });
+  await row.hover();
+  await row.getByRole("button", { name: /^Delete Blank Note/ }).click();
+  await expect(row).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(row).toHaveCount(1);
+});
