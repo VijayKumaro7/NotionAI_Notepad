@@ -30,6 +30,11 @@ export function useKeyboardShortcuts(handlers: ShortcutHandlers) {
       if (inField && ownedByTextField(matchedShortcut)) return;
 
       event.preventDefault();
+      // A chord held down repeats. Each of these is one act (a new note, a
+      // save, a toggle), so the repeats are swallowed, not run: holding Ctrl+N
+      // made a note for every repeat, and the default is still prevented so
+      // the browser does not act on them either.
+      if (event.repeat) return;
       handlers[matchedShortcut.id]();
     },
     [handlers]

@@ -98,3 +98,22 @@ describe("a shortcut pressed outside a text field", () => {
     expect(press(document.body, { key: "s", ctrlKey: true })).toBe(false);
   });
 });
+
+describe("a chord held down", () => {
+  it("runs the shortcut once, and still keeps the browser's own action off", () => {
+    const newNote = vi.fn();
+    renderHook(() => useKeyboardShortcuts({ "new-note": newNote }));
+    const target = field("textarea");
+
+    press(target, { key: "n", ctrlKey: true });
+    const repeatPrevented = press(target, {
+      key: "n",
+      ctrlKey: true,
+      repeat: true,
+    });
+    press(target, { key: "n", ctrlKey: true, repeat: true });
+
+    expect(newNote).toHaveBeenCalledTimes(1);
+    expect(repeatPrevented).toBe(true);
+  });
+});
