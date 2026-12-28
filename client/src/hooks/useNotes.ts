@@ -46,6 +46,7 @@ import {
   getFolder,
   deleteFolder,
   getDeletedNotes,
+  putDeletedNotes,
   restoreNote,
   permanentlyDeleteNote,
   cleanupExpiredDeletedNotes,
@@ -1079,7 +1080,19 @@ export function useNotes() {
           const saved = await getNote(note.id, encryptionKey);
           if (saved) void pushNoteToServer(saved, encryptionKey);
         }
-        if (affected.length === 0) return false;
+
+        // A note in the bin keeps its place and date, but comes back with the
+        // new name if it is restored.
+        const inBin = (await getDeletedNotes(encryptionKey)).filter(n =>
+          n.tags.includes(from)
+        );
+        await putDeletedNotes(
+          inBin.map(n => ({ ...n, tags: renameTagIn(n.tags, from, target) })),
+          encryptionKey
+        );
+        if (affected.length === 0 && inBin.length === 0) return false;
+        if (inBin.length > 0) await loadDeletedNotes();
+        if (affected.length === 0) return true;
 
         await loadAvailableTags();
         const view = listView.current;
@@ -1117,6 +1130,7 @@ export function useNotes() {
       getAllNotesForExport,
       pushNoteToServer,
       loadAvailableTags,
+      loadDeletedNotes,
       reloadListView,
       filterByTag,
     ]

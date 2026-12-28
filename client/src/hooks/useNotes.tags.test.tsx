@@ -168,6 +168,27 @@ describe("renameTag", () => {
     expect(view.result.current.notes.map(n => n.id)).toEqual([`${NOTE}-0`]);
   });
 
+  it("renames the tag on a note in the bin too, so a restore keeps it", async () => {
+    const tag = `bin-${run}`;
+    const k = await seed([[tag], [tag]]);
+    const view = await mountWithNote(k);
+    await act(async () => {
+      await view.result.current.removeNote(`${NOTE}-0`);
+    });
+
+    let changed: boolean | undefined;
+    await act(async () => {
+      changed = await view.result.current.renameTag(tag, `${tag}-new`);
+    });
+    expect(changed).toBe(true);
+    expect(view.result.current.deletedNotes[0]?.tags).toEqual([`${tag}-new`]);
+
+    await act(async () => {
+      await view.result.current.restoreDeletedNote(`${NOTE}-0`);
+    });
+    expect((await getNote(`${NOTE}-0`, k))?.tags).toEqual([`${tag}-new`]);
+  });
+
   it("changes nothing for an unknown tag or an empty name", async () => {
     const k = await seed([["a"]]);
     const view = await mountWithNote(k);
