@@ -140,7 +140,7 @@ export default function NotesApp() {
     tagCounts,
     renameTag,
     activeTagFilter,
-    setNotes,
+    replaceNotes,
     setFolders,
     createNote: createNoteInList,
     updateCurrentNote,
@@ -870,7 +870,7 @@ export default function NotesApp() {
           onDeleteNote={deleteNoteWithUndo}
           onDeleteFolder={removeFolder}
           onUpdateFolder={(folderId, name) => updateFolder(folderId, { name })}
-          onNotesChange={setNotes}
+          onNotesChange={replaceNotes}
           onFoldersChange={setFolders}
           onFilterByTag={handleFilterByTag}
           onShowRecentlyDeleted={() => setShowRecentlyDeleted(true)}
