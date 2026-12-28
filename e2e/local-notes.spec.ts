@@ -568,7 +568,7 @@ test("a tag added to a note shows up in the sidebar, survives a reload and can b
   await openLocalWorkspace(page);
   await createBlankNote(page);
 
-  const box = page.getByRole("textbox", { name: "Add a tag" });
+  const box = page.getByRole("combobox", { name: "Add a tag" });
   await box.fill("#ideas");
   await box.press("Enter");
   await expect(

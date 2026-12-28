@@ -1423,6 +1423,7 @@ export default function NotesApp() {
                   <NoteTags
                     noteId={currentNote.id}
                     tags={currentNote.tags}
+                    suggestions={availableTags}
                     onChange={tags => updateCurrentNote({ tags })}
                   />
                   <RichTextEditor

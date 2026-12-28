@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { MAX_TAGS, MAX_TAG_LENGTH, addTag, removeTag } from "@/lib/noteTags";
@@ -6,11 +6,21 @@ import { MAX_TAGS, MAX_TAG_LENGTH, addTag, removeTag } from "@/lib/noteTags";
 interface NoteTagsProps {
   noteId: string;
   tags: string[];
+  /** Tags used elsewhere in the workspace, offered as completions. */
+  suggestions: string[];
   onChange: (tags: string[]) => void;
 }
 
-export function NoteTags({ noteId, tags, onChange }: NoteTagsProps) {
+export function NoteTags({
+  noteId,
+  tags,
+  suggestions,
+  onChange,
+}: NoteTagsProps) {
   const [draft, setDraft] = useState("");
+  const listId = useId();
+  const have = new Set(tags.map(t => t.toLowerCase()));
+  const options = suggestions.filter(t => !have.has(t.toLowerCase()));
 
   // What was being typed belongs to the note it was typed for.
   useEffect(() => setDraft(""), [noteId]);
@@ -44,6 +54,7 @@ export function NoteTags({ noteId, tags, onChange }: NoteTagsProps) {
           value={draft}
           variant="notion"
           aria-label="Add a tag"
+          list={listId}
           placeholder="Add a tag…"
           maxLength={MAX_TAG_LENGTH}
           className="h-7 w-36 text-xs"
@@ -68,6 +79,11 @@ export function NoteTags({ noteId, tags, onChange }: NoteTagsProps) {
           }}
         />
       )}
+      <datalist id={listId}>
+        {options.map(tag => (
+          <option key={tag} value={tag} />
+        ))}
+      </datalist>
     </div>
   );
 }
