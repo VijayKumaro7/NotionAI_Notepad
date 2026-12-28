@@ -1,0 +1,215 @@
+/** Renaming a tag, and numbering notes that share a name. */
+
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { renderHook, act, waitFor } from "@testing-library/react";
+
+vi.mock("@/_core/hooks/useAuth", () => ({
+  useAuth: () => ({ isAuthenticated: true }),
+}));
+
+vi.mock("@/lib/trpc", () => ({
+  trpc: {
+    useUtils: () => ({
+      client: {
+        notes: {
+          pull: { query: async () => [] },
+          push: { mutate: async () => ({ ok: true }) },
+        },
+      },
+    }),
+  },
+}));
+
+import { useNotes } from "./useNotes";
+import {
+  getOrCreateEncryptionKey,
+  LOCAL_KEY_ID,
+  saveFolder,
+  saveNote,
+  getNote,
+  type Note,
+} from "@/lib/storage";
+
+// One IDBFactory for the file and unique ids per test — see the note in
+// `useNotes.sync.test.tsx`: a fresh factory means a fresh key.
+let run = 0;
+let FOLDER = "tagtest-folder-0";
+let NOTE = "tagtest-note-0";
+let sharedIdb: IDBFactory | undefined;
+
+beforeEach(() => {
+  if (sharedIdb) globalThis.indexedDB = sharedIdb;
+  else sharedIdb = globalThis.indexedDB;
+
+  run += 1;
+  FOLDER = `tagtest-folder-${run}`;
+  NOTE = `tagtest-note-${run}`;
+  localStorage.clear();
+});
+
+const note = (): Note => ({
+  id: NOTE,
+  title: "Draft",
+  content: "the original text",
+  folderId: FOLDER,
+  tags: [],
+  createdAt: 1_000,
+  updatedAt: 1_000,
+  isEncrypted: false,
+  order: 0,
+});
+
+async function mountWithNote(key: CryptoKey) {
+  await saveFolder({
+    id: FOLDER,
+    name: "Work",
+    parentId: null,
+    createdAt: 1_000,
+    updatedAt: 1_000,
+    order: 0,
+  });
+  await saveNote(note(), key, { preserveTimestamp: true });
+
+  const view = renderHook(() => useNotes());
+  await waitFor(() => expect(view.result.current.encryptionKey).not.toBeNull());
+  await waitFor(() => expect(view.result.current.isLoading).toBe(false));
+  await waitFor(() => {
+    expect(view.result.current.sync.lastSyncedAt).not.toBeNull();
+    expect(view.result.current.sync.phase).not.toBe("syncing");
+  });
+  return view;
+}
+
+async function openAndType(
+  view: Awaited<ReturnType<typeof mountWithNote>>,
+  content: string
+) {
+  await act(async () => {
+    await view.result.current.loadNote(NOTE);
+  });
+  act(() => {
+    view.result.current.updateCurrentNote({ content });
+  });
+}
+
+const key = () => getOrCreateEncryptionKey(LOCAL_KEY_ID);
+
+async function seed(tagLists: string[][]) {
+  const k = await key();
+  await saveFolder({
+    id: FOLDER,
+    name: "Work",
+    parentId: null,
+    createdAt: 1_000,
+    updatedAt: 1_000,
+    order: 0,
+  });
+  for (const [i, tags] of tagLists.entries()) {
+    await saveNote(
+      { ...note(), id: `${NOTE}-${i}`, title: `Note ${i}`, tags },
+      k,
+      { preserveTimestamp: true }
+    );
+  }
+  return k;
+}
+
+describe("renameTag", () => {
+  it("renames the tag on every note that has it and recounts", async () => {
+    const k = await seed([["old", "keep"], ["old"], ["other"]]);
+    const view = await mountWithNote(k);
+    await waitFor(() =>
+      expect(view.result.current.tagCounts).toMatchObject({ old: 2, other: 1 })
+    );
+
+    let changed: boolean | undefined;
+    await act(async () => {
+      changed = await view.result.current.renameTag("old", "fresh");
+    });
+
+    expect(changed).toBe(true);
+    expect((await getNote(`${NOTE}-0`, k))?.tags).toEqual(["fresh", "keep"]);
+    expect((await getNote(`${NOTE}-1`, k))?.tags).toEqual(["fresh"]);
+    expect((await getNote(`${NOTE}-2`, k))?.tags).toEqual(["other"]);
+    await waitFor(() =>
+      expect(view.result.current.tagCounts).toEqual({
+        fresh: 2,
+        keep: 1,
+        other: 1,
+      })
+    );
+  });
+
+  it("merges into a tag the note already has, once", async () => {
+    const k = await seed([["Work", "old"]]);
+    const view = await mountWithNote(k);
+
+    await act(async () => {
+      await view.result.current.renameTag("old", "work");
+    });
+
+    expect((await getNote(`${NOTE}-0`, k))?.tags).toEqual(["Work"]);
+  });
+
+  it("follows the tag when the list is filtered by it", async () => {
+    const old = `old-${run}`;
+    const fresh = `fresh-${run}`;
+    const k = await seed([[old], ["other"]]);
+    const view = await mountWithNote(k);
+    await act(async () => {
+      await view.result.current.filterByTag(old);
+    });
+
+    await act(async () => {
+      await view.result.current.renameTag(old, fresh);
+    });
+
+    expect(view.result.current.activeTagFilter).toBe(fresh);
+    expect(view.result.current.notes.map(n => n.id)).toEqual([`${NOTE}-0`]);
+  });
+
+  it("changes nothing for an unknown tag or an empty name", async () => {
+    const k = await seed([["a"]]);
+    const view = await mountWithNote(k);
+
+    let none: boolean | undefined;
+    let empty: boolean | undefined;
+    await act(async () => {
+      none = await view.result.current.renameTag("missing", "b");
+      empty = await view.result.current.renameTag("a", " # ");
+    });
+
+    expect(none).toBe(false);
+    expect(empty).toBe(false);
+    expect((await getNote(`${NOTE}-0`, k))?.tags).toEqual(["a"]);
+  });
+});
+
+describe("createNote names", () => {
+  it("numbers a note whose name is already taken in the folder", async () => {
+    const k = await seed([[]]);
+    const view = await mountWithNote(k);
+
+    const titles: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      await act(async () => {
+        const created = await view.result.current.createNote(FOLDER, "Note 0");
+        titles.push(created.title);
+      });
+    }
+
+    expect(titles).toEqual(["Note 0 2", "Note 0 3", "Note 0 4"]);
+  });
+
+  it("leaves a name nobody has alone", async () => {
+    const k = await seed([[]]);
+    const view = await mountWithNote(k);
+
+    let title = "";
+    await act(async () => {
+      title = (await view.result.current.createNote(FOLDER, "Fresh")).title;
+    });
+
+    expect(title).toBe("Fresh");
+  });
+});

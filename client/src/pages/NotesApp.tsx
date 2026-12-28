@@ -137,6 +137,8 @@ export default function NotesApp() {
     dismissProblem,
     encryptionKey,
     availableTags,
+    tagCounts,
+    renameTag,
     activeTagFilter,
     setNotes,
     setFolders,
@@ -854,6 +856,8 @@ export default function NotesApp() {
           currentNote={currentNote}
           encryptionKey={encryptionKey}
           availableTags={availableTags}
+          tagCounts={tagCounts}
+          onRenameTag={renameTag}
           activeTagFilter={activeTagFilter}
           searchActive={!!searchedQuery}
           onSelectNote={note => {

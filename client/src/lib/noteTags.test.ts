@@ -50,3 +50,50 @@ describe("removeTag", () => {
     expect(removeTag(["a", "b", "c"], "b")).toEqual(["a", "c"]);
   });
 });
+
+import { countTags, renameTagIn, uniqueTitle } from "./noteTags";
+
+describe("renameTagIn", () => {
+  it("replaces the tag in place", () => {
+    expect(renameTagIn(["a", "old", "c"], "old", "new")).toEqual([
+      "a",
+      "new",
+      "c",
+    ]);
+  });
+
+  it("merges into a tag that is already there, in its spelling", () => {
+    expect(renameTagIn(["old", "Work"], "old", "work")).toEqual(["Work"]);
+    expect(renameTagIn(["Work", "old"], "old", "work")).toEqual(["Work"]);
+  });
+
+  it("allows a change of case on its own", () => {
+    expect(renameTagIn(["work"], "work", "Work")).toEqual(["Work"]);
+  });
+
+  it("cleans the new name and ignores an empty one", () => {
+    expect(renameTagIn(["a"], "a", " #b ")).toEqual(["b"]);
+    const tags = ["a"];
+    expect(renameTagIn(tags, "a", " # ")).toBe(tags);
+  });
+});
+
+describe("countTags", () => {
+  it("counts notes, not mentions", () => {
+    expect(countTags([["a", "b"], ["a"], ["a", "a"], []])).toEqual({
+      a: 3,
+      b: 1,
+    });
+  });
+});
+
+describe("uniqueTitle", () => {
+  it("keeps a title nobody has", () => {
+    expect(uniqueTitle("Plan", ["Other"])).toBe("Plan");
+  });
+
+  it("numbers from 2, skipping numbers already used", () => {
+    expect(uniqueTitle("Plan", ["Plan"])).toBe("Plan 2");
+    expect(uniqueTitle("Plan", ["plan ", "Plan 2", "Plan 3"])).toBe("Plan 4");
+  });
+});
