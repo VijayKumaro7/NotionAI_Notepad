@@ -708,7 +708,7 @@ export function useNotes() {
 
   // Delete note (soft delete)
   const removeNote = useCallback(
-    async (noteId: string) => {
+    async (noteId: string): Promise<boolean> => {
       try {
         // Before the await, so the timer cannot write it back.
         forgetPendingSave(noteId);
@@ -722,10 +722,12 @@ export function useNotes() {
         await loadDeletedNotes();
         // The note may have been the last to carry a tag.
         await loadAvailableTags();
+        return true;
       } catch (err) {
         setProblem(
           err instanceof Error ? err.message : "Failed to delete note"
         );
+        return false;
       }
     },
     [
