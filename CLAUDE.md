@@ -133,6 +133,7 @@ This file holds rules, not history. Put the story of a bug in the commit message
 - `Dialog` restores focus on close; keep that when changing it.
 - A line prefix (heading, list, quote) on an empty first line goes on that line (`prefixLines`).
 - Deleting a note offers Undo (`deleteNoteWithUndo`); `removeNote` resolves whether it happened.
+- Tags are edited in `NoteTags` and cleaned by `lib/noteTags.ts` (no leading `#`, case-insensitive duplicates refused, server limits).
 - PDF export can only draw Windows-1252; replace other characters and warn.
 
 ### Async work and state

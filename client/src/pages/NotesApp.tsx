@@ -115,6 +115,7 @@ import {
   getMimeType,
   createBackup,
 } from "@/lib/exportService";
+import { NoteTags } from "@/components/NoteTags";
 import { localDate, noteTitle } from "@/lib/noteTitle";
 
 export default function NotesApp() {
@@ -1418,6 +1419,11 @@ export default function NotesApp() {
                     placeholder="Note title…"
                     variant="notion"
                     className="mb-3 text-2xl font-bold"
+                  />
+                  <NoteTags
+                    noteId={currentNote.id}
+                    tags={currentNote.tags}
+                    onChange={tags => updateCurrentNote({ tags })}
                   />
                   <RichTextEditor
                     noteId={currentNote.id}

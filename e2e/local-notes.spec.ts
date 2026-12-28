@@ -561,3 +561,33 @@ test("deleting a note offers an Undo that brings it back", async ({ page }) => {
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(row).toHaveCount(1);
 });
+
+test("a tag added to a note shows up in the sidebar, survives a reload and can be removed", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  await createBlankNote(page);
+
+  const box = page.getByRole("textbox", { name: "Add a tag" });
+  await box.fill("#ideas");
+  await box.press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Remove tag ideas" })
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Tags" }).click();
+  await expect(page.getByRole("button", { name: "#ideas" })).toBeVisible({
+    timeout: 5000,
+  });
+
+  await page.reload({ waitUntil: "networkidle" });
+  await noteRow(page, "Blank Note").first().click();
+  await expect(
+    page.getByRole("button", { name: "Remove tag ideas" })
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Remove tag ideas" }).click();
+  await expect(
+    page.getByRole("button", { name: "Remove tag ideas" })
+  ).toHaveCount(0);
+});
