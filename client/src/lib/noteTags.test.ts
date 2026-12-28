@@ -22,6 +22,18 @@ describe("cleanTag", () => {
       MAX_TAG_LENGTH
     );
   });
+
+  it("does not cut an emoji in half at the length limit", () => {
+    for (const pad of [
+      MAX_TAG_LENGTH - 2,
+      MAX_TAG_LENGTH - 1,
+      MAX_TAG_LENGTH,
+    ]) {
+      const tag = cleanTag("a".repeat(pad) + "😀" + "b".repeat(10));
+      expect(tag).not.toMatch(/[\ud800-\udbff](?![\udc00-\udfff])/);
+      expect(Buffer.from(tag).toString()).toBe(tag);
+    }
+  });
 });
 
 describe("addTag", () => {

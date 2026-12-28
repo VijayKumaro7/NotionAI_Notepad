@@ -1461,3 +1461,44 @@ lastBackupAt` — the failure is genuinely about the current newest
 - [ ] Not checked: whether the same gap exists in any other per-item rename
       box added since the folder fix; this was found by noticing the new
       tag box specifically, not by an exhaustive sweep
+
+## A Tag Cut In Half At The Length Limit
+
+- [x] The same new tagging feature's `cleanTag` (`lib/noteTags.ts`) cuts a
+      typed tag to `MAX_TAG_LENGTH` (100 UTF-16 units) with a bare
+      `.slice(0, MAX_TAG_LENGTH)`, the exact anti-pattern this codebase has
+      already fixed in several other places for exactly this reason:
+      `exportFilename`'s file name, `titleFrom`'s saved chat title, and
+      `applyTextToYText`'s collaborative edits all cut a string to a fixed
+      length and all needed a follow-up fix once someone typed an emoji
+      near the boundary. A character made of two UTF-16 units (an emoji)
+      landing across the cut leaves a lone high surrogate dangling at the
+      end, which has no UTF-8 form
+- [x] Concretely reachable: type (or paste) a tag of 98 plain characters
+      plus an emoji plus more text — a name nobody would call unusual for
+      a long project or client name used as a tag — and the stored tag
+      ends in a lone surrogate. That tag is plaintext (never encrypted,
+      unlike title and content) and goes straight into the sync push as
+      JSON over HTTP, where the lone surrogate has no UTF-8 encoding and
+      arrives as U+FFFD: a different string synced to the server than the
+      one actually typed, with nothing to say so
+- [x] Found by noticing `MAX_TAG_LENGTH` is 100 — the same number
+      `exportFilename` already cuts at, for the same reason (matching the
+      server's limit) — and checking whether the newer function had
+      carried over the surrogate guard the older one needed. It had not
+- [x] Fixed the same way `exportFilename` already does it: after the
+      existing cut, drop a trailing lone high surrogate with a regex check
+      rather than importing `cutUnits` from `shared/chat.ts`, which is a
+      chat-specific module for a tag-cleaning one to reach into
+- [x] Prove it: a new `cleanTag` test mirrors `exportService.test.ts`'s own
+      emoji-at-the-boundary case exactly (padding at `MAX_TAG_LENGTH - 2`,
+      `- 1` and `0`, checking no lone surrogate and that the string
+      round-trips through UTF-8 unchanged). Confirmed it fails against the
+      pre-fix `cleanTag` with the exact predicted symptom (the result ends
+      in a lone surrogate, which prints as a replacement character), by
+      reverting the fix and rerunning, then restored and reran clean
+      alongside the rest of `noteTags.test.ts`, `pnpm check`, the full
+      `pnpm test` (3202 passed) and `pnpm build`
+- [ ] Not checked against a real sync push to a real server: reasoned from
+      how JSON/UTF-8 encodes a lone surrogate (as U+FFFD, per spec), not
+      observed over the wire, since this sandbox has no database

@@ -4,12 +4,15 @@ export const MAX_TAGS = 50;
 
 /** A tag as typed: no leading `#`, no stray whitespace, empty if nothing is left. */
 export function cleanTag(raw: string): string {
-  return raw
+  const cut = raw
     .trim()
     .replace(/^#+/, "")
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, MAX_TAG_LENGTH);
+  // A cut between the halves of an emoji leaves a lone surrogate, which has
+  // no UTF-8 form and reaches the server as U+FFFD.
+  return /[\ud800-\udbff]$/.test(cut) ? cut.slice(0, -1) : cut;
 }
 
 /**
