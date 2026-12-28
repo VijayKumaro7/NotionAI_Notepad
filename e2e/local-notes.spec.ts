@@ -713,3 +713,28 @@ test("notes sharing a name are numbered, tags show counts, and a tag can be rena
   await page.getByRole("button", { name: "Tags" }).click();
   await expect(page.getByRole("button", { name: "#office 2" })).toBeVisible();
 });
+
+test("clicking away mid-rename saves a tag's typed name, like a folder's", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  await createBlankNote(page);
+
+  const tagBox = page.getByRole("combobox", { name: "Add a tag" });
+  await tagBox.fill("#ideas");
+  await tagBox.press("Enter");
+
+  await page.getByRole("button", { name: "Tags" }).click();
+  await page.getByRole("button", { name: "#ideas 1" }).click();
+  await page.getByRole("button", { name: "Rename" }).click();
+  const box = page.getByRole("textbox", { name: "New name for tag ideas" });
+  await box.fill("plans");
+
+  // Click elsewhere instead of pressing Enter.
+  await editorTextarea(page).click();
+
+  await expect(page.getByRole("button", { name: "#plans 1" })).toBeVisible({
+    timeout: 5000,
+  });
+  await expect(page.getByRole("button", { name: /^#ideas/ })).toHaveCount(0);
+});

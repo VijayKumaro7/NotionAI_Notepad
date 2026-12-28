@@ -1418,3 +1418,46 @@ lastBackupAt` — the failure is genuinely about the current newest
       (one from its own `catch`, one from the hook's `problem` effect) was
       found while reasoning about this fix but is pre-existing, cosmetic
       (extra noise, not wrong information) and out of scope for this round
+
+## A Tag Rename That Clicking Away Threw Out
+
+- [x] A parallel session's tagging feature (adding/removing tags on a note,
+      and renaming or merging a tag across every note that carries it)
+      landed on `main` and merged into this branch cleanly. Its tag-rename
+      box, in `Sidebar.tsx`, had `onBlur={() => setRenamingTag(null)}` —
+      clicking away from the box discarded whatever was typed,
+      unconditionally, with no save and no feedback
+- [x] This codebase had already fixed the exact same bug, in the exact same
+      file, for the folder-rename box: "clearing the box and clicking away
+      left an empty field open," fixed so blur with a non-empty name saves
+      it (`handleUpdateFolder`) and blur with nothing typed cancels. The tag
+      rename box, written later, did not carry that fix over — its blur
+      handler never looked at what was typed at all, so even a fully
+      typed, deliberate rename was thrown away the moment focus left the
+      box for any reason other than pressing Enter: clicking a note,
+      clicking elsewhere in the sidebar, tabbing away
+- [x] Fixed by reusing `finishRename` (already defined, already used by the
+      Enter handler) in `onBlur` instead of a bare `setRenamingTag(null)`:
+      it already cancels when the draft is blank and saves otherwise, so no
+      new guard was needed, only pointing blur at the function that was
+      already correct
+- [x] Checked for the double-fire this mirrors in the folder box (Enter
+      saves, which can itself trigger a native blur on the input being
+      unmounted, which could call the save a second time): the folder box
+      already does this and is proven safe in its own tests, and a second
+      `renameTag` call here is harmless by construction — once the first
+      call has renamed `from` away, `renameTag`'s own empty-`affected`
+      check makes a repeat call a no-op
+- [x] Prove it: two new `Sidebar.tags.test.tsx` cases (blur with a typed
+      name calls `onRenameTag`, blur with only whitespace does not and
+      closes the box) and a new e2e test that renames a tag by typing and
+      then clicking into the editor instead of pressing Enter, checking the
+      new name is shown and the old one is gone. All three fail against the
+      pre-fix `onBlur` — the unit tests directly, the e2e test with the
+      predicted symptom (the tag stays "ideas", never becomes "plans") —
+      confirmed by reverting the fix and rebuilding, then restored and
+      reran clean alongside the full 35-test e2e suite, `pnpm check`,
+      `pnpm test` (3201 passed) and `pnpm build`
+- [ ] Not checked: whether the same gap exists in any other per-item rename
+      box added since the folder fix; this was found by noticing the new
+      tag box specifically, not by an exhaustive sweep

@@ -89,4 +89,29 @@ describe("renaming the filtered tag", () => {
 
     expect(screen.queryByRole("button", { name: "Rename" })).toBeNull();
   });
+
+  it("applies the typed name on blur, same as a folder rename", () => {
+    const onRenameTag = vi.fn(async () => true);
+    render(<Sidebar {...props({ activeTagFilter: "work", onRenameTag })} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Rename" }));
+    const box = screen.getByRole("textbox", { name: "New name for tag work" });
+    fireEvent.change(box, { target: { value: "office" } });
+    fireEvent.blur(box);
+
+    expect(onRenameTag).toHaveBeenCalledWith("work", "office");
+  });
+
+  it("cancels on a blur with nothing typed", () => {
+    const onRenameTag = vi.fn();
+    render(<Sidebar {...props({ activeTagFilter: "work", onRenameTag })} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Rename" }));
+    const box = screen.getByRole("textbox", { name: "New name for tag work" });
+    fireEvent.change(box, { target: { value: "  " } });
+    fireEvent.blur(box);
+
+    expect(onRenameTag).not.toHaveBeenCalled();
+    expect(screen.queryByRole("textbox")).toBeNull();
+  });
 });

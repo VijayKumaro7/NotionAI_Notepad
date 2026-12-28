@@ -815,7 +815,9 @@ export function Sidebar({
                       setRenamingTag(null);
                     }
                   }}
-                  onBlur={() => setRenamingTag(null)}
+                  // Clicking away mid-rename must not discard it, same as a
+                  // folder rename: save what was typed, cancel only if blank.
+                  onBlur={() => void finishRename()}
                 />
               ) : (
                 <span className="text-xs text-muted-foreground font-medium truncate">

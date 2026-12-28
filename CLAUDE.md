@@ -135,6 +135,7 @@ This file holds rules, not history. Put the story of a bug in the commit message
 - Deleting a note offers Undo (`deleteNoteWithUndo`); `removeNote` resolves whether it happened. Undo's own restore call must catch its rejection (the note may already be gone from the bin).
 - Tags are edited in `NoteTags` and cleaned by `lib/noteTags.ts` (no leading `#`, case-insensitive duplicates refused, server limits).
 - Renaming a tag (`renameTag`) rewrites and pushes every note that has it and merges into an existing tag; a new note's name is made unique within its folder (`uniqueTitle`).
+- A rename box's blur saves a non-empty typed name (like a folder's); it does not silently discard it.
 - PDF export can only draw Windows-1252; replace other characters and warn.
 
 ### Async work and state
