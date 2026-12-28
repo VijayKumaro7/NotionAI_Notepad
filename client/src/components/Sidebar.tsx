@@ -31,6 +31,8 @@ interface SidebarProps {
   currentNote: Note | null;
   encryptionKey: CryptoKey | null;
   availableTags?: string[];
+  /** Notes per tag, shown beside each one. */
+  tagCounts?: Record<string, number>;
   activeTagFilter?: string | null;
   /** A search replaced `notes`, so an empty folder means "no matches". */
   searchActive?: boolean;
@@ -43,6 +45,8 @@ interface SidebarProps {
   onNotesChange: (notes: Note[]) => void;
   onFoldersChange: (folders: Folder[]) => void;
   onFilterByTag?: (tag: string | null) => void;
+  /** Rename (or merge) a tag on every note; resolves whether it changed. */
+  onRenameTag?: (from: string, to: string) => Promise<boolean> | void;
   onShowRecentlyDeleted?: () => void;
 }
 
@@ -56,6 +60,7 @@ export function Sidebar({
   currentNote,
   encryptionKey,
   availableTags = [],
+  tagCounts = {},
   activeTagFilter,
   searchActive = false,
   onSelectNote,
@@ -67,9 +72,23 @@ export function Sidebar({
   onNotesChange,
   onFoldersChange,
   onFilterByTag,
+  onRenameTag,
   onShowRecentlyDeleted,
 }: SidebarProps) {
   const [showTags, setShowTags] = useState(false);
+  const [renamingTag, setRenamingTag] = useState<string | null>(null);
+  const [tagDraft, setTagDraft] = useState("");
+
+  // A rename belongs to the tag it was opened on.
+  useEffect(() => {
+    if (renamingTag !== activeTagFilter) setRenamingTag(null);
+  }, [activeTagFilter, renamingTag]);
+
+  const finishRename = async () => {
+    const from = renamingTag;
+    setRenamingTag(null);
+    if (from && tagDraft.trim()) await onRenameTag?.(from, tagDraft);
+  };
 
   // Read once, lazily, so the sidebar's first paint already has the folders
   // this browser left open rather than opening them a frame later.
@@ -779,17 +798,51 @@ export function Sidebar({
       <div className="flex-1 p-3 space-y-1 overflow-y-auto overscroll-contain">
         {activeTagFilter ? (
           <div>
-            <div className="flex items-center justify-between mb-2 px-1">
-              <span className="text-xs text-muted-foreground font-medium">
-                #{activeTagFilter}
+            <div className="flex items-center justify-between gap-2 mb-2 px-1">
+              {renamingTag === activeTagFilter && renamingTag !== null ? (
+                <Input
+                  autoFocus
+                  value={tagDraft}
+                  variant="notion"
+                  aria-label={`New name for tag ${activeTagFilter}`}
+                  className="h-7 text-xs"
+                  onChange={e => setTagDraft(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === "Enter" && !e.nativeEvent.isComposing) {
+                      e.preventDefault();
+                      void finishRename();
+                    } else if (e.key === "Escape") {
+                      setRenamingTag(null);
+                    }
+                  }}
+                  onBlur={() => setRenamingTag(null)}
+                />
+              ) : (
+                <span className="text-xs text-muted-foreground font-medium truncate">
+                  #{activeTagFilter}
+                </span>
+              )}
+              <span className="flex items-center gap-2 shrink-0">
+                {onRenameTag && renamingTag === null && (
+                  <button
+                    onClick={() => {
+                      setTagDraft(activeTagFilter);
+                      setRenamingTag(activeTagFilter);
+                    }}
+                    className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-0.5 transition-colors"
+                  >
+                    <Edit2 className="w-3 h-3" aria-hidden="true" />
+                    Rename
+                  </button>
+                )}
+                <button
+                  onClick={() => onFilterByTag?.(null)}
+                  className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-0.5 transition-colors"
+                >
+                  <X className="w-3 h-3" />
+                  Clear
+                </button>
               </span>
-              <button
-                onClick={() => onFilterByTag?.(null)}
-                className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-0.5 transition-colors"
-              >
-                <X className="w-3 h-3" />
-                Clear
-              </button>
             </div>
             {notes.length > 0 ? (
               notes.map(note => (
@@ -901,6 +954,14 @@ export function Sidebar({
                   }`}
                 >
                   #{tag}
+                  {tagCounts[tag] !== undefined && (
+                    <>
+                      {" "}
+                      <span className="ml-0.5 opacity-70">
+                        {tagCounts[tag]}
+                      </span>
+                    </>
+                  )}
                 </button>
               ))}
             </div>

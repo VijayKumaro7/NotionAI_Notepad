@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback, useReducer, useRef } from "react";
 import { nanoid } from "nanoid";
 import { trpc } from "@/lib/trpc";
 import { resolveOpenNote } from "@/lib/openNote";
+import { cleanTag, countTags, renameTagIn, uniqueTitle } from "@/lib/noteTags";
 import { ensurePersistentStorage } from "@/lib/persistentStorage";
 import { restoreArchive, type BackupArchive } from "@/lib/cloudBackup";
 import { useAuth } from "@/_core/hooks/useAuth";
@@ -87,6 +88,7 @@ export function useNotes() {
   const [problem, setProblem] = useState<string | null>(null);
   const dismissProblem = useCallback(() => setProblem(null), []);
   const [availableTags, setAvailableTags] = useState<string[]>([]);
+  const [tagCounts, setTagCounts] = useState<Record<string, number>>({});
   const [activeTagFilter, setActiveTagFilter] = useState<string | null>(null);
   const autoSaveTimer = useRef<NodeJS.Timeout | null>(null);
   const lastSnapshotRef = useRef<{ noteId: string; content: string } | null>(
@@ -187,16 +189,10 @@ export function useNotes() {
   // Load all unique tags from non-deleted notes
   const loadAvailableTags = useCallback(async () => {
     try {
-      const allNotes = await getAllNotes();
-      const tagSet = new Set<string>();
-      for (const note of allNotes) {
-        if (!note.isDeleted) {
-          for (const tag of note.tags) {
-            tagSet.add(tag);
-          }
-        }
-      }
-      setAvailableTags(Array.from(tagSet).sort((a, b) => a.localeCompare(b)));
+      const allNotes = (await getAllNotes()).filter(n => !n.isDeleted);
+      const counts = countTags(allNotes.map(n => n.tags));
+      setTagCounts(counts);
+      setAvailableTags(Object.keys(counts).sort((a, b) => a.localeCompare(b)));
     } catch (err) {
       // Non-critical, silently ignore
     }
@@ -624,7 +620,17 @@ export function useNotes() {
 
   // Create new note
   const createNote = useCallback(
-    async (folderId: string, title: string = "Untitled Note") => {
+    async (folderId: string, wanted: string = "Untitled Note") => {
+      // Another note in the folder with this name gets "Name 2", "Name 3"…
+      const open = currentNoteRef.current;
+      const taken = (
+        await getAllNotes(encryptionKey || undefined).catch(() => [])
+      )
+        .filter(n => n.folderId === folderId && !n.isDeleted)
+        .map(n => n.title);
+      if (open && open.folderId === folderId) taken.push(open.title);
+      const title = uniqueTitle(wanted, taken);
+
       const newNote: Note = {
         id: nanoid(),
         title,
@@ -1056,6 +1062,66 @@ export function useNotes() {
     ]
   );
 
+  /**
+   * Rename `from` on every note that has it; a name that is already a tag
+   * merges the two. Resolves whether anything changed.
+   */
+  const renameTag = useCallback(
+    async (from: string, to: string): Promise<boolean> => {
+      const target = cleanTag(to);
+      if (!encryptionKey || !target || target === from) return false;
+      try {
+        const all = await getAllNotesForExport();
+        const affected = all.filter(n => !n.isDeleted && n.tags.includes(from));
+        for (const note of affected) {
+          const tags = renameTagIn(note.tags, from, target);
+          await saveNote({ ...note, tags }, encryptionKey);
+          const saved = await getNote(note.id, encryptionKey);
+          if (saved) void pushNoteToServer(saved, encryptionKey);
+        }
+        if (affected.length === 0) return false;
+
+        await loadAvailableTags();
+        const view = listView.current;
+        if (view && "tag" in view && view.tag === from) {
+          // Follow the tag, so the list stays on the notes it was showing.
+          const landed = renameTagIn(affected[0].tags, from, target).find(
+            t => t.toLowerCase() === target.toLowerCase()
+          );
+          await filterByTag(landed ?? target);
+        } else {
+          await reloadListView(encryptionKey);
+        }
+
+        const open = currentNoteRef.current;
+        if (open) {
+          const outcome = resolveOpenNote({
+            open,
+            stored: await getNote(open.id, encryptionKey),
+          });
+          if (outcome.action === "replace") {
+            syncInstalledRef.current = outcome.note;
+            setCurrentNote(outcome.note);
+          }
+        }
+        return true;
+      } catch (err) {
+        setProblem(
+          err instanceof Error ? err.message : "Failed to rename the tag"
+        );
+        return false;
+      }
+    },
+    [
+      encryptionKey,
+      getAllNotesForExport,
+      pushNoteToServer,
+      loadAvailableTags,
+      reloadListView,
+      filterByTag,
+    ]
+  );
+
   // Permanently delete a note
   const permanentlyDelete = useCallback(
     async (noteId: string) => {
@@ -1093,6 +1159,8 @@ export function useNotes() {
     dismissProblem,
     encryptionKey,
     availableTags,
+    tagCounts,
+    renameTag,
     activeTagFilter,
     setNotes,
     setFolders,
