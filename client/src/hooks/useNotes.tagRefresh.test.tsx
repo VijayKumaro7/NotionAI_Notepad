@@ -1,11 +1,4 @@
-/**
- * The tag list follows the notes that arrive, not only the notes that are typed.
- *
- * `availableTags` was refreshed on load, on an autosave and when a note was
- * deleted. A tagged note that came back from the bin, arrived in a sync or was
- * put back by a backup restore left its tag out of the sidebar until something
- * was next typed, so there was nothing to filter by.
- */
+/** Notes arriving by restore or sync update the tags. */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";

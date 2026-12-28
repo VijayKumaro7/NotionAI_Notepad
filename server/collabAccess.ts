@@ -1,10 +1,6 @@
 /**
- * Collaboration access control.
- *
- * One place answers "may this user do this to this note?", and both the tRPC
- * procedures and the WebSocket server ask it. Nothing here trusts a role,
- * a user id, or a room id supplied by the client: the caller passes an
- * authenticated user id, and the answer comes from the database.
+ * The single access check for tRPC and WebSocket. Client-supplied roles are
+ * never trusted.
  */
 
 import * as db from "./db";
@@ -20,13 +16,7 @@ export type NoteAccess = {
   ownerId: number;
 };
 
-/**
- * The role a signed-in user holds on a note, or null when they hold none.
- *
- * A note is reachable only once it has been published for collaboration —
- * an unpublished note has no room to join, which keeps private notes out of
- * the realtime layer entirely.
- */
+/** The user's role on a published note, or null. */
 export async function resolveNoteAccess(
   noteId: number,
   userId: number
@@ -44,11 +34,7 @@ export async function resolveNoteAccess(
   return { noteId, role, ownerId: note.userId };
 }
 
-/**
- * Resolve a share link to the access it grants, combined with any role the
- * user already holds directly — whichever is stronger wins, so following a
- * view-only link never demotes an editor.
- */
+/** Link access merged with any direct role; the stronger wins. */
 export async function resolveShareLinkAccess(
   token: string,
   userId: number | null,
@@ -69,11 +55,7 @@ export async function resolveShareLinkAccess(
   return { noteId: link.noteId, role, ownerId: note.userId };
 }
 
-/**
- * Access for a user who must already be able to manage the note (invite,
- * remove, change roles, revoke links). Throws rather than returning null so
- * callers cannot forget to check.
- */
+/** Requires manage access; throws. */
 export async function requireManageAccess(
   noteId: number,
   userId: number

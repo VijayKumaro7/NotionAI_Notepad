@@ -1,11 +1,4 @@
-/**
- * The session endpoints, exercised through the router.
- *
- * These are the tests for the claims the rest of the auth code makes and cannot
- * demonstrate on its own: that signing out ends the session rather than asking a
- * browser to forget it, that changing a password signs the other devices out,
- * and that one account cannot reach another's sessions.
- */
+/** Session endpoints: sign-out, password change and isolation. */
 
 import { TRPCError } from "@trpc/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -233,9 +226,7 @@ describe("auth.logout", () => {
 
     await caller.auth.logout();
 
-    // The difference this whole change is about: a cleared cookie asks the
-    // browser in front of us to forget a token that still works everywhere
-    // else. Revoking means the token is dead.
+    // Revoke, not just clear the cookie.
     expect(live(sid)).toBe(false);
     expect(sessions.get(sessionDigest(sid)).revokedReason).toBe("signed_out");
   });
@@ -314,9 +305,7 @@ describe("auth.me", () => {
 
     const me = await caller.auth.me();
 
-    // This returned `ctx.user` whole once, which is the users row — so every
-    // page load shipped the account's scrypt hash to any script on the page.
-    // Nothing rendered it; it came along because the row did.
+    // The password hash must never be returned.
     expect(me).not.toHaveProperty("passwordHash");
     expect(JSON.stringify(me)).not.toContain("scrypt$");
     expect(JSON.stringify(me)).not.toContain(user.passwordHash);
@@ -571,9 +560,7 @@ describe("account.changePassword", () => {
       newPassword: NEW_PASSWORD,
     });
 
-    // The old secret stops working — a copy of this very cookie taken before
-    // the change is dead too — while the person who made the change stays
-    // signed in under a new one.
+    // Old cookie dies; the person stays signed in.
     expect(sessions.has(sessionDigest(sid))).toBe(false);
     expect(cookies).toHaveLength(1);
     expect(cookies[0].name).toBe(COOKIE_NAME);

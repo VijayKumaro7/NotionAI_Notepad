@@ -1,9 +1,4 @@
-/**
- * Dropping a note onto another row in the same folder has to leave it where the
- * line showed. The target index is counted with the dragged note still in the
- * list, and the reorder removes it before inserting, so a note dragged down
- * landed one place past the line.
- */
+/** A note dragged down must land where the line showed. */
 
 import { describe, it, expect, vi } from "vitest";
 import {

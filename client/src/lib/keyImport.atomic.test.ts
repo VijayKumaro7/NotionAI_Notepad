@@ -1,13 +1,4 @@
-/**
- * Installing a key is all or nothing.
- *
- * `keyImport.test.ts` mocks storage and can only say which functions were
- * called in which order. What matters is what is left on disk when the swap
- * fails partway: re-sealing writes records under the new key while the stored
- * key is still the old one, so any gap between those writes leaves notes that
- * the browser's own key cannot open, under a message saying nothing changed.
- * These tests use the real stores and break the write that stores the key.
- */
+/** Key install is all or nothing, checked against real stores. */
 
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { nanoid } from "nanoid";

@@ -2,13 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
-/**
- * A link in an email is a promise that a page exists. The password-changed
- * notice pointed at `/forgot-password`, which the client had no route for, so
- * "reset your password now" led to a 404. This reads the paths the server puts
- * in `appUrl(...)` and the paths the client routes, and requires the first to
- * be among the second.
- */
+/** Every emailed link must be a client route. */
 const root = join(__dirname, "..");
 
 function serverFiles(dir: string): string[] {

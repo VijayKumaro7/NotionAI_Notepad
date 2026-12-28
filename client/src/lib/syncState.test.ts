@@ -103,9 +103,7 @@ describe("when the clock may be stamped", () => {
     expect(state.lastSyncedAt).toBe(5000);
   });
 
-  // The point of the module. A pull that succeeded while pushes are still
-  // queued has not synced this device, and "synced just now" beside three
-  // unsent edits is the reassurance nobody should be given.
+  // Owed pushes block "synced".
   it("refuses to stamp a run that still owes something", () => {
     const state = run(
       { type: "push-failed", id: "note-1", kind: "note", message: "offline" },

@@ -2,15 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { ENV } from "./env";
 import { transcribeAudio } from "./voiceTranscription";
 
-/**
- * The endpoint voice transcription actually calls.
- *
- * This was the one feature that needed BUILT_IN_FORGE_API_URL, while the
- * documentation calls it optional and the assistant, chat and drafting all
- * work without it. Recording a voice memo on a correctly configured install
- * came back "Voice transcription service is not configured", naming a
- * variable the docs said not to bother with.
- */
+/** Voice transcription must work without the optional URL. */
 const originalUrl = ENV.forgeApiUrl;
 const originalKey = ENV.forgeApiKey;
 const originalModel = ENV.forgeTranscriptionModel;
@@ -96,9 +88,7 @@ describe("transcribeAudio", () => {
   });
 
   it("names the model it is asking for", async () => {
-    // The endpoint used to be settable while the model was not, which left an
-    // operator halfway: requests arrived at their provider naming a model that
-    // provider has never heard of.
+    // The model must be configurable.
     const { posted } = stubFetch();
 
     await transcribeAudio({ audioUrl: "data:audio/webm;base64,AQID" });

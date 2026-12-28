@@ -1,24 +1,4 @@
-/**
- * Deleting a folder must not orphan the notes filed on it directly.
- *
- * `folderTree.test.ts` covers `reparentNotes` and `promoteChildren` as pure
- * functions; this is the wiring in `removeFolder` around them — which folder
- * a note's `folderId` actually becomes, and whether a folder that has to be
- * created first (the workspace's last one, being deleted) is actually
- * persisted before the notes depending on it are saved. `pnpm check` cannot
- * see either: TypeScript is satisfied by a destination id that is a string,
- * whether or not a row with that id was ever written.
- *
- * No sync mocking beyond the bare shape `useNotes` needs to import: folder
- * deletion is a local operation, and `isAuthenticated` stays false throughout
- * so nothing here depends on a server round trip.
- *
- * Unlike the sync test files, this one wants the *default* per-test
- * behaviour `vitest.setup.ts` already gives every test — a fresh, empty
- * `IDBFactory` each time — rather than one shared across the file. The
- * "deleting the only folder left" case below means nothing unless the store
- * really does start with nothing else in it.
- */
+/** The removeFolder wiring. Uses a fresh database per test. */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
@@ -54,16 +34,8 @@ import {
 } from "@/lib/storage";
 
 /**
- * A fresh database per test, not just a fresh `IDBFactory`.
- *
- * `vitest.setup.ts` swaps `globalThis.indexedDB` for an empty one before every
- * test, but `storage.ts` caches the *connection* it opened against the old
- * one in a module variable, and every function in this file reaches for that
- * cached connection first (`db || await initializeDB()`) rather than noticing
- * the swap. Left alone, every test after the first keeps writing into the
- * first test's database — this file's own "deleting the only folder left"
- * case is not that case at all if an earlier test's folders are quietly still
- * in there. `keyPortability.test.ts` names the same fix for the same reason.
+ * storage.ts caches its connection, so each test needs a fresh database,
+ * not just a new IDBFactory.
  */
 beforeEach(async () => {
   closeDB();
@@ -101,23 +73,11 @@ function noteRow(id: string, folderId: string): Note {
   };
 }
 
-/** Seeds without a key, and preserving the timestamp — `saveNote` stamps
- * `Date.now()` by default, which every "did this note move" check here would
- * otherwise be unable to tell apart from a real move. */
+/** No key and preserved timestamps, so moves are detectable. */
 const seedNote = (n: Note) =>
   saveNote(n, undefined, { preserveTimestamp: true });
 
-/**
- * `isLoading` turns false once folders, the key, deleted notes and tags are
- * loaded — but `notes` itself stays empty until something calls
- * `loadAllNotes`. That call is not inside `useNotes` at all: it is
- * `NotesApp.tsx`'s job, done in an effect once folders exist and `notes` is
- * still empty. A bare `renderHook(() => useNotes())`, with no page around it,
- * never runs that effect, so mounting the hook alone leaves `notes` at `[]`
- * forever — and `removeFolder`, reading `notesRef.current`, would then
- * reparent nothing because there is nothing there yet to reparent. Calling it
- * here is standing in for the page component, not a shortcut past it.
- */
+/** NotesApp calls loadAllNotes, so the test must too. */
 async function mount() {
   const view = renderHook(() => useNotes());
   await waitFor(() => expect(view.result.current.encryptionKey).not.toBeNull());
@@ -141,9 +101,7 @@ describe("removeFolder", () => {
     expect(folders.find(f => f.id === "parent")).toBeUndefined();
     expect(folders.find(f => f.id === "child")?.parentId).toBe("grand");
 
-    // The note filed directly on the deleted folder moves to its parent —
-    // read back from storage, not just React state, so this proves the write
-    // landed rather than only the in-memory model agreeing with itself.
+    // Read back from storage to prove the write.
     const moved = await getNote("in-parent");
     expect(moved?.folderId).toBe("grand");
 

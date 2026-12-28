@@ -1,10 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-/**
- * Three helpers write two tables as two statements. The stand-in database
- * records every statement per table and rolls a transaction back when its work
- * throws, so a second statement that fails shows whether the first survived.
- */
+/** The stand-in rolls back on throw, checking paired writes. */
 const state = vi.hoisted(() => ({
   log: [] as string[],
   failOn: "" as string,

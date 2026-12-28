@@ -1,7 +1,4 @@
-/**
- * Base HTTP error class with status code.
- * Throw this from route handlers to send specific HTTP errors.
- */
+/** HTTP error with a status code. */
 export class HttpError extends Error {
   constructor(
     public statusCode: number,

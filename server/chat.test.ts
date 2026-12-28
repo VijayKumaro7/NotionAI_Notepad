@@ -388,9 +388,7 @@ describe("runChat", () => {
   });
 
   it("removes the new conversation when its turns cannot be stored", async () => {
-    // The conversation row is written first; a failed insert of the turns
-    // (a reply too large for the column, a dropped connection) used to leave
-    // it in the list with nothing in it.
+    // A failed insert must not leave an empty chat.
     mockedInvoke.mockResolvedValue(reply("hi"));
     mockedDb.createChatConversation.mockResolvedValue(9);
     mockedDb.appendChatMessages.mockRejectedValue(new Error("Data too long"));
@@ -429,9 +427,7 @@ describe("runChat", () => {
   });
 
   it("stores nothing for a turn cancelled after the reply arrived", async () => {
-    // The box has already dropped the turn from its transcript; a stored
-    // conversation holding an exchange the person cannot see would be worse
-    // than no record of it.
+    // A cancelled turn is not stored.
     const controller = new AbortController();
     mockedInvoke.mockImplementation(async () => {
       controller.abort();

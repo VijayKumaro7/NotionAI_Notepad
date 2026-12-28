@@ -2,13 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { ENV } from "./env";
 import { invokeLLM } from "./llm";
 
-/**
- * What the chat completion request actually says.
- *
- * The endpoint was settable while the model was not, which left an operator
- * halfway: point BUILT_IN_FORGE_API_URL at another provider and the requests
- * arrive naming a model that provider has never heard of.
- */
+/** The model must be configurable with the endpoint. */
 const original = {
   url: ENV.forgeApiUrl,
   key: ENV.forgeApiKey,

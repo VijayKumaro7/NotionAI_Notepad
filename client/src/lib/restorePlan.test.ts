@@ -134,10 +134,7 @@ describe("what a restore would do", () => {
 });
 
 describe("an id already filed in the sibling store", () => {
-  // restoreArchive calls this once for active notes and once for the bin,
-  // each blind to the other's store — without this check, an id the archive
-  // lists as active that this browser currently has in the bin would be
-  // "added" here, landing the same id in both stores at once.
+  // An id in the other store must not be added.
   it("is elsewhere, not added, even though this store holds nothing for it", () => {
     const plan = planRestore([note("a")], [], new Set(["a"]));
 
@@ -147,9 +144,7 @@ describe("an id already filed in the sibling store", () => {
   });
 
   it("is elsewhere even when this store already has a conflicting copy", () => {
-    // Not a case restoreArchive can currently produce, but the check comes
-    // first regardless: writing archive data into a store that disagrees
-    // with the sibling store about where this id lives is never the fix.
+    // The sibling-store check comes first.
     const local = note("a", { content: "already here" });
     const plan = planRestore([note("a")], [local], new Set(["a"]));
 
@@ -275,9 +270,7 @@ describe("keeping the bin entry a restore of the bin displaces", () => {
   });
 
   it("gets a fresh retention clock rather than inheriting a stale deletedAt", () => {
-    // Otherwise a bin entry rescued moments before its 30 days were up would
-    // be pruned on the very next cleanup, right after being saved from a
-    // restore that would have destroyed it outright.
+    // A rescued bin entry gets a fresh retention clock.
     const local = note("a", { isDeleted: true, deletedAt: 1 });
     const copy = displacedDeletedCopy(local, 5_000, "new-id");
 

@@ -61,6 +61,17 @@ describe("when an automatic backup is owed", () => {
     expect(backupDue(justUnder, 5).due).toBe(false);
   });
 
+  it("does not trust a last-backup time that is still in the future", () => {
+    const skewed = clock({ lastBackupAt: settled + 30 * BACKUP_INTERVAL_MS });
+    expect(backupDue(skewed, 5).due).toBe(true);
+    expect(
+      verificationDue(
+        clock({ lastVerifiedAt: settled + VERIFY_INTERVAL_MS }),
+        1
+      )
+    ).toBe(true);
+  });
+
   it("checks emptiness before anything else, even while settling", () => {
     expect(backupDue(clock({ now: READY }), 0).reason).toBe("no-notes");
   });

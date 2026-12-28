@@ -1,34 +1,11 @@
-/**
- * reCAPTCHA verification.
- *
- * The token the browser sends is not evidence of anything on its own — it is a
- * string a script produced, and a script is exactly what a bot is. It becomes
- * evidence only after Google confirms it, which is what this file does. Reading
- * "the widget was filled in" from the request and believing it is the whole
- * failure mode this feature exists to prevent.
- *
- * Three things are checked, not one:
- *
- *   success   Google says the token is valid and unspent. Tokens are
- *             single-use at Google's end, so a captured one cannot be replayed.
- *   hostname  the page that produced it was ours. Google enforces this itself
- *             unless domain verification is switched off in the console, and if
- *             it is off nothing else notices — so it is checked here too.
- *   score     for a v3 key. v2 does not return one, so its absence is not a
- *             failure; a low one is.
- *
- * The same siteverify endpoint serves v2 and v3, which is why both work here.
- */
+/** reCAPTCHA verification: success, hostname and v3 score. */
 
 import { ENV } from "./_core/env";
 import { outboundSignal } from "./_core/outbound";
 
 const SITEVERIFY_URL = "https://www.google.com/recaptcha/api/siteverify";
 
-/**
- * Google's suggested starting point for v3. Only consulted when the response
- * carries a score at all, so a v2 checkbox key is unaffected by it.
- */
+/** Minimum v3 score. */
 const MIN_SCORE = 0.5;
 
 export class RecaptchaError extends Error {
@@ -45,15 +22,7 @@ export function isRecaptchaConfigured(): boolean {
   return Boolean(ENV.recaptchaSiteKey && ENV.recaptchaSecretKey);
 }
 
-/**
- * The public half, handed to the browser at runtime.
- *
- * Deliberately served from here rather than compiled in through a `VITE_`
- * variable. The key is public either way, but a build-time variable named
- * anything like a key trips the guard in clientSecrets.test.ts — and weakening
- * that guard so one safe key can pass is how an unsafe one gets through later.
- * Serving it also means rotating the key needs no rebuild.
- */
+/** Served at runtime, not through VITE_, so rotation needs no rebuild. */
 export function recaptchaSiteKey(): string | null {
   return isRecaptchaConfigured() ? ENV.recaptchaSiteKey : null;
 }
@@ -65,12 +34,7 @@ type SiteVerifyResponse = {
   "error-codes"?: string[];
 };
 
-/**
- * Confirm a token with Google.
- *
- * Throws on anything short of a clean pass. Callers treat that as "refuse the
- * request" — see the note on failing closed below.
- */
+/** Throws unless the token passes. */
 export async function verifyRecaptcha(
   token: string,
   remoteIp?: string
@@ -101,13 +65,7 @@ export async function verifyRecaptcha(
       body,
     });
   } catch (error) {
-    // Failing closed, deliberately.
-    //
-    // The alternative — letting people through when Google is unreachable — is
-    // a check anyone able to interfere with this server's outbound traffic can
-    // switch off. Sign-in stops working during a Google outage, which is loud,
-    // visible and temporary; the other way is silent and is exactly when an
-    // attacker would choose to act.
+    // Fail closed, so blocking Google cannot disable the check.
     console.error("[reCAPTCHA] siteverify unreachable", error);
     throw new RecaptchaError(
       "Could not check that you are human just now. Try again in a moment.",
@@ -128,9 +86,7 @@ export async function verifyRecaptcha(
     .catch(() => null)) as SiteVerifyResponse | null;
 
   if (!result?.success) {
-    // error-codes name our own misconfiguration as readily as a bad token
-    // (`invalid-input-secret`, for one), so they go to the log and never to the
-    // browser.
+    // Log error codes; never return them.
     console.warn(
       "[reCAPTCHA] rejected:",
       result?.["error-codes"] ?? "no response body"
@@ -154,18 +110,7 @@ export async function verifyRecaptcha(
   }
 }
 
-/**
- * Confirm the token came from a page on our own domain.
- *
- * Google already refuses tokens from other domains — unless domain verification
- * has been turned off in the console, which is a checkbox and leaves no other
- * trace. With it off, a token minted on any site using this site key would
- * otherwise be accepted here.
- *
- * Only enforced in production, and only when PUBLIC_ORIGIN says what to expect.
- * Development runs on localhost, ngrok tunnels and IP addresses, and Google
- * reports whichever of those the browser used.
- */
+/** Check the hostname too, in case domain verification is off. */
 function assertOurHostname(hostname: string | undefined): void {
   if (!ENV.isProduction || !ENV.publicOrigin || !hostname) return;
 

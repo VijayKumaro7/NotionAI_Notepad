@@ -1,12 +1,4 @@
-/**
- * The collaborative document format, shared by the browser and the server.
- *
- * A note is a Yjs document with a single text field. Yjs updates are
- * commutative: applying them in any order converges on the same text, which is
- * what lets two people edit the same paragraph at the same time without either
- * one's work being overwritten. Updates travel base64-encoded because the
- * transport is JSON.
- */
+/** The shared Yjs document format, base64 in transit. */
 
 import * as Y from "yjs";
 
@@ -36,13 +28,7 @@ export function docText(doc: Y.Doc): string {
   return doc.getText(TEXT_KEY).toString();
 }
 
-/**
- * Rebuild a document from stored CRDT state.
- *
- * A note published before CRDT state was kept has none, so its plain text is
- * used as the starting point instead — existing shared notes keep working and
- * simply gain a history from that moment on.
- */
+/** Older notes without CRDT state start from their text. */
 export function docFromState(
   state: string | null,
   fallbackText: string
@@ -64,10 +50,8 @@ export function encodeDocState(doc: Y.Doc): string {
 }
 
 /**
- * Apply the text a plain <textarea> now holds to a Y.Text, as the smallest
- * edit that explains the change: one delete and one insert at the point the
- * strings diverge. Sending the whole text instead would replace characters
- * other people are editing and destroy their concurrent work.
+ * Apply textarea text as the smallest edit, preserving others' concurrent
+ * edits.
  */
 export function applyTextToYText(text: Y.Text, next: string): void {
   const current = text.toString();
@@ -86,10 +70,7 @@ export function applyTextToYText(text: Y.Text, next: string): void {
     suffix += 1;
   }
 
-  // Yjs counts UTF-16 units but sends them as UTF-8, and half of a surrogate
-  // pair has no UTF-8 form: it arrives as U+FFFD. Two emoji that share their
-  // first unit (a skin tone, a flag, 😀 and 😁) put the divergence between the
-  // halves, so the edit is widened to take the whole character.
+  // Keep surrogate pairs whole, or half a character becomes U+FFFD.
   if (prefix > 0 && isHighSurrogate(current.charCodeAt(prefix - 1))) {
     prefix -= 1;
   }

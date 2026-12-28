@@ -3,9 +3,10 @@ import { useComposition } from "@/hooks/useComposition";
 import { cn } from "@/lib/utils";
 import * as React from "react";
 
-/** The workspace look, defined once in index.css as .input-notion. Chosen with
- *  `variant="notion"` rather than passed as a class, so the two never both
- *  apply and have to be resolved by CSS layer — the trap documented there. */
+/**
+ * A variant, not a class, so the two styles never both apply (see
+ * index.css).
+ */
 function Input({
   className,
   type,

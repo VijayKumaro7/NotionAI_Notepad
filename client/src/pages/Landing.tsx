@@ -51,9 +51,7 @@ export default function Landing() {
     if (!isAuthenticated) {
       startDemoSession();
 
-      // The server holds the deadline against a hashed visitor id when it is
-      // configured to, which is what survives clearing site data. Its answer
-      // wins; if it cannot answer, the local deadline stands on its own.
+      // The server's deadline wins; otherwise the local one.
       try {
         const result = await startServerDemo.mutateAsync({
           durationMs: DEMO_SESSION_MS,
@@ -300,9 +298,7 @@ export default function Landing() {
             </div>
           </div>
 
-          {/* The product itself, drawn from the app's own theme tokens so it
-              tracks the light/dark switch and costs no extra request. Below lg
-              it crops to the AI panel, the part that stays legible small. */}
+          {/* Drawn from theme tokens; crops to the AI panel below lg. */}
           <div className="mt-14 max-w-2xl lg:max-w-none border border-foreground bg-card">
             <HeroWorkspacePreview crop="detail" className="lg:hidden" />
             <HeroWorkspacePreview crop="full" className="hidden lg:block" />

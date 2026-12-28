@@ -1,8 +1,4 @@
-/**
- * The modal is mounted once and handed whichever note is open, and every call
- * it makes — listing, revoking — takes a moment. What comes back has to be about
- * the note on screen now.
- */
+/** Late replies must be for the note on screen. */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, act } from "@testing-library/react";

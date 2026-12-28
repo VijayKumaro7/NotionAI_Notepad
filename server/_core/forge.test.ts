@@ -20,9 +20,7 @@ beforeEach(() => {
 
 describe("forgeUrl", () => {
   it("falls back to the default endpoint when nothing is configured", () => {
-    // The case that mattered: the documentation calls
-    // BUILT_IN_FORGE_API_URL optional, so unset is the ordinary state and
-    // every caller has to work in it.
+    // The URL is optional.
     expect(forgeUrl("v1/chat/completions")).toBe(
       "https://forge.manus.im/v1/chat/completions"
     );

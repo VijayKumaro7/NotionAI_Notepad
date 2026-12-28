@@ -1,26 +1,7 @@
 /**
- * Sign in with Google, via OpenID Connect.
- *
- * The ID token is verified here rather than trusted. Google returns a signed
- * JWT from the token endpoint; `jose` (already a dependency, used for our own
- * sessions) checks its signature against Google's published keys and its
- * issuer, audience and expiry. Decoding the payload without verifying — which
- * is the common shortcut, because the payload is right there — accepts any JWT
- * anyone cares to send.
- *
- * Three separate values guard the round trip, and they guard different things:
- *
- *   state     ties the callback to the browser that started it. Without it,
- *             anyone can feed a victim a callback URL and sign them into the
- *             attacker's account — login CSRF.
- *   PKCE      ties the code to the client that requested it. An authorization
- *             code intercepted in a redirect or a log is useless without the
- *             verifier, which never leaves this server.
- *   nonce     ties the ID token to this request. It stops a token minted for
- *             some other session being replayed into this one.
- *
- * All three live in a short-lived signed cookie rather than server memory, so
- * the flow survives a restart and works with more than one instance.
+ * Google sign-in via OIDC with a verified ID token. state blocks login
+ * CSRF, PKCE protects the code, nonce binds the token; all in a signed
+ * short-lived cookie.
  */
 
 import { createHash, randomBytes, timingSafeEqual } from "crypto";
@@ -68,13 +49,7 @@ function assertConfigured(): void {
   }
 }
 
-/**
- * Fixed, and derived from PUBLIC_ORIGIN rather than the request.
- *
- * Google requires an exact match against the console's registered list, which
- * is a real defence — but only if we send the same value every time. Building
- * it from a Host header would mean sending whatever an attacker put there.
- */
+/** Built from PUBLIC_ORIGIN, not the request. */
 export function redirectUri(): string {
   return new URL("/api/auth/google/callback", ENV.publicOrigin).toString();
 }
@@ -105,12 +80,7 @@ export function codeChallenge(codeVerifier: string): string {
   return base64url(createHash("sha256").update(codeVerifier).digest());
 }
 
-/**
- * Seal the flow secrets into a short-lived JWT for the browser to hold.
- *
- * Signed with the same secret as sessions, but it is not a session: it carries
- * no identity, only the three values the callback has to compare against.
- */
+/** Flow secrets in a short signed JWT; not a session. */
 export async function sealFlow(
   secrets: FlowSecrets,
   key: Uint8Array
@@ -155,14 +125,7 @@ export async function openFlow(
   }
 }
 
-/**
- * Signing key for the flow cookie.
- *
- * The same JWT_SECRET the session cookie uses, derived the same way. Not a
- * shortcut: rotating that secret should invalidate half-finished sign-ins for
- * exactly the reason it invalidates sessions, and a second secret would be a
- * second thing to configure and forget.
- */
+/** Same key as sessions, so rotation ends pending flows too. */
 export function flowSecret(): Uint8Array {
   if (!ENV.cookieSecret) {
     throw new GoogleAuthError(
@@ -207,12 +170,7 @@ export type GoogleIdentity = {
   name: string | null;
 };
 
-/**
- * Trade the code for an ID token and check it.
- *
- * Everything the caller gets back has been verified: signature against Google's
- * keys, issuer, audience, expiry, and the nonce this flow generated.
- */
+/** Everything returned is verified, including the nonce. */
 export async function exchangeCode(input: {
   code: string;
   codeVerifier: string;
@@ -267,9 +225,7 @@ export async function verifyIdToken(
 ): Promise<GoogleIdentity> {
   let payload: Record<string, unknown>;
   try {
-    // jwtVerify checks the signature against Google's published keys and
-    // enforces issuer, audience and expiry. Reading the payload without this is
-    // the same as trusting whatever was posted to the callback.
+    // Always verify signature, issuer, audience and expiry.
     const verified = await jwtVerify(idToken, googleKeys, {
       issuer: GOOGLE_ISSUERS,
       audience: ENV.googleClientId,
@@ -302,9 +258,7 @@ export async function verifyIdToken(
     );
   }
 
-  // Google will happily assert an address it has not verified. Treating one as
-  // proof of ownership would let someone attach an arbitrary address to their
-  // Google account and inherit whatever it matches here.
+  // Require a verified address.
   const emailVerified = payload.email_verified === true;
   if (!emailVerified) {
     throw new GoogleAuthError(
@@ -322,19 +276,8 @@ export async function verifyIdToken(
 }
 
 /**
- * Find or make the account behind a verified Google identity.
- *
- * The linking rules, which are the part with teeth:
- *
- * - Matched on `sub` first. It is the only identifier Google promises is
- *   stable; an address can be changed or, on a workspace domain, handed to a
- *   different person entirely. Matching on email alone lets a recycled address
- *   inherit someone else's notes.
- * - An address that both sides have verified is the same person, so the Google
- *   identity is attached to the existing account.
- * - An address the local account never verified belongs to whoever just proved
- *   it. The account is claimed and its unproven password cleared — see
- *   db.claimAccountForGoogle for why leaving it would be the takeover.
+ * Match on `sub` first. Attach to a locally verified account; an unverified
+ * one is claimed and its password cleared.
  */
 export async function resolveGoogleAccount(
   identity: GoogleIdentity,
@@ -370,24 +313,14 @@ export async function resolveGoogleAccount(
 
   const byEmail = await store.getUserByEmail(identity.email);
   if (byEmail) {
-    // Both of these are conditional updates — they only apply when the account
-    // has no Google identity attached yet — and both report whether they did.
-    //
-    // Discarding that answer is the bug this guard exists for. An account can
-    // already carry a *different* sub: an address that moved between Google
-    // accounts, or a workspace address reassigned to a new person. The update
-    // then does nothing, and signing in anyway would hand the second identity
-    // the first one's notes. Refusing is the only safe reading of "the account
-    // is already spoken for".
+    // If the conditional update applies nothing, the account has another Google
+    // id: refuse.
     const attached = byEmail.emailVerifiedAt
       ? await store.linkGoogleSub(byEmail.id, identity.sub)
       : await store.claimAccountForGoogle(byEmail.id, identity.sub);
 
     if (!attached) {
-      // Its own reason rather than bad_state, which is what this used to send.
-      // The two are nothing alike from the outside: bad_state means "start
-      // again", and starting again here produces this same refusal forever.
-      // The sign-in page has to be able to say which one happened.
+      // A distinct reason, since retrying cannot help.
       throw new GoogleAuthError(
         "That email is already linked to a different Google account.",
         "already_linked"

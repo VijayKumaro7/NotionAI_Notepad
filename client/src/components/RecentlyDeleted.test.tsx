@@ -1,12 +1,4 @@
-/**
- * The Restore and Delete buttons used to share one `isLoading: string | null`
- * flag across every row. Clicking Delete on note B overwrote note A's own
- * busy marker, re-enabling A's buttons while A's restore — whose real work
- * outlives the click (`restoreDeletedNote` in `useNotes.ts` keeps going
- * through a folder-fallback lookup, a server push and reloading the
- * workspace) — was still in flight. These drive the component with
- * controllable promises so the test decides when each note's action lands.
- */
+/** Each row's busy state is independent while actions are in flight. */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {

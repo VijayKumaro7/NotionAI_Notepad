@@ -7,17 +7,9 @@ import { MIN_PASSWORD_LENGTH } from "@shared/password";
 import { trpc } from "@/lib/trpc";
 
 /**
- * Changing a password from inside the account panel.
- *
- * Three fields rather than two. The confirmation box is not ceremony: this form
- * signs every other device out, and a typo in a password nobody can read back
- * would do that while leaving the person unable to sign in again. The
- * confirmation is the only thing standing between a slipped keystroke and a
- * locked account.
- *
- * What it does not do is tell someone whether their current password was right
- * before they submit. Checking as they type would be a nicer form and a
- * password-guessing endpoint with a progress bar.
+ * A confirmation field because this signs out other devices and a typo
+ * would lock the person out. No live check of the current password: that
+ * would aid guessing.
  */
 export function ChangePassword({ hasPassword }: { hasPassword: boolean }) {
   const [current, setCurrent] = useState("");

@@ -289,9 +289,8 @@ class ChatStream:
             raise AIServiceUnavailable() from exc
         finally:
             if not completed:
-                # The caller stopped reading (the browser's Stop, a closed tab) or
-                # the stream failed: closing the response below is what ends the
-                # provider's generation instead of letting it run on unread.
+                # Closing the response stops the provider generating when the
+                # caller goes away.
                 logger.info("[%s] stream closed early after %d chars", self._request_id, emitted)
             await self.aclose()
 

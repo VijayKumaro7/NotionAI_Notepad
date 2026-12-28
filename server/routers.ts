@@ -40,11 +40,7 @@ import { sessionManageLimiter } from "./rateLimit";
 import * as collab from "./collab";
 import { CollabError } from "./collab";
 
-/**
- * Collaboration failures are expected states — a revoked link, a note someone
- * no longer has access to — so they carry a message the UI can show as-is.
- * Anything else propagates untouched and is logged by the tRPC error handler.
- */
+/** Expected failures, safe to show. */
 const COLLAB_ERROR_STATUS = {
   forbidden: "FORBIDDEN",
   not_found: "NOT_FOUND",
@@ -67,11 +63,7 @@ async function asCollabResult<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
-/**
- * Two-step verification failures are expected, not exceptional — a mistyped
- * code is the common case. They carry the reason so the UI can tell "wrong
- * code" from "locked out", and the message is safe to show as-is.
- */
+/** Expected failures, safe to show. */
 function asTrpcError(error: unknown): never {
   if (error instanceof QuotaExceededError) {
     throw new TRPCError({
@@ -91,9 +83,7 @@ function asTrpcError(error: unknown): never {
 
   if (error instanceof RecaptchaError) {
     throw new TRPCError({
-      // A failed check is the caller's problem; an unreachable Google is ours,
-      // and the distinction decides whether the UI says "try again" or "reset
-      // the widget and try again".
+      // Distinguishes a failed check from Google being unreachable.
       code:
         error.reason === "unavailable" ? "SERVICE_UNAVAILABLE" : "BAD_REQUEST",
       message: error.message,
@@ -182,13 +172,7 @@ function asTrpcError(error: unknown): never {
   throw error;
 }
 
-/**
- * Cap how hard one account can work the session endpoints.
- *
- * Not a guard against guessing — the caller is signed in and acting on their
- * own rows — but the revoke endpoints write on every call, and a runaway client
- * should not be able to do that continuously.
- */
+/** Caps session endpoint writes. */
 async function limitSessionManagement(userId: number): Promise<void> {
   const result = await sessionManageLimiter.check(`sessions:${userId}`);
   if (!result.allowed) {
@@ -204,33 +188,14 @@ const codeInput = z.object({
   code: z.string().min(6).max(32),
 });
 
-/**
- * The reCAPTCHA token a form sends alongside its own fields.
- *
- * Optional in the schema and required in effect: verifyRecaptcha refuses an
- * empty one whenever the feature is configured, and ignores it entirely when it
- * is not. Making it required here instead would break every deployment that has
- * not set the keys.
- */
+/** Optional here; verifyRecaptcha enforces it when configured. */
 const recaptchaToken = z.string().max(4000).optional();
 
 export const appRouter = router({
   // if you need to use socket.io, read and register route in server/_core/index.ts, all api should start with '/api/' so that the gateway can route correctly
   system: systemRouter,
   auth: router({
-    /**
-     * Who is signed in, as far as the browser needs to know.
-     *
-     * Four fields, chosen rather than spread. This used to return `ctx.user`
-     * whole, which is the `users` row — so every page load shipped that
-     * account's scrypt hash and its Google `sub` to the browser in JSON, where
-     * any script on the page could read them and any proxy could cache them.
-     * Nothing rendered either one; they came along because the row did.
-     *
-     * The shape is written out here so that adding a column to the table does
-     * not silently add it to this response. A future secret stored on `users`
-     * stays on the server unless somebody types its name into this list.
-     */
+    /** List fields explicitly, so secrets on the users row are never sent. */
     me: publicProcedure.query(({ ctx }) =>
       ctx.user
         ? {
@@ -242,13 +207,8 @@ export const appRouter = router({
         : null
     ),
     /**
-     * Sign out.
-     *
-     * Public, because a session that has gone bad is exactly the one someone
-     * needs to end, and requiring a valid session to end a session is a trap.
-     * It revokes the row before clearing the cookie — see endSession for why
-     * that order is the whole difference between signing out and asking a
-     * browser nicely to forget something.
+     * Public, so a bad session can still be ended. Revokes before clearing
+     * the cookie.
      */
     logout: publicProcedure.mutation(async ({ ctx }) => {
       const { userId } = await endSession(ctx.req, ctx.res, "signed_out");
@@ -262,14 +222,7 @@ export const appRouter = router({
       } as const;
     }),
 
-    /**
-     * Where this account is signed in.
-     *
-     * Scoped to `ctx.user.id` in the query itself, so there is no id in the
-     * request that could name somebody else's sessions. The token hash is not
-     * selected at all — a list does not need it, and a value that never leaves
-     * the database cannot be leaked by a procedure that forgets to strip it.
-     */
+    /** Scoped to the caller; token hashes not selected. */
     sessions: router({
       list: protectedProcedure.query(async ({ ctx }) => {
         const [rows, currentId] = await Promise.all([
@@ -283,22 +236,12 @@ export const appRouter = router({
           createdAt: row.createdAt,
           lastSeenAt: row.lastSeenAt,
           expiresAt: row.expiresAt,
-          // Marked here rather than worked out in the browser. The alternative
-          // is telling the page its own session id so it can compare, and the
-          // cookie is httpOnly precisely so that value is not available to
-          // script on the page.
+          // Marked server-side, as the cookie is httpOnly.
           current: currentId !== null && row.id === currentId,
         }));
       }),
 
-      /**
-       * End one of them.
-       *
-       * The id comes from the request and the owner comes from the session, and
-       * they meet inside a single WHERE clause. A version of this that looked
-       * the session up first and compared owners afterwards would be one
-       * forgotten line from letting anyone sign anyone out.
-       */
+      /** Owner and id meet in one WHERE clause. */
       revoke: protectedProcedure
         .input(z.object({ sessionId: z.number().int().positive() }))
         .mutation(async ({ ctx, input }) => {
@@ -356,15 +299,7 @@ export const appRouter = router({
       db.listSecurityEvents(ctx.user.id, 20)
     ),
 
-    /**
-     * What the /login page renders.
-     *
-     * `pending_2fa` is the half-signed-in state: the OAuth portal has vouched
-     * for this person but the second factor is outstanding. It is deliberately
-     * readable without an authenticated session — the page has to be able to
-     * say whose code it is asking for, and ctx.user is null by design until the
-     * code is entered.
-     */
+    /** `pending_2fa` is readable without a session, for the /login page. */
     loginState: publicProcedure.query(async ({ ctx }) => {
       if (ctx.user) {
         return { status: "signed_in" as const, name: ctx.user.name };
@@ -378,27 +313,15 @@ export const appRouter = router({
       return { status: "signed_out" as const, name: null };
     }),
 
-    /**
-     * Which sign-in methods this deployment actually offers, so the login page
-     * can render only what will work rather than a Google button that dead-ends.
-     */
+    /** So the page offers only methods that work. */
     methods: publicProcedure.query(() => ({
       email: isEmailConfigured(),
       google: isGoogleConfigured(),
-      // The public half of the reCAPTCHA pair, served rather than compiled in.
-      // Null when the feature is off, which is how the form knows not to render
-      // a widget it cannot verify.
+      // Null when reCAPTCHA is off.
       recaptchaSiteKey: recaptchaSiteKey(),
     })),
 
-    /**
-     * Email and password.
-     *
-     * All public, because the caller is by definition not signed in. Each is
-     * rate limited inside emailAuth.ts, and none of them reveal whether an
-     * address has an account — see that file for why the replies are shaped
-     * the way they are.
-     */
+    /** Public and rate limited in emailAuth.ts. */
     email: router({
       register: publicProcedure
         .input(
@@ -449,10 +372,7 @@ export const appRouter = router({
               const reason =
                 error instanceof EmailAuthError ? error.reason : null;
 
-              // Attributed to the account when there is one, so its owner can
-              // see the attempt; with no account the row has no id and the
-              // address is deliberately not written down. See
-              // server/securityLog.ts. The id never reaches the response.
+              // Record the account id if there is one, never the address.
               const userId =
                 error instanceof EmailAuthError ? (error.userId ?? null) : null;
               await record(
@@ -486,10 +406,6 @@ export const appRouter = router({
       verify: publicProcedure
         .input(z.object({ token: z.string().min(1).max(200) }))
         .mutation(async ({ ctx, input }) => {
-          // A failure here is not recorded. There is no account to record it
-          // against — a bad link names nobody — and a row saying "someone,
-          // somewhere, clicked a dead link" is noise in a log whose value is
-          // that it is short enough to read.
           const userId = await emailAuth
             .verifyEmail(input.token)
             .catch(asTrpcError);
@@ -501,9 +417,7 @@ export const appRouter = router({
       requestPasswordReset: publicProcedure
         .input(z.object({ email: z.string().email().max(320), recaptchaToken }))
         .mutation(async ({ ctx, input }) => {
-          // Included because this one sends mail to an address the requester
-          // names. Unthrottled, it is a way to have somebody else's inbox
-          // filled from here.
+          // This sends mail to a caller-chosen address, so throttle it.
           const { recaptchaToken: token, ...rest } = input;
           await verifyRecaptcha(token ?? "", clientAddress(ctx.req)).catch(
             asTrpcError
@@ -511,12 +425,7 @@ export const appRouter = router({
 
           await emailAuth.requestPasswordReset(rest).catch(asTrpcError);
 
-          // Recorded without a user id, deliberately. Attaching one would mean
-          // this procedure knew whether the address had an account, which is
-          // the single fact its identical reply exists to withhold — and an
-          // audit row is readable by anyone who can read the audit log.
-          // requestPasswordReset records the account-scoped event itself, on
-          // the branch that already knows.
+          // No user id: it would reveal whether the account exists.
           await record(ctx.req, {
             userId: null,
             type: "password_reset_requested",
@@ -542,11 +451,7 @@ export const appRouter = router({
     }),
 
     twoFactor: router({
-      /**
-       * The second step at sign-in. Public because the caller is, by
-       * definition, not signed in yet — the pending cookie is what authorises
-       * it, and without one there is nothing to verify against.
-       */
+      /** Public; the pending cookie authorises it. */
       verifyLogin: publicProcedure
         .input(codeInput)
         .mutation(async ({ ctx, input }) => {
@@ -576,11 +481,7 @@ export const appRouter = router({
               return asTrpcError(error);
             });
 
-          // Only now does the session become a working one — and it becomes a
-          // different session while it does. Reusing the pending sid would mean
-          // the value sitting in the browser before the code was entered is the
-          // value that ends up authenticating everything afterwards, which is
-          // the shape of session fixation. Rotating costs one UPDATE.
+          // Rotate the sid on 2FA success, against session fixation.
           await completeSecondFactor(ctx.req, ctx.res, {
             sid: pending.sid,
             openId: pending.openId,
@@ -637,22 +538,9 @@ export const appRouter = router({
     }),
   }),
 
-  /**
-   * Deleting an account, which is the one thing here that cannot be undone.
-   *
-   * `requirements` exists so the dialog can ask for the right proof up front
-   * instead of refusing once and then explaining what it wanted. The rules
-   * themselves live in server/accountDeletion.ts.
-   */
+  /** Account deletion; rules in server/accountDeletion.ts. */
   account: router({
-    /**
-     * Everything the server holds that this account can read back.
-     *
-     * Only the chats: notes are already in the browser, and the server's copy
-     * of them is ciphertext it cannot open. The transcripts are the one thing
-     * stored here in readable form and the one thing there was no way to take
-     * away, which is what makes this the other half of `delete`.
-     */
+    /** Export only chats, the one readable data held server-side. */
     export: protectedProcedure.query(async ({ ctx }) => {
       const result = await accountExportLimiter.check(
         `account-export:${ctx.user.id}`
@@ -668,19 +556,8 @@ export const appRouter = router({
     }),
 
     /**
-     * Change the password of an account that is already signed in.
-     *
-     * Protected, and it still asks for the current password. Holding a session
-     * is not proof of being the account's owner — a session is the thing that
-     * gets stolen — and the password is the credential that decides who can
-     * come back tomorrow. Asking for it is what stops a stolen session from
-     * being upgraded into a kept account.
-     *
-     * Afterwards: every other session on the account is revoked, and the one
-     * this was pressed in gets a new secret. Both halves matter. Revoking the
-     * others is the point of changing a password you still know; rotating this
-     * one means a copy of this very cookie, taken before the change, is dead
-     * too — while the person who made the change stays signed in.
+     * Requires the current password; revokes other sessions and rotates
+     * this one.
      */
     changePassword: protectedProcedure
       .input(
@@ -731,10 +608,7 @@ export const appRouter = router({
           type: "password_changed",
         });
 
-        // Told, not silently done. Someone whose password was changed without
-        // their knowing is exactly who needs to hear about it, and the mail
-        // goes to the address on the account rather than anywhere the request
-        // named. A send that fails must not undo a change that succeeded.
+        // Notify the account address; a failed send does not undo the change.
         if (ctx.user.email) {
           void sendEmail({
             to: ctx.user.email,
@@ -761,10 +635,7 @@ export const appRouter = router({
     requirements: protectedProcedure.query(async ({ ctx }) => ({
       proof: await accountDeletion.requiredProof(ctx.user),
       confirmationPhrase: accountDeletion.CONFIRMATION_PHRASE,
-      // Whether there is a password at all, which `proof` does not answer: an
-      // account with two-step verification reports "two_factor_code" whether
-      // or not it also has one. The change-password form needs to know which
-      // question it is — "change it" or "you do not have one".
+      // Whether a password exists, which `proof` does not say.
       hasPassword: Boolean(ctx.user.passwordHash),
     })),
 
@@ -781,33 +652,16 @@ export const appRouter = router({
           .deleteAccount(ctx.user, input)
           .catch(asTrpcError);
 
-        // The rows this session authenticates against are gone — deleting the
-        // account took its sessions with it, so every other device is already
-        // signed out. This clears the cookie in front of us as well, so the
-        // browser stops presenting a token for an account that no longer
-        // exists rather than being signed out by a failure on its next request.
+        // Sessions are already gone; clear the cookie too.
         await endSession(ctx.req, ctx.res, "revoked_all");
 
         return summary;
       }),
   }),
 
-  /**
-   * The chat assistant and voice transcription.
-   *
-   * Both are protectedProcedure because both spend money on a paid API. That is also why the client never supplies a system prompt: a
-   * pass-through would be an open relay to the model for anyone with an
-   * account. Prompts live in server/chat.ts.
-   */
+  /** Paid APIs, so protected; prompts stay on the server. */
   ai: router({
-    /**
-     * A conversation turn.
-     *
-     * Answers with the conversation it was saved to, which is a new one when no
-     * id was sent — that is how the box learns which conversation it is in. A
-     * null id means nothing was stored, and then the client's own transcript is
-     * the history it must keep sending.
-     */
+    /** A null id means nothing was stored. */
     chat: protectedProcedure
       .input(chatInput)
       .mutation(async ({ ctx, input, signal }) => {
@@ -882,10 +736,7 @@ export const appRouter = router({
     transcribe: protectedProcedure
       .input(
         z.object({
-          // Base64 rather than multipart: express already takes a 25mb JSON
-          // body (bodyParsing.ts, sized for a 16MB recording plus base64), and
-          // this avoids adding a file-upload middleware and a second auth path
-          // for one button.
+          // Base64 JSON avoids upload middleware.
           audioBase64: z.string().min(1),
           mimeType: z
             .string()
@@ -910,12 +761,7 @@ export const appRouter = router({
   }),
 
   templates: router({
-    /**
-     * Propose values for a template's blanks from a short brief.
-     *
-     * protectedProcedure rather than public: this spends money on an LLM call,
-     * so it needs an account behind it to rate limit against.
-     */
+    /** Protected because it spends money. */
     draftBlanks: protectedProcedure
       .input(
         z.object({
@@ -1003,9 +849,7 @@ export const appRouter = router({
           clientId: z.string().min(1).max(128),
           payload: z.string().max(MAX_SYNC_PAYLOAD_CHARS).optional(),
           deleted: z.boolean().optional(),
-          // Timestamp from the deleting device. The merge compares this against
-          // a note's own updatedAt, which is also a client clock — stamping the
-          // row with the server clock instead made that comparison meaningless.
+          // The deleting device's clock, comparable with updatedAt.
           updatedAt: z.number().int().positive().optional(),
         })
       )
@@ -1042,13 +886,8 @@ export const appRouter = router({
   }),
 
   /**
-   * Multi-user collaboration on notes.
-   *
-   * A private note stays end-to-end encrypted and invisible to the server.
-   * Publishing one is an explicit act that stores a readable copy so other
-   * people — on other devices — can open and edit it; the UI says so before
-   * it happens. Every procedure here authorizes against the database, and the
-   * realtime socket goes through the same rules.
+   * Publishing stores a readable copy; every procedure authorizes against
+   * the database.
    */
   collaboration: router({
     publish: protectedProcedure
@@ -1077,12 +916,7 @@ export const appRouter = router({
         asCollabResult(() => collab.getDocumentFor(input.noteId, ctx.user.id))
       ),
 
-    /**
-     * Public on purpose. A share link is the credential, and a signed-out
-     * visitor following one must see the note rather than be bounced to the
-     * sign-in page — a 401 here would trip the global unauthorized handler.
-     * Editing still requires an account, because the realtime socket does.
-     */
+    /** Public: the link is the credential. Editing still needs an account. */
     byLink: publicProcedure
       .input(z.object({ token: z.string().min(1).max(64) }))
       .query(({ ctx, input }) =>
@@ -1217,18 +1051,7 @@ export const appRouter = router({
       ),
   }),
 
-  /**
-   * Demo sessions for signed-out visitors.
-   *
-   * The browser-side limit resets when site data is cleared, so the deadline is
-   * also recorded server-side against a hashed visitor id. Public procedures:
-   * the whole point is that the caller has no account.
-   *
-   * When DEMO_LIMIT_SALT is unset — or there is no database, or no client
-   * address to work from — these report "not tracked" and the browser-side
-   * limit stands on its own. The demo degrades to browser-only rather than
-   * refusing to run.
-   */
+  /** Demo deadlines by hashed visitor; "not tracked" when disabled. */
   demo: router({
     status: publicProcedure.query(async ({ ctx }) => {
       const hash = visitorHash(ctx.req);
@@ -1240,11 +1063,7 @@ export const appRouter = router({
       return { tracked: true as const, expiresAt: session.expiresAt.getTime() };
     }),
 
-    /**
-     * Returns the deadline for this visitor. An existing record is returned
-     * as-is — including an expired one, which is what stops a private window
-     * handing out a second demo.
-     */
+    /** Existing records are returned as is, even expired. */
     start: publicProcedure
       .input(
         z.object({
@@ -1285,9 +1104,7 @@ export const appRouter = router({
       }),
   }),
 
-  // Encrypted cloud backup. The payload is ciphertext produced in the browser —
-  // the server stores and returns it without being able to read it, the same
-  // arrangement as note sync.
+  // The payload is ciphertext.
   backups: router({
     // Lets the UI hide the feature instead of offering a button that errors.
     status: protectedProcedure.query(() => ({

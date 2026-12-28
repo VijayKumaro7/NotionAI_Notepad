@@ -37,9 +37,7 @@ describe("notes.push", () => {
     vi.clearAllMocks();
   });
 
-  // The merge compares a tombstone's timestamp against a note's own updatedAt,
-  // which is written by the device. Stamping the row with the database clock
-  // instead compared two unrelated clocks.
+  // Tombstones carry the device's clock.
   it("forwards the deleting device's timestamp to the soft delete", async () => {
     const caller = createCaller();
 

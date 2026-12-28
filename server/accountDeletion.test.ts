@@ -189,9 +189,7 @@ describe("deleting", () => {
       );
     });
 
-    // The password is not a way around the second factor. If it were, turning
-    // two-step verification on would protect everything except the button that
-    // deletes it all.
+    // A password must not bypass the second factor.
     it("is not satisfied by the password instead", async () => {
       twoFactorOn();
       vi.mocked(twoFactor.verifySecondFactor).mockRejectedValue(

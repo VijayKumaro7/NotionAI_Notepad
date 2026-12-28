@@ -1,15 +1,6 @@
 /**
- * Transactional email: address verification and password reset.
- *
- * A small POST to a JSON email API rather than a mail library. Resend,
- * Postmark, SendGrid and friends all accept the same shape — a from, a to, a
- * subject and a body — so a dependency-free sender covers them, and swapping
- * vendor is a URL and a key rather than a package.
- *
- * Unset configuration reports itself, the way cloud backup does. The
- * alternative — pretending to send and returning success — is the worse
- * failure: someone registers, never receives the link, and the logs say
- * everything worked.
+ * Transactional email over a JSON API. Unconfigured is reported, never
+ * faked.
  */
 
 import { ENV } from "./_core/env";
@@ -36,14 +27,7 @@ export function isEmailConfigured(): boolean {
   return Boolean(ENV.emailApiUrl && ENV.emailApiKey && ENV.emailFrom);
 }
 
-/**
- * A header injection guard.
- *
- * Even though this sends JSON rather than assembling SMTP by hand, a newline in
- * a subject is never legitimate and some providers do build headers from these
- * fields. Rejecting is right rather than stripping: a subject containing a
- * newline means something upstream is wrong.
- */
+/** Reject newlines, against header injection. */
 function assertHeaderSafe(value: string, field: string): void {
   if (/[\r\n]/.test(value)) {
     throw new EmailError(`Invalid ${field}`, "send_failed");
@@ -85,9 +69,7 @@ export async function sendEmail(message: EmailMessage): Promise<void> {
   }
 
   if (!response.ok) {
-    // Body is read for the log only. It can echo the recipient and the
-    // provider's own errors, neither of which belongs in an HTTP response to
-    // the browser.
+    // For the log only; it can echo private details.
     const detail = await response.text().catch(() => "");
     throw new EmailError(
       `Email provider rejected the message: ${response.status} ${response.statusText} ${detail}`.trim(),
@@ -96,14 +78,7 @@ export async function sendEmail(message: EmailMessage): Promise<void> {
   }
 }
 
-/**
- * Absolute link into this app.
- *
- * Built from PUBLIC_ORIGIN and never from the request. A Host header is
- * attacker-controlled, and a reset link built from one is a working reset token
- * delivered to whatever server the attacker named — the classic host header
- * poisoning account takeover.
- */
+/** Built from PUBLIC_ORIGIN, never Host, to prevent reset-link poisoning. */
 export function appUrl(path: string): string {
   if (!ENV.publicOrigin) {
     throw new EmailError(

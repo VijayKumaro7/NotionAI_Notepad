@@ -1,10 +1,4 @@
-/**
- * A search and a tag filter are two answers to "which notes are on screen", and
- * the sidebar says which one is active. They used to be set independently:
- * searching with a tag filter on showed notes without that tag under a badge
- * naming it, and emptying the box then brought the whole workspace back under
- * the same badge. Whichever is asked for last is the one in force.
- */
+/** A search and a tag filter are never both active. */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";

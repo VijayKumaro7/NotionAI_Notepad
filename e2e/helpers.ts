@@ -1,21 +1,8 @@
-/**
- * Shared setup for the real-browser suite.
- *
- * Every spec here starts from the same place — the workspace with no server
- * behind it (`lib/localMode.ts`) — so the path to it lives here once rather
- * than three times with three chances to drift.
- */
+/** Shared e2e setup for local mode. */
 
 import type { Page } from "@playwright/test";
 
-/**
- * Force local mode on and land on the workspace.
- *
- * `addInitScript` runs before any page script on every navigation this
- * context makes, including the reload a test does later — so local mode
- * stays on the way it would in a real tab, rather than needing to be
- * re-armed by hand after every `page.goto`.
- */
+/** addInitScript keeps local mode across reloads. */
 export async function openLocalWorkspace(page: Page): Promise<void> {
   await page.context().addInitScript(() => {
     localStorage.setItem("local-only-mode", "1");
@@ -33,15 +20,7 @@ export function editorTextarea(page: Page) {
   return page.locator("textarea.editor-textarea");
 }
 
-/**
- * Create a note and land in its editor.
- *
- * Goes through the real template picker rather than a shortcut, because the
- * picker is a real part of the flow this suite exists to catch breakage in —
- * a change to `TemplateSelector.tsx` that stopped the "Use Template" button
- * from working would be exactly the kind of thing jsdom cannot show and a
- * real click can.
- */
+/** Uses the real template picker. */
 export async function createBlankNote(page: Page): Promise<void> {
   await page.getByRole("button", { name: "New note from a template" }).click();
   await page
@@ -51,15 +30,7 @@ export async function createBlankNote(page: Page): Promise<void> {
   await editorTextarea(page).waitFor({ state: "visible" });
 }
 
-/**
- * The sidebar row for a note, found by its title.
- *
- * Not `getByText`: the sidebar renders more than one place a note's title can
- * appear — a search-result list and a folder-tree row can both carry it, and
- * `.first()` on plain text has no way to prefer the one that is actually the
- * clickable row. Scoping to the element that carries the click handler's own
- * class is what makes this find the row and nothing else.
- */
+/** Scope to the clickable row; titles appear elsewhere too. */
 export function noteRow(page: Page, title: string) {
   return page.locator('div[class*="cursor-pointer"]', { hasText: title });
 }
@@ -74,14 +45,7 @@ export interface StoredNote {
   updatedAt: number;
 }
 
-/**
- * Read the `notes` store directly, bypassing the app entirely.
- *
- * This is the only way to see what actually landed on disk. Reading the DOM
- * instead would only prove the app believes it saved something — the whole
- * point of this suite is to check what a plaintext-scanning tool, or a person
- * with a disk browser, would actually find.
- */
+/** Read IndexedDB directly to see what is on disk. */
 export async function readStoredNotes(page: Page): Promise<StoredNote[]> {
   return page.evaluate(
     () =>
@@ -107,10 +71,7 @@ export interface StoredFolder {
   parentId: string | null;
 }
 
-/** The `folders` store directly, for the same reason `readStoredNotes` reads
- * `notes` directly: proving what a note's `folderId` now points at means
- * checking that a folder with that id genuinely still exists, not trusting
- * that the sidebar would have said something if it did not. */
+/** Read folders directly to check the id exists. */
 export async function readStoredFolders(page: Page): Promise<StoredFolder[]> {
   return page.evaluate(
     () =>

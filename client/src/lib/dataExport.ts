@@ -1,17 +1,6 @@
 /**
- * Everything, in one file you can keep.
- *
- * Deleting an account was the easier half to build. This is the other half:
- * erasure without portability is a promise made once. The gap it closes is
- * specific — the saved chat transcripts. Notes are already in the browser and
- * have had an export button for a long time; the transcripts live only on the
- * server, in readable form, and until now there was no way to get them out.
- *
- * The manifest is the part worth arguing for. An archive that quietly omits
- * something is worse than no archive, because the omission is only discovered
- * when the original is gone. So the file says, in itself, what it holds and
- * what it cannot — and `NOT_INCLUDED` is a list to be added to whenever this
- * app starts holding something new.
+ * Exports everything the account holds, including chats stored only on the
+ * server. NOT_INCLUDED must list anything left out.
  */
 
 import type { Folder, Note } from "./storage";
@@ -19,13 +8,7 @@ import { localFileStamp } from "./noteTitle";
 
 export const EXPORT_FORMAT_VERSION = "2026-09-everything";
 
-/**
- * Timestamps as they arrive from the procedure.
- *
- * superjson revives them as Date objects; a file that someone opens in a year
- * should carry ISO strings. The archive normalises rather than passing the
- * difference on, so the format does not depend on which transport produced it.
- */
+/** Normalise Dates to ISO strings. */
 type Timestamp = Date | string;
 
 export type ChatMessageInput = {
@@ -95,13 +78,7 @@ export type ExportArchive = {
   chats: ExportedChat[] | null;
 };
 
-/**
- * What this file cannot contain, said in the file.
- *
- * Each line is a thing someone might reasonably expect to find here. Being
- * told plainly is the difference between an archive with known edges and one
- * that looks complete.
- */
+/** What this file cannot contain. */
 const NOT_INCLUDED = [
   "Your encryption key. It stays in this browser and is deliberately not in this file — a copy of your notes and the key to them in one download is a single thing to lose. The account panel shows it as a recovery phrase when you want to carry it to another device.",
   "Notes other people shared with you. They are theirs to export.",

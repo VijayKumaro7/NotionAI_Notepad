@@ -1,7 +1,6 @@
 /**
- * With VITE_CHAT_API_URL set the chat box sends turns to the Python service and
- * not to tRPC. Saving still works: the service reports which saved conversation
- * an exchange landed in, and the box names it on the next turn.
+ * With VITE_CHAT_API_URL set, turns go to the Python service and saving
+ * still works.
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

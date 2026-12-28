@@ -139,11 +139,7 @@ describe("restoreArchive", () => {
   });
 
   it("dates what it writes now, so the restore survives the next sync", async () => {
-    // This replaces a test that pinned the opposite. Preserving the archive's
-    // timestamps did not stop a restore winning later comparisons so much as
-    // guarantee it lost them: the server still held the newer copy, the merge
-    // read that as a clean win because the baseline agreed with it, and the
-    // restored text was replaced with no conflict reported and no copy kept.
+    // Restored notes are dated now, or sync reverts them.
     const key = await getOrCreateEncryptionKey("restore-user");
     const before = Date.now();
     const archive = {
@@ -229,12 +225,7 @@ describe("restoreArchive", () => {
   });
 
   it("keeps a newer bin entry rather than writing over it", async () => {
-    // The same failure `planRestore` exists to stop for active notes, just
-    // reached through the bin instead: a note deleted again since the
-    // backup was taken is newer than the archive's copy of it, and a bare
-    // putDeletedNotes(archive.deletedNotes) used to overwrite it with no
-    // comparison at all — unrecoverably, since the bin has no history of
-    // its own to fall back on.
+    // A newer bin entry is not overwritten.
     const key = await getOrCreateEncryptionKey("restore-user");
     // Both well within the 30-day retention window `getDeletedNotes` enforces
     // — only their order relative to each other matters here, not to "now".
@@ -313,13 +304,7 @@ describe("restoreArchive", () => {
   });
 
   it("does not resurrect a note the bin already holds, even though the archive lists it as active", async () => {
-    // The archive was taken before this note was deleted, so archive.notes
-    // lists it active and archive.deletedNotes says nothing about it at
-    // all — there is no "displaced" entry to catch this on the bin side.
-    // Without the cross-store check, planRestore's notes-plan would call
-    // this "added" (this browser's active store has nothing for the id) and
-    // write it there, landing the same id in both the active store and the
-    // bin at once.
+    // Deleted since the backup: must not end up in both stores.
     const key = await getOrCreateEncryptionKey("restore-user");
     const binned = note({
       id: "split-brain",
@@ -354,10 +339,7 @@ describe("restoreArchive", () => {
   });
 
   it("does not file a note in the bin that this browser already has active, even though the archive lists it as deleted", async () => {
-    // The mirror image: the archive was taken while this note was in the
-    // bin, and it has since been restored from there (now active). Writing
-    // the archive's deleted copy into the bin would put the id in both
-    // stores again, from the other direction.
+    // The mirror case: restored from the bin since the backup.
     const key = await getOrCreateEncryptionKey("restore-user");
     await saveFolder(folder({ id: "revived-folder" }));
     const active = note({

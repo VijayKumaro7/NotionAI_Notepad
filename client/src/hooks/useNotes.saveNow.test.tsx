@@ -1,14 +1,4 @@
-/**
- * Cmd+S has to save, and has to say what happened.
- *
- * The shortcut used to be `toast.success("Note saved")` and nothing else. The
- * autosave waits two seconds after the last keystroke, so a person pressing
- * Cmd+S mid-sentence was told the note was saved while the edit was still only
- * in the debounce — and a write that then failed would have been announced
- * the same way. `saveNow` is the debounce's flush, handed to the page: it
- * writes what is held (with the version snapshot and the push, the same as the
- * timer would) and resolves to whether the write landed.
- */
+/** Cmd+S flushes the debounce and reports the result. */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
@@ -175,14 +165,7 @@ describe("saveNow", () => {
   });
 });
 
-/**
- * What a backup, a restore preview and the account export are built from.
- *
- * It read the store directly, so an edit inside the autosave window was not in
- * the file; and a store that could not be read came back as `[]`, which became
- * a "successful" backup of nothing, a restore plan with nothing to displace,
- * and an empty "download everything" next to the delete-account button.
- */
+/** Export reads include the pending edit and throw on failure. */
 describe("getAllNotesForExport", () => {
   it("includes an edit that is still inside the autosave window", async () => {
     const key = await getOrCreateEncryptionKey(LOCAL_KEY_ID);
@@ -232,12 +215,7 @@ describe("getAllNotesForExport", () => {
   });
 });
 
-/**
- * `updateCurrentNote` applies its patch to the note that is current when it
- * runs, so a patch built from a copy of the note taken earlier overwrites
- * whatever happened in between. A function form builds the patch from the
- * latest note instead.
- */
+/** A function patch applies to the latest note. */
 describe("updateCurrentNote with a function", () => {
   it("builds its patch from the latest content, not a copy taken earlier", async () => {
     const key = await getOrCreateEncryptionKey(LOCAL_KEY_ID);

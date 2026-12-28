@@ -1,14 +1,4 @@
-/**
- * What the two-second autosave window does when the page goes away.
- *
- * The edit sits in a debounce for two seconds after the last keystroke, and
- * the only things that flushed it were switching notes, unmounting the
- * workspace and Cmd+S. Closing the tab, or a phone putting the browser in the
- * background (where the page can be discarded without any unload at all),
- * left whatever was typed in the last two seconds only in memory. The page
- * becoming hidden, and `pagehide`, are the last moments a write can still be
- * started, so both flush.
- */
+/** Hiding or closing the page flushes the pending edit. */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";

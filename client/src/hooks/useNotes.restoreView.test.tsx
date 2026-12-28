@@ -1,10 +1,4 @@
-/**
- * Bringing a note back from the bin while a search or tag filter is on.
- *
- * `restoreDeletedNote` reloaded every note, so the list quietly became the
- * whole workspace while the search box and the tag badge still described a
- * narrower one. It asks the question the list is answering again instead.
- */
+/** Restoring keeps the current search or tag view. */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";

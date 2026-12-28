@@ -23,19 +23,11 @@ import {
 import { prefixLines, type TextRange } from "@/lib/insertText";
 
 interface RichTextEditorProps {
-  /**
-   * Which note this is. The editor is mounted once and shown for whichever note
-   * is open, so this is the only thing that tells it the text in front of it is
-   * a different document and its undo history belongs to the last one.
-   */
+  /** Tells the editor the document changed, so undo history can reset. */
   noteId: string;
   /**
-   * What is selected in the note, reported whenever the selection changes by
-   * mouse, keyboard or code, and as an empty string once it collapses. Read from
-   * the textarea's own range, because `window.getSelection()` does not report
-   * text inside a textarea in every browser. The range itself comes with it, so
-   * a caller can put text where the cursor is without searching the page for
-   * this textarea.
+   * The selected text and range. Read from the textarea, since
+   * `window.getSelection()` misses it in some browsers.
    */
   onSelectionChange?: (text: string, range: TextRange) => void;
   content: string;
@@ -58,30 +50,21 @@ export function RichTextEditor({
   const [history, setHistory] = useState<string[]>([content]);
   const [historyIndex, setHistoryIndex] = useState(0);
 
-  // A new note starts a new history. Done while rendering rather than in an
-  // effect, so the first render of the new note never sees the old note's
-  // history: React re-renders at once with the state reset.
+  // Reset history during render, so a new note never sees the old one.
   const [historyNoteId, setHistoryNoteId] = useState(noteId);
   if (historyNoteId !== noteId) {
     setHistoryNoteId(noteId);
     setHistory([content]);
     setHistoryIndex(0);
   } else if (content !== history[historyIndex]) {
-    // The parent changed the content and the editor did not type it: an AI
-    // insertion, a voice transcription, a restored version, a sync. It is a
-    // step of its own, so undo can take it back; left out, undo stepped over it,
-    // and with nothing typed yet it was disabled and the change could not be
-    // undone at all. Anything the editor does itself leaves the history and the
-    // content equal on the next render, so only an outside change gets here.
+    // An outside change (AI, voice, restore, sync) becomes its own history step
+    // so undo can reverse it.
     const next = [...history.slice(0, historyIndex + 1), content];
     setHistory(next);
     setHistoryIndex(next.length - 1);
   }
 
-  // Read off the content, never kept as state of their own: the parent changes
-  // the content without going through this editor (an AI insertion, a voice
-  // transcription, a restored version, a sync), and a count that only updated
-  // when this component typed described a note that was no longer there.
+  // Derived from content, which can change without this editor typing.
   const charCount = content.length;
   const wordCount = useMemo(
     () => content.split(/\s+/).filter(Boolean).length,
@@ -182,13 +165,7 @@ export function RichTextEditor({
     }
   }, [history, historyIndex, onChange]);
 
-  // One action per Formatting-category shortcut in lib/shortcuts.ts, so the
-  // keyboard handler below and the toolbar buttons call the exact same
-  // function rather than two copies of the same insertMarkdown call drifting
-  // apart. heading3 has no toolbar button (H1/H2 are all the toolbar offers)
-  // but is wired here anyway: ShortcutsModal advertises it like any other
-  // Formatting shortcut, and a keyboard-only action is enough to make that
-  // advertisement true.
+  // Shared by shortcuts and toolbar. heading3 is keyboard-only.
   const formattingActions: Record<string, () => void> = {
     bold: () => insertMarkdown("**", "**"),
     italic: () => insertMarkdown("*", "*"),
@@ -207,12 +184,8 @@ export function RichTextEditor({
   const historyActions: Record<string, () => void> = { undo, redo };
 
   /**
-   * ShortcutsModal lists every Formatting shortcut (Cmd+B, Cmd+Alt+1, ...) as
-   * though pressing it does something. None of them did: the global handler
-   * in useKeyboardShortcuts only lets `help`/`command-palette`/`open-search`
-   * through while focus is in a textarea, and NotesApp never registered the
-   * rest anyway. This is the one place that focus actually reaches, so it is
-   * the one place that can make the advertised keys real.
+   * Formatting shortcuts must be handled here: the global handler ignores
+   * most keys inside a textarea.
    */
   const handleEditorKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     for (const shortcut of SHORTCUTS) {

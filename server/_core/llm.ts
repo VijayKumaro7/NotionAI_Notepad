@@ -70,14 +70,7 @@ export type InvokeParams = {
   output_schema?: OutputSchema;
   responseFormat?: ResponseFormat;
   response_format?: ResponseFormat;
-  /**
-   * Abort the upstream call.
-   *
-   * A caller that has stopped waiting — someone pressing Stop in the chat box,
-   * whose browser then drops the connection — should stop the request it
-   * started, not just look away from it. Without this the provider keeps
-   * generating, and is still paid for, a reply nobody will read.
-   */
+  /** Aborts the upstream call so an abandoned reply is not paid for. */
   signal?: AbortSignal;
 };
 
@@ -224,10 +217,6 @@ const normalizeToolChoice = (
 
 const assertApiKey = () => {
   if (!ENV.forgeApiKey) {
-    // Name the variable this actually reads. The message used to say
-    // OPENAI_API_KEY, which is not read anywhere in this repository, so setting
-    // exactly what the error asked for changed nothing and the error came back
-    // unchanged.
     throw new Error(
       "BUILT_IN_FORGE_API_KEY is not configured — the AI features need it"
     );

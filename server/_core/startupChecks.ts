@@ -82,12 +82,7 @@ type Checked = Pick<typeof ENV, "databaseUrl" | "appId" | "cookieSecret"> &
     >
   >;
 
-// `index.ts` reads PORT with parseInt, which is lenient in ways that bind the
-// wrong port without a word: `1e3` is port 1, `80.5` is 80, `0x1F90` is 8080,
-// `0` is a random free port nothing routes to, and a host that assigns the
-// port routes to exactly that one. Letters or a number out of range make
-// listen throw instead. Unset is fine and means 3000; anything else has to be
-// plain digits naming a port. Applies with or without a database.
+// parseInt is lenient and can bind the wrong port, so require plain digits.
 export function portProblem(raw: string): string | null {
   if (raw === "") {
     return null;
@@ -99,12 +94,8 @@ export function portProblem(raw: string): string | null {
   return null;
 }
 
-// `getDb` hands the string to drizzle and, if that throws, logs a warning and
-// carries on as a server with no database: every route that needs one then
-// quietly does nothing and nobody can sign in, which looks like a healthy
-// deploy with a broken login. A URL that does not parse, or names no database,
-// or is not a MySQL one, can never work, so it is refused here instead. The
-// text never includes the value: it holds the password.
+// getDb swallows a bad URL and runs without a database, so refuse it at boot.
+// The value holds the password.
 const DATABASE_URL_ADVICE =
   "Expected mysql://user:password@host:3306/dbname, with any @ or / in the password written as %40 or %2F, and no quotes around the value.";
 
@@ -126,16 +117,8 @@ export function databaseUrlProblem(raw: string): string | null {
   return null;
 }
 
-// What the MySQL driver itself makes of the URL, which is the only judge that
-// matters: `getDb` hands the same string to it, so asking it here gives the same
-// answer the server would get. Building a pool opens no connection.
-//
-// Checked against the installed mysql2 (the `ssl` query parameter):
-//   absent, or ssl=false                        no TLS
-//   ssl={} / {"rejectUnauthorized":true} / a    TLS, certificate verified
-//     named profile such as "Amazon RDS"
-//   ssl={"rejectUnauthorized":false}            TLS, certificate NOT verified
-//   ssl=true, or a profile it does not know     throws
+// Ask mysql2 itself whether it accepts the URL (no connection is opened).
+// `ssl=true` throws; `ssl={}` verifies; `rejectUnauthorized:false` does not.
 type DatabaseDriverView =
   { ok: false } | { ok: true; host: string; tls: boolean; verified: boolean };
 
@@ -169,12 +152,7 @@ function viewThroughDriver(raw: string): DatabaseDriverView {
   }
 }
 
-// Fatal, for the reason `databaseUrlProblem` is: `getDb` swallows the driver's
-// throw and carries on as a server with no database, so a URL it refuses looks
-// like a healthy deploy where nobody can sign in. `ssl=true` is the likely one
-// (it reads as "turn TLS on" and is rejected as "SSL profile must be an
-// object"). Run after `databaseUrlProblem`, so a URL that is not a URL at all is
-// reported as that and not as this.
+// Fatal, since getDb would silently run without a database.
 export function databaseDriverProblem(raw: string): string | null {
   if (databaseUrlProblem(raw) !== null) return null;
   if (viewThroughDriver(raw).ok) return null;
@@ -184,11 +162,7 @@ export function databaseDriverProblem(raw: string): string | null {
 
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]"]);
 
-// Warnings, not a refusal, and only in production. Plenty of hosted databases
-// are reached over a private network where the provider does not offer TLS, and
-// refusing to start would force a change on a deploy that works today. What the
-// warning says is what is true when it is wrong: sign-in hashes, session rows
-// and every note's server-side copy cross that connection.
+// Production warnings only: some private databases have no TLS.
 export function databaseTlsWarnings(
   raw: string,
   production: boolean
@@ -213,16 +187,8 @@ export function databaseTlsWarnings(
   return [];
 }
 
-// A server with a database can sign people in, and signing someone in needs
-// two things this server would otherwise discover only when the first person
-// tried: a key to sign their session with, and an app id to put in it. Missing
-// either, sign-in fails or succeeds and is then refused on the next request,
-// and the only symptom is a log line: a deployment that looks healthy and is
-// not. It is better to refuse to start.
-//
-// Only when there is a database. Without one nobody can sign in at all (a
-// session is a database row), which is how `pnpm smoke`, the e2e suite and a
-// static deploy run on purpose, with neither variable and nothing to fix.
+// With a database, a missing JWT_SECRET or app id breaks sign-in, so refuse to
+// start.
 export function configProblems(env: Checked = ENV): string[] {
   const problems: string[] = [];
   const canSignIn = env.databaseUrl.trim() !== "";
@@ -257,17 +223,10 @@ export function configProblems(env: Checked = ENV): string[] {
   return problems;
 }
 
-// Below this the secret is almost certainly a placeholder or a word, not a key.
-// RFC 7518 wants an HS256 key of at least 256 bits; `openssl rand -hex 32`,
-// which the error above recommends, is 64 characters. Length is all that can be
-// told from here: a long secret can still be guessable, and this says nothing
-// about one.
+// Shorter is almost certainly a placeholder.
 export const MIN_SECRET_LENGTH = 32;
 
-// Words nobody should find in a real secret. Matched against the lowercased
-// secret with separators removed, so `change-me` and `Change_Me` both count.
-// Long enough that a random secret all but never contains one: the shortest
-// are five letters, and in random base64 that is about one secret in a million.
+// Placeholder words, matched without separators.
 const PLACEHOLDER_WORDS = [
   "changeme",
   "secret",
@@ -283,9 +242,7 @@ const PLACEHOLDER_WORDS = [
   "admin",
 ];
 
-// Below this many different characters a secret is a pattern, not a key. Set
-// against what a real one does: across 50,000 random 32-character hex secrets
-// (the least varied format people actually use) the fewest was 9.
+// Fewer distinct characters means a pattern.
 const MIN_DISTINCT_CHARACTERS = 8;
 
 // A run like `abcdefgh` or `12345678`. The longest in 50,000 random secrets of
@@ -305,9 +262,7 @@ function longestSequentialRun(secret: string): number {
   return best;
 }
 
-// True when the whole secret is one short unit repeated, `abab…` or
-// `changeme-changeme-…`. Only the exact case: anything fuzzier would start
-// flagging real secrets.
+// The whole secret is one short unit repeated.
 function isRepeatedUnit(secret: string): boolean {
   for (let size = 1; size <= secret.length / 2; size++) {
     let repeats = true;
@@ -322,12 +277,8 @@ function isRepeatedUnit(secret: string): boolean {
   return false;
 }
 
-// The common ways a secret is obviously guessable, each as a phrase for the
-// warning. This cannot say a secret is strong, only that it is plainly not: a
-// long passphrase of ordinary words passes every one of these.
-//
-// It never names the word or the characters it found. The warning goes to a
-// log, and a piece of the secret does not belong there.
+// Flags obviously guessable secrets; cannot prove one strong. Never echoes any
+// of it.
 export function secretWeaknesses(secret: string): string[] {
   const weaknesses: string[] = [];
   const normalised = secret.toLowerCase().replace(/[\s._-]/g, "");
@@ -348,13 +299,7 @@ export function secretWeaknesses(secret: string): string[] {
   return weaknesses;
 }
 
-// There is no format to check an app id against: it is an opaque string the
-// sign-in portal hands out, and this repo's own tests use `test-app`. What can
-// be said is that some values cannot be one, because they are the marks of how
-// it got here: pasted with whitespace or quotes, a URL put in the wrong
-// variable, a template left unfilled, or the word a build writes when the
-// variable it read was empty. A real id that happens to resemble one of these
-// is not a case worth refusing to start for, so this only ever warns.
+// App ids have no format, so only warn about obvious paste mistakes.
 const PLACEHOLDER_APP_IDS = [
   "changeme",
   "placeholder",
@@ -387,14 +332,7 @@ export function appIdWeaknesses(appId: string): string[] {
   return found;
 }
 
-// Everything in the server that turns on NODE_ENV compares it to exactly
-// "production" (or, for the dev server, exactly "development"). So `prod`,
-// `Production`, `staging` and unset all land in the non-production mode, and
-// nothing says so: it still serves the built client and looks like it works.
-// What that mode gives up is the point of the warning. Only a warning: the
-// server runs, the fix costs nothing and signs nobody out, but refusing could
-// stop a deploy that runs today. Whether a `development` server is one that
-// should be production is not something this can know.
+// Only exactly "production" enables production behaviour, so warn otherwise.
 const NON_PRODUCTION_EFFECTS =
   "Everything but exactly `production` runs in non-production mode, where session cookies are Secure only when the request itself arrived over https, plain http is not redirected, the Content-Security-Policy is the relaxed development one, X-Forwarded-For is not trusted (so every client behind a proxy shares one address for rate limiting), and the reCAPTCHA hostname is not checked. Set NODE_ENV=production for a deployment (`pnpm start` does) or NODE_ENV=development for local work.";
 
@@ -411,16 +349,8 @@ export function nodeEnvWarning(raw: string): string | null {
     : `NODE_ENV is neither \`production\` nor \`development\`, so this server runs in non-production mode. ${NON_PRODUCTION_EFFECTS}`;
 }
 
-// Which X-Forwarded-For entry is the client is decided by counting this many
-// from the right, and both ways of being wrong are quiet. Too low (0, or 1
-// with a CDN as well) reads an address the infrastructure wrote, so every
-// visitor shares one rate-limit bucket. Too high reads further left than the
-// proxies reach, into text the caller wrote, so anyone picks their own address.
-// The server cannot count its proxies, so what can be caught is a value that
-// does not say what it looks like: the parse is lenient (`abc` and `-1` are
-// ignored for the default, `1e1` is 10, whitespace is 0) and a value past
-// anything a normal deployment has. Three is that line: CDN, load balancer and
-// nginx. A judgement, which is why this is a warning and says "unless".
+// Too few proxy hops shares one rate-limit bucket; too many lets callers pick
+// their address. Warn on odd values or more than 3.
 const MAX_PLAUSIBLE_PROXY_HOPS = 3;
 const PROXY_HOPS_ADVICE =
   "Set it to the number of reverse proxies in front of this server: 1 for Render or a single nginx, 2 with a CDN as well, 0 if clients reach it directly.";
@@ -445,37 +375,10 @@ export function proxyHopsWarning(
   return null;
 }
 
-// HTTP_PROXY and HTTPS_PROXY are read by libraries, and the two HTTP stacks this
-// server uses disagree about them. Checked on Node 22.22.0 with axios 1.20.0
-// against a local proxy: axios (the portal sign-in, sdk.ts) uses HTTP_PROXY for
-// http:// targets and HTTPS_PROXY for https:// ones, either case, and honours
-// NO_PROXY; HTTP_PROXY alone does nothing for an https:// target. Node's fetch,
-// which every other outbound call here uses (Google, the AI provider, voice
-// transcription, email, reCAPTCHA, notifications), ignores both unless
-// NODE_USE_ENV_PROXY is exactly "1": true, TRUE, yes, 0 and false all leave it
-// off. With it on, fetch uses HTTPS_PROXY for https:// targets and falls back to
-// HTTP_PROXY when that is unset (so HTTP_PROXY alone proxies its https calls and
-// not axios's), and HTTP_PROXY for http:// ones (HTTPS_PROXY alone does nothing
-// for those, in either stack). The S3 client's default handler has no reference
-// to any of them. So behind a mandatory egress proxy the portal sign-in works and
-// the rest times out, which looks like the providers being down. Worse, with
-// NODE_USE_ENV_PROXY=1 and a value that is not an http(s) URL, Node itself dies
-// at startup with Invalid URL before any of our code runs, so that case cannot
-// be warned about here.
-// The values are never repeated; they can hold proxy credentials. Old Node may
-// not know the flag, which is why its advice is worded as tested on 22.22.
-//
-// ALL_PROXY is the odd one out, and is judged separately below. axios takes it
-// as the fallback for both http:// and https:// addresses (either case, the
-// specific variable wins, NO_PROXY applies, a bare host:port takes the scheme of
-// the address being called), but Node's fetch never reads it, with or without
-// the flag, so it can proxy the portal sign-in and nothing else; the flag does
-// not change that, which is why it cannot share the advice above. A value axios
-// cannot use fails every portal sign-in call: junk with ERR_INVALID_URL, and
-// ftp://, socks4://, socks5:// and socks5h:// with ERR_ASSERTION for http://
-// addresses, while for https:// ones axios treats the SOCKS address as an HTTP
-// proxy and the connection fails. Node does not crash on it, since fetch ignores
-// it. SOCKS is the usual reason ALL_PROXY is set at all, for curl.
+// axios and fetch treat proxy variables differently: fetch needs
+// NODE_USE_ENV_PROXY=1 and the S3 client ignores them. ALL_PROXY is read only
+// by axios. With the flag and a non-URL value Node dies before this runs.
+// Values are never echoed.
 export function outboundProxyWarnings(
   httpProxy: string,
   httpsProxy: string,
@@ -517,24 +420,8 @@ function allProxyWarnings(
   ];
 }
 
-// NO_PROXY decides which addresses skip the proxy, and it is only worth reading
-// next to a proxy variable. Checked on Node 22.22.0, axios 1.20.0
-// (proxy-from-env 2.1.0) and Node's fetch with NODE_USE_ENV_PROXY=1, against a
-// local proxy; both stacks agree unless said: entries are split on commas and any
-// whitespace; a host matches exactly, case-insensitively, on any port unless the
-// entry names one; .example.com and *.example.com match subdomains but a bare
-// example.com does NOT match api.example.com, unlike curl; * matches everything;
-// there is no default exemption for localhost, loopback or private addresses, so
-// with a proxy set a local address goes to the proxy, which cannot reach this
-// machine. Entries that match nothing in either: joined with ";" (the whole list
-// becomes one entry, a trailing ";" included), http://host with a scheme, host/
-// with a slash, and IP prefixes like 10. or 10.*. They differ on CIDR ranges
-// (10.0.0.0/8): axios honours them and fetch does not, so a range exempts the
-// portal sign-in and leaves the other calls going to the proxy. axios also treats
-// any loopback entry (localhost, 127.0.0.1) as covering every loopback name; fetch
-// matches those exactly. Only names are reported, never an entry or a URL: they
-// can hold credentials. Which of two spellings wins in fetch when both NO_PROXY and
-// no_proxy are set was not tested.
+// axios and fetch mostly match NO_PROXY alike; fetch ignores CIDR and does not
+// alias loopback names. Only names are reported.
 type ProxyStack = "axios" | "fetch";
 
 function ipv4(host: string): number | null {
@@ -746,16 +633,8 @@ function httpAndHttpsProxyWarnings(
   return warnings;
 }
 
-// PUBLIC_ORIGIN is where the Google redirect URI and the links in email are
-// built from, what the CSRF and WebSocket origin checks compare a request's
-// host against, and where the HTTPS redirect sends people. Only its scheme,
-// host and port are ever used: every consumer calls `new URL(path, origin)` with
-// an absolute path, which replaces whatever path the origin had. Each way of
-// getting it wrong fails somewhere later and elsewhere: an unparseable value
-// makes the Google redirect and every email link throw, and one with credentials
-// copies them into every link built from it. A warning, because email and
-// Google sign-in are optional and a deploy that uses neither runs today; the
-// message never repeats the value, which may hold credentials.
+// PUBLIC_ORIGIN builds redirect and email links and drives origin checks; only
+// scheme, host and port are used. The value is never echoed.
 const LOOPBACK_HOSTNAMES = ["localhost", "127.0.0.1", "[::1]"];
 
 export function publicOriginWeaknesses(
@@ -802,12 +681,7 @@ export function publicOriginWeaknesses(
   return found;
 }
 
-// RENDER_EXTERNAL_URL is only ever read as the fallback for PUBLIC_ORIGIN
-// (`env.ts`), so it is judged exactly when it is the value in use. An explicit
-// PUBLIC_ORIGIN wins, and then a RENDER_EXTERNAL_URL that differs from it is the
-// custom-domain case the fallback was written around, not a mistake. Without
-// the variable's name a bad Render value would be reported as a bad
-// PUBLIC_ORIGIN that nobody set.
+// RENDER_EXTERNAL_URL is judged only when it is the value in use.
 export function publicOriginWarning(
   raw: string,
   production: boolean,
@@ -826,16 +700,7 @@ export function publicOriginWarning(
   return `PUBLIC_ORIGIN looks wrong: it ${weaknesses.join(" and ")}. Google sign-in and the links in email are built from it, and the CSRF check compares request hosts against it, so give it as scheme, host and optional port (for example https://notes.example.com) or leave it unset (on Render it falls back to RENDER_EXTERNAL_URL).`;
 }
 
-// DEMO_LIMIT_SALT keys the HMAC the demo limit stores in place of each visitor's
-// address. The README promises the hash "cannot be reversed or matched without
-// the salt", which holds only while the salt cannot be guessed: an IPv4 address
-// is one of about four billion, so with a guessable salt anyone who can read the
-// demoSessions table recovers the addresses by trying them all. Measured here,
-// one core does about 500,000 of these a second, so every address under five
-// browser families takes about twelve core-hours. The same length floor and
-// guessability rules as JWT_SECRET apply, for the same reason. Changing it only
-// makes the server forget recorded deadlines, so a visitor gets a fresh demo.
-// Unset is the supported way to turn the server-side limit off.
+// DEMO_LIMIT_SALT keys the IP hashes; a guessable salt lets them be reversed.
 const SALT_CHANGE_COST =
   "Changing it makes the server forget every recorded demo deadline, so each visitor gets a fresh demo; nothing else is affected.";
 
@@ -868,15 +733,7 @@ export function demoSaltWarnings(salt: string, hasDatabase: boolean): string[] {
   return warnings;
 }
 
-/**
- * `CHAT_SERVICE_SECRET` is the only thing that lets the Python chat service
- * write into a person's saved chats, so a short or guessable one is a way for
- * anyone who finds it to write turns into any account's history. The route
- * itself refuses a secret under the minimum length (it answers 404 as if it
- * were not there), which is what the first warning says; a long but guessable
- * one is accepted by the route and is what the second is for. Unset is the
- * supported off switch.
- */
+/** CHAT_SERVICE_SECRET guards writes to saved chats. */
 export function chatServiceSecretWarnings(secret: string): string[] {
   const value = secret.trim();
   if (value === "") return [];
@@ -895,17 +752,8 @@ export function chatServiceSecretWarnings(secret: string): string[] {
       ];
 }
 
-// Cloud backup is on exactly when S3_BUCKET is non-empty, and everything else
-// about it is discovered at the first backup: the client is built on first use,
-// so a bad value surfaces as an error the person sees in the backup panel, not
-// anywhere an operator looks. Checked against the real SDK: a bucket with a
-// slash is refused as InvalidBucketName, an endpoint with no scheme as an
-// invalid URI, a region with whitespace or a URL in it as "not a valid hostname
-// component". Credentials are deliberately not checked: the SDK walks a chain
-// (environment, profile, role), so a half-set pair in the environment does not
-// mean it will not find them elsewhere. A warning, like every other feature
-// setting, because the rest of the server runs without it. No value is echoed:
-// an ARN carries an account id and an endpoint can carry credentials.
+// S3 settings only fail at first backup, so check their shape. Credentials are
+// not judged (the SDK has other sources). No values are echoed.
 const S3_FIX =
   "Cloud backup would fail at the first backup attempt. Give the bucket name alone, for example my-notes-backups; the server keeps its own backups/<user id>/ prefix inside it.";
 
@@ -976,16 +824,7 @@ export function s3Warnings(
   return warnings;
 }
 
-// storage.ts builds the S3 client with `region: ENV.s3Region || "us-east-1"`.
-// An explicit region wins over the environment (checked against the installed
-// SDK: with `region` given, AWS_REGION=eu-west-1 still resolves to the region
-// given; with none, it resolves to eu-west-1), so AWS_REGION, the name the SDK
-// and every AWS tool use, is never consulted. Someone who sets it and leaves
-// S3_REGION out gets the default, and a bucket anywhere else is addressed in
-// the wrong region. Hosts such as Lambda and ECS set AWS_REGION themselves, so
-// it is only raised when backup is on and the value differs from the region the
-// client really uses. What S3 answers for the wrong region is not checked here,
-// so the consequence is worded as a likely one. Values are never repeated.
+// storage.ts passes an explicit region, so AWS_REGION is never read.
 export const S3_DEFAULT_REGION = "us-east-1";
 
 export function awsRegionWarning(
@@ -1007,18 +846,8 @@ export function awsRegionWarning(
   return "AWS_REGION is set to a different region than S3_REGION, and cloud backup does not read it: the client uses S3_REGION. If AWS_REGION is the right one, change S3_REGION to match; otherwise unset AWS_REGION.";
 }
 
-// AWS_DEFAULT_REGION is the name the AWS CLI and boto read, and people set it by
-// habit. The installed SDK never reads it for the region (checked: with no
-// explicit region, AWS_REGION resolves to its value and AWS_DEFAULT_REGION
-// leaves "Region is missing"; it is consulted only to pick a defaults mode
-// inside an AWS execution environment). So it does nothing here even without
-// storage.ts's explicit region: the client uses S3_REGION, else us-east-1, and a
-// bucket anywhere else is addressed in the wrong region. Raised only with backup
-// on and a value that differs from the region the client really uses. When
-// AWS_REGION is set too, awsRegionWarning already covers the same ground, so this
-// stays quiet rather than saying it twice. What S3 answers for the wrong region
-// is not checked here, so the consequence is worded as a likely one. Values are
-// never repeated.
+// AWS_DEFAULT_REGION is not read by the SDK for the region. Silent if
+// AWS_REGION already warns.
 export function awsDefaultRegionWarning(
   bucket: string,
   s3Region: string,
@@ -1039,19 +868,8 @@ export function awsDefaultRegionWarning(
   return "AWS_DEFAULT_REGION is set to a different region than S3_REGION, and cloud backup does not read it (the SDK ignores that name): the client uses S3_REGION. If AWS_DEFAULT_REGION is the right one, change S3_REGION to match; otherwise unset AWS_DEFAULT_REGION.";
 }
 
-// AWS_PROFILE is read by the SDK's default credential chain, and when it is set
-// the chain skips the AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY pair altogether
-// (checked in the installed @aws-sdk/credential-provider-node, and run against
-// it with a throwaway credentials file): with both set the profile's keys are
-// used, with a profile that does not exist there are no credentials at all and
-// no fall-back to the pair, and an empty value counts as unset. The name is
-// used as written, with no trimming or unquoting, so padding or wrapping quotes
-// name a profile that is not there. The SDK prints its own warning for the first
-// case, but only when the first backup resolves credentials, and says a future
-// version may change the behaviour. Whether the profile exists in the shared
-// files is not checked: that is the filesystem, not the environment. Silent with
-// backup off, since AWS_PROFILE is routinely set on a developer machine for
-// other tools. The profile name is never repeated.
+// AWS_PROFILE makes the SDK ignore the static key pair; a missing profile means
+// no credentials.
 export function awsProfileWarnings(
   bucket: string,
   profile: string,
@@ -1077,20 +895,8 @@ export function awsProfileWarnings(
   return warnings;
 }
 
-// AWS_EC2_METADATA_DISABLED is read by the SDK's credential chain, not by us.
-// The chain asks the instance metadata service (the EC2 instance role) last,
-// and skips it when this variable is set to anything but exactly `false`
-// (checked in the installed @aws-sdk/credential-provider-node, and run against
-// a local stand-in for the service): `0`, `FALSE`, `no`, `off`, a padded or a
-// quoted `false` all switch it off, and then no request is made. So a value
-// written to mean "not disabled" does the opposite, and a deploy whose
-// credentials come from an instance role finds none at the first backup. Only
-// the values that read as off are flagged; `true`, `1`, `yes` and the rest
-// disable the lookup, which is what they look like. Silent when the lookup is
-// not what finds the credentials: with backup off, with a complete
-// AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY pair (the chain finds it first), with
-// AWS_PROFILE, or with an ECS or EKS credentials address (the chain uses that
-// instead and never reaches the metadata service). The value is never repeated.
+// Any value but exactly `false` disables the instance metadata lookup. Silent
+// when credentials come from elsewhere.
 export function awsEc2MetadataDisabledWarning(
   bucket: string,
   value: string,
@@ -1115,20 +921,8 @@ export function awsEc2MetadataDisabledWarning(
   return "AWS_EC2_METADATA_DISABLED is set to something that reads as off, but the SDK only leaves the instance metadata service on for exactly false (0, FALSE, no, off and a padded or quoted false all turn it off, checked), so the lookup is disabled. With no AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY pair here, cloud backup would find no credentials at the first backup if they are meant to come from an instance role. Unset it, or set it to exactly false.";
 }
 
-// AWS_CONFIG_FILE is read by the SDK, not by us: it names the file the credential
-// chain reads profiles and role settings from (checked in the installed
-// @smithy/core config loader, and run against it with throwaway files in
-// startupChecks.test.ts). The value is the path as written, with no trimming and
-// no unquoting; only a leading `~/` is expanded, and a relative path is read from
-// the server's working directory. A file that cannot be read is not an error:
-// the loader swallows it and carries on with an empty config, so a missing
-// file, a directory, a padded or quoted path, a bare `~` and a `$HOME/...` that
-// nothing expanded all give the same silence, and a profile that lived in the
-// file is then not found. What is checked is the one thing that decides it,
-// whether the file the SDK would open can be read, so a path that works is never
-// flagged. Silent with backup off, and with a complete AWS_ACCESS_KEY_ID /
-// AWS_SECRET_ACCESS_KEY pair and no AWS_PROFILE, because the chain takes the pair
-// before it reads any file. The path is never repeated.
+// The SDK uses AWS_CONFIG_FILE as written and silently ignores an unreadable
+// file, so check it is readable.
 export function isReadableFile(path: string): boolean {
   try {
     accessSync(path, constants.R_OK);
@@ -1198,12 +992,8 @@ export function awsConfigFileWarning(
   );
 }
 
-// AWS_SHARED_CREDENTIALS_FILE is the same story for the file the SDK reads static
-// keys from (checked the same way, in the same loader): same path rules, same
-// silence for a file it cannot read. It differs in what is lost: this is where the
-// default profile's keys live too, so even without AWS_PROFILE an unreadable file
-// means those keys are not found. Silent under the same conditions as
-// AWS_CONFIG_FILE, and the path is never repeated.
+// The same for the shared credentials file, which also holds the default
+// profile's keys.
 export function awsCredentialsFileWarning(
   bucket: string,
   value: string,
@@ -1227,23 +1017,8 @@ export function awsCredentialsFileWarning(
   );
 }
 
-// AWS_WEB_IDENTITY_TOKEN_FILE and AWS_ROLE_ARN are read by the SDK's default
-// credential chain, not by us: together they exchange a token file for a role's
-// credentials (how a Kubernetes service account is given an AWS role). Checked
-// in the installed @aws-sdk/credential-provider-web-identity, and run against it
-// with a local stand-in for STS that counts requests: with only one of the two
-// set the provider is skipped without an error and no exchange is attempted, so
-// the chain goes on to the instance role; with both set and a token file it
-// cannot read, the read error (ENOENT, EISDIR) ends the chain there instead of
-// trying another source, so every backup fails with a file error. The path is
-// used exactly as written: no trimming, no unquoting and, unlike the shared
-// config files, no `~/` expansion; a relative path is read from the working
-// directory. An empty value counts as unset. Silent with backup off, and with a
-// complete AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY pair and no AWS_PROFILE,
-// because the chain takes the pair first and never reaches this provider. With
-// AWS_PROFILE set a profile that exists is used before it, and whether one
-// exists is not checked, so the consequence is worded with that exception. The
-// role ARN's shape is not judged: only STS can say. Neither value is repeated.
+// Web identity needs both variables. An unreadable token file fails every
+// backup. No `~` expansion.
 export function awsWebIdentityWarnings(
   bucket: string,
   tokenFile: string,
@@ -1290,31 +1065,8 @@ export function awsWebIdentityWarnings(
   ];
 }
 
-// AWS_CONTAINER_CREDENTIALS_RELATIVE_URI / _FULL_URI and
-// AWS_CONTAINER_AUTHORIZATION_TOKEN_FILE are read by the SDK, not by us: with
-// either address set, the last stop of its credential chain asks that address
-// for credentials (ECS and EKS pod identity). Checked in the installed
-// @aws-sdk/credential-provider-http, and run against it with a local stand-in
-// that serves credentials and records the Authorization header:
-//  - the relative address wins when both are set (the SDK prints its own console
-//    warning), so the full one is never used;
-//  - the full address goes through `new URL`, and one it cannot parse (no
-//    scheme, wrapping quotes, a leading //) throws "Invalid URL", which ends the
-//    chain rather than moving on, so every backup fails;
-//  - a parseable one is refused unless it is https or its host is loopback
-//    (localhost, 127.0.0.0/8, [::1]), the ECS host 169.254.170.2 or the EKS host
-//    169.254.170.23 / [fd00:ec2::23], and a refusal ends in "Could not load
-//    credentials from any providers" with no request made;
-//  - the token file is read on every request exactly as written (no trimming,
-//    no ~ expansion; a relative path is read from the working directory), and a
-//    read error ends the chain, so a missing file fails every backup.
-// Whitespace around the address is trimmed by `new URL` and is fine. The
-// relative address itself is not judged: its host is fixed. This provider is the
-// last stop, so it is silent with a complete AWS_ACCESS_KEY_ID /
-// AWS_SECRET_ACCESS_KEY pair and no AWS_PROFILE (the chain takes the pair
-// first), and with a profile or a web identity role set the consequence carries
-// "unless an earlier source supplies credentials first", since whether those
-// resolve is not checked. Silent with backup off. Values are never repeated.
+// ECS/EKS credential addresses: the relative one wins; a full one must parse
+// and be https or an allowed host; the token file is read as written.
 export function containerHostAccepted(url: URL): boolean {
   if (url.protocol === "https:") {
     return true;
@@ -1340,9 +1092,7 @@ export function containerHostAccepted(url: URL): boolean {
     const n = parseInt(part, 10);
     return 0 <= n && n <= 255;
   };
-  // The SDK also range-checks the second and third parts. Once the last part is
-  // a number, `new URL` has already normalised the host to a valid dotted IPv4
-  // address or thrown, so those two checks can never decide anything.
+  // `new URL` already range-checks the other octets.
   return parts[0] === "127" && inRange(parts[3]) && parts.length === 4;
 }
 
@@ -1397,22 +1147,8 @@ export function awsContainerCredentialsWarnings(
   return warnings;
 }
 
-// AWS_DEFAULTS_MODE is read by the SDK, not by us, when the S3 client is built
-// (storage.ts builds it on first use, so at the first backup). It takes auto,
-// standard, in-region, cross-region, mobile or legacy, compared after
-// toLowerCase, and anything else THROWS, including an empty value: unlike most
-// settings, set-but-empty is not unset here (checked in the installed
-// @smithy/core). The throw happens in a promise the client starts on its own and
-// nothing awaits, so it is an unhandled rejection, not an error from `send`:
-// run in a long-lived process, with the send itself wrapped in a catch, Node
-// exits with code 1. This server installs no unhandledRejection handler, so a
-// bad value takes the whole server down the first time cloud backup is used,
-// and again after every restart. That is why the value is passed raw, with
-// `undefined` for unset: ENV.awsDefaultsMode is not defaulted to "" like its
-// neighbours, since "" must be told apart from absent. Silent with backup off
-// (the client is never built) and for `auto`, which is accepted: what it does
-// outside AWS is a lookup of the instance region, not checked here. The value is
-// never repeated.
+// An invalid AWS_DEFAULTS_MODE (even empty) crashes the process when the S3
+// client is built, so keep unset distinct from "".
 export const AWS_DEFAULTS_MODES = [
   "auto",
   "standard",
@@ -1439,26 +1175,8 @@ export function awsDefaultsModeWarning(
   return `AWS_DEFAULTS_MODE is set to something the SDK does not accept (it takes auto, standard, in-region, cross-region, mobile or legacy, in any case, with nothing padded or quoted), and it throws where nothing can catch it: the whole server process exits (checked: exit code 1) the first time cloud backup builds its S3 client, and again after every restart.${empty} Fix the value, or unset AWS_DEFAULTS_MODE.`;
 }
 
-// Certificate checking for every outbound HTTPS request this server makes (the AI
-// provider and its Bearer key, the email API and its key, the Google and portal
-// sign-in exchanges, reCAPTCHA, and the S3 backups) is Node's, not ours. Checked
-// by running fetch, https and the installed S3 client against a local server with
-// a self-signed certificate:
-//  - NODE_TLS_REJECT_UNAUTHORIZED turns checking off only when it is exactly "0";
-//    "false", "00", " 0" and "1" leave it on, and all three clients then accept
-//    the self-signed certificate under "0" and refuse it under the others;
-//  - NODE_EXTRA_CA_CERTS adds the certificates in the file it names to the trusted
-//    set (a relative path is read from the working directory), and a missing file
-//    or one with no certificate in it is ignored without a word at startup, so the
-//    private CA it was meant to add is not trusted;
-//  - AWS_CA_BUNDLE, the AWS CLI's name for the same thing, is not read by the
-//    installed SDK at all (no installed package mentions it): with it set and
-//    NODE_EXTRA_CA_CERTS unset, a store behind a private CA is still refused.
-// The "0" case and the off-looking-but-inert case are production only, since a
-// developer machine sets them for a local self-signed server. The bundle and the
-// extra-certs file are explicit settings, so they are checked wherever they are
-// set, the bundle only with a bucket (it is about the S3 client). No value or
-// path is repeated.
+// Only NODE_TLS_REJECT_UNAUTHORIZED=0 disables verification. A bad
+// NODE_EXTRA_CA_CERTS file is ignored silently; AWS_CA_BUNDLE is not read.
 export function hasPemCertificate(path: string): boolean {
   try {
     return /-----BEGIN (TRUSTED )?CERTIFICATE-----/.test(
@@ -1509,17 +1227,8 @@ export function outboundTlsWarnings(
   return warnings;
 }
 
-// AWS_REQUEST_CHECKSUM_CALCULATION and AWS_RESPONSE_CHECKSUM_VALIDATION are read
-// by the SDK, not by us. They take WHEN_SUPPORTED or WHEN_REQUIRED, compared after
-// toUpperCase (so any case works), and anything else is ignored without an error:
-// the default, WHEN_SUPPORTED, applies (checked in the installed
-// @aws-sdk/client-s3, and run against it, reading the headers a request would
-// carry). So `never`, `false`, `0`, a padded or a quoted value do nothing, and
-// uploads still carry an `x-amz-checksum-crc32` header, which is exactly what
-// someone setting the variable was trying to switch off for an S3-compatible
-// store. That a given store refuses the header is a guess about the store; that
-// the value is ignored is certain. An empty value counts as unset. Silent with
-// backup off. Values are never repeated.
+// The SDK silently ignores checksum settings other than WHEN_SUPPORTED or
+// WHEN_REQUIRED.
 export function awsChecksumWarnings(
   bucket: string,
   requestCalculation: string,
@@ -1544,20 +1253,8 @@ export function awsChecksumWarnings(
   return warnings;
 }
 
-// AWS_MAX_ATTEMPTS and AWS_RETRY_MODE are read by the SDK, not by us, and
-// storage.ts passes neither option, so the environment decides (checked in the
-// installed @smithy/core, and run against it with a local server answering 503
-// and counting requests). AWS_MAX_ATTEMPTS goes through parseInt: a value that
-// is not a number is ignored without an error (the shared config file's
-// max_attempts, else the default of 3, applies), a number with a tail is read up
-// to the tail (`1e1` is 1 attempt, not 10; `2.9` is 2), and zero or a negative
-// number is one attempt with no retry. AWS_RETRY_MODE is compared exactly and in
-// lower case: only `adaptive` selects the adaptive strategy, and everything else,
-// `ADAPTIVE` and `legacy` included, gives the standard one without an error.
-// Neither stops a backup working, so the consequence is a retry behaviour the
-// operator did not ask for. An empty value counts as unset, zero is not flagged
-// (one attempt is what it says), and values are never repeated. Silent with
-// backup off.
+// The SDK parses AWS_MAX_ATTEMPTS with parseInt and accepts only lower-case
+// `adaptive`.
 export function awsRetryWarnings(
   bucket: string,
   maxAttempts: string,
@@ -1595,23 +1292,8 @@ export function awsRetryWarnings(
   return warnings;
 }
 
-// AWS_ENDPOINT_URL and AWS_ENDPOINT_URL_S3 are read by the SDK, not by us, and
-// storage.ts gives the client an explicit `endpoint` only when S3_ENDPOINT is
-// set (checked against the installed @aws-sdk/client-s3 by building the client
-// and reading the request it would send): an explicit endpoint wins over both
-// variables, even a broken one, so with S3_ENDPOINT set they are ignored;
-// without it the client sends backups to the variable's address instead of AWS,
-// _S3 winning over the general one and an empty value counting as unset. The
-// path-style addressing storage.ts turns on with S3_ENDPOINT is not turned on
-// by the variable, so the bucket goes into the hostname (bucket.host:port),
-// which a single-host store such as MinIO usually cannot serve; that last part
-// is a guess about the store, the addressing is certain. A real AWS host
-// (amazonaws.com: FIPS, VPC and dual-stack endpoints) takes the bucket in the
-// hostname, so it is not flagged. A value the SDK cannot use (no scheme, quotes,
-// ftp:) fails at the first request. AWS_IGNORE_CONFIGURED_ENDPOINT_URLS turns
-// the variables off only when it is exactly `true`: `TRUE`, `1` and `yes` do
-// nothing. The names are the only thing repeated, never the values. Silent with
-// backup off, since a developer machine sets these for other tools.
+// AWS_ENDPOINT_URL* redirect backups unless S3_ENDPOINT is set, without
+// path-style addressing.
 export function awsEndpointUrlWarnings(
   bucket: string,
   s3Endpoint: string,
@@ -1662,20 +1344,8 @@ export function awsEndpointUrlWarnings(
   return warnings;
 }
 
-// AWS_USE_FIPS_ENDPOINT is read by the SDK, and storage.ts never sets
-// `useFipsEndpoint`, so the variable decides (checked against the installed
-// @aws-sdk/client-s3 by building the client as storage.ts does and reading the
-// request it would send). Only the exact lower-case `true` turns FIPS on: `TRUE`,
-// `True`, `1`, `yes` and a padded or quoted `true` do nothing, so backups go to
-// the ordinary endpoint without a word, which matters to anyone who set it for
-// compliance. `false` is the off switch and an empty value counts as unset.
-// With FIPS on, a custom endpoint is refused ("A custom endpoint cannot be
-// combined with FIPS") whether it came from S3_ENDPOINT or, unless
-// AWS_IGNORE_CONFIGURED_ENDPOINT_URLS is exactly `true`, from AWS_ENDPOINT_URL or
-// AWS_ENDPOINT_URL_S3, and a China region (S3_REGION; the default us-east-1 is not one) is refused
-// too ("Partition does not support FIPS"), so every backup fails at the first
-// request. Silent with backup off, since a developer machine sets these for other
-// tools. Values are never repeated.
+// Only exactly `true` enables FIPS, which rejects custom endpoints and China
+// regions.
 export function awsFipsEndpointWarnings(
   bucket: string,
   s3Region: string,
@@ -1710,18 +1380,7 @@ export function awsFipsEndpointWarnings(
   return [];
 }
 
-// AWS_USE_DUALSTACK_ENDPOINT is read by the SDK, and storage.ts never sets
-// `useDualstackEndpoint`, so the variable decides (checked against the installed
-// @aws-sdk/client-s3 by building the client as storage.ts does and reading the
-// request it would send). Only the exact lower-case `true` turns dual-stack on:
-// `TRUE`, `True`, `1`, `yes` and a padded or quoted `true` do nothing, so backups
-// go to the ordinary IPv4 endpoint without a word, and `false` and empty are the
-// off switch. With it on, a custom endpoint is refused ("Cannot set dual-stack in
-// combination with a custom endpoint") whether it came from S3_ENDPOINT or, unless
-// AWS_IGNORE_CONFIGURED_ENDPOINT_URLS is exactly `true`, from AWS_ENDPOINT_URL or
-// AWS_ENDPOINT_URL_S3, so every backup fails at the first request. A China region
-// and FIPS are both fine with it, so neither is flagged. Silent with backup off,
-// since a developer machine sets these for other tools. Values are never repeated.
+// Only exactly `true` enables dual-stack, which rejects custom endpoints.
 export function awsDualstackEndpointWarnings(
   bucket: string,
   s3Endpoint: string,
@@ -1750,16 +1409,7 @@ export function awsDualstackEndpointWarnings(
   return [];
 }
 
-// AWS_S3_US_EAST_1_REGIONAL_ENDPOINT is a setting of the old v2 SDK, which sent
-// us-east-1 traffic to the global s3.amazonaws.com unless it was `regional`. The
-// installed @aws-sdk/client-s3 never reads it: no installed @aws-sdk or @smithy
-// package mentions it, and building the client as storage.ts does gives the
-// regional address (s3.us-east-1.amazonaws.com) for `legacy`, `regional`, junk and
-// unset alike. So a value does nothing, and `legacy` in particular does not give
-// anyone the global address they asked for, which matters to a firewall or proxy
-// that only lets s3.amazonaws.com through (a guess about their network, worded
-// as one). Raised only with a bucket set, since a developer machine sets it for
-// other tools. The value is never repeated, only whether it says `legacy`.
+// The v3 SDK ignores AWS_S3_US_EAST_1_REGIONAL_ENDPOINT.
 export function awsS3UsEast1RegionalEndpointWarning(
   bucket: string,
   value: string
@@ -1773,13 +1423,8 @@ export function awsS3UsEast1RegionalEndpointWarning(
   return "AWS_S3_US_EAST_1_REGIONAL_ENDPOINT is set, but the SDK this server uses does not read it (checked), so it does nothing: us-east-1 always gets the regional address. Unset it.";
 }
 
-// The names an operator reaches for when told backup "needs credentials" are
-// S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY, but nothing reads them: storage.ts
-// builds the client with no credentials, and the SDK takes them from
-// AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY, a profile or a role (checked in
-// the installed SDK, which has no reference to the S3_ names). Set, they look
-// like configuration and do nothing, so backup fails at the first attempt with
-// a credentials error that never mentions them. Only the names are reported.
+// S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY are never read; the SDK wants the
+// AWS_ names.
 export function s3IgnoredCredentialWarnings(
   accessKeyId: string,
   secretAccessKey: string
@@ -1796,19 +1441,7 @@ export function s3IgnoredCredentialWarnings(
   ];
 }
 
-// BUILT_IN_FORGE_API_URL is the AI provider's base address. forgeUrl() trims it,
-// strips trailing slashes and appends the path ("v1/chat/completions",
-// "v1/audio/transcriptions"), so the value is judged as a base, after the trim.
-// Unset or blank means the built-in provider and is fine. Checked against Node's
-// fetch on the URL forgeUrl builds: a value with no scheme (or wrapped in
-// quotes) is ERR_INVALID_URL, ftp:// is an unknown scheme, a username or
-// password is refused outright, and a query or fragment swallows the appended
-// path (it lands inside the query or the fragment, so the request goes to the
-// root). A base already ending in /v1 doubles it to /v1/v1/chat/completions,
-// which is certain from the code and only guessed to be a 404, so it is worded
-// as what would happen. An http:// base to a real host sends the key as a Bearer
-// token in clear text. A warning, not a refusal: the rest of the server runs
-// without AI. The value is never echoed, since a URL can carry credentials.
+// Judged as the base that forgeUrl appends to. Never echoed.
 export function forgeApiUrlWarning(url: string): string | null {
   const value = url.trim();
   if (value === "") {
@@ -1856,20 +1489,8 @@ export function forgeApiUrlWarning(url: string): string | null {
     : null;
 }
 
-// OWNER_OPEN_ID names the one account that is made an admin. upsertUser grants
-// it on `user.openId === ENV.ownerOpenId`, and sdk.ts runs that upsert on every
-// authenticated request, so it applies to email and Google accounts as well as
-// portal ones. The comparison is exact and the failure is silent: a value that
-// matches nobody promotes nobody, and nothing says so. Unset is fine and means
-// there is no owner. What no sign-in path can produce is flagged: whitespace or
-// quotes, which an exact match never survives; more than 64 characters, which
-// the openId column (varchar(64)) cannot hold; an `email:` id that is not the
-// lowercase UUID emailAuth.ts generates; and a value with an @ in it, which is
-// an address rather than an id. Email accounts are `email:<uuid>` (random, so it
-// is read from the users table, never derived from the address) and Google ones
-// `google:<sub>`. A bare value with an @ is a guess, since a portal id's format
-// is the portal's to define, and is worded as one. Set with no database nothing
-// can sign in, so it has no effect. The value is never echoed.
+// OWNER_OPEN_ID is matched exactly, so flag values no sign-in method could
+// produce. Never echoed.
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -1926,19 +1547,8 @@ export function ownerOpenIdWarnings(
   return warnings;
 }
 
-// BUILT_IN_FORGE_API_KEY is the one key the assistant, chat, voice transcription
-// and template drafting all go through, sent as `authorization: Bearer <key>` by
-// llm.ts and voiceTranscription.ts. Both gate on truthiness (`!ENV.forgeApiKey`),
-// so a value that is only whitespace counts as set: AI is on, and every request
-// goes out with an empty token. Checked against Node's fetch with that exact
-// header: a newline or NUL inside the key, or a character past Latin-1 (the
-// curly quote a word processor puts in), makes it throw before anything is sent,
-// while leading or trailing whitespace is stripped and goes through. Quotes, a
-// doubled `Bearer ` and a template word cannot be seen from here, only guessed
-// from how a key gets mangled on its way to a variable, so they are worded as
-// what they would do. Unset is the supported off switch and stays silent. A
-// warning, not a refusal: the rest of the server runs without AI. The value is
-// never echoed.
+// The key is sent as a Bearer header; flag values that would break or mangle
+// it. Never echoed.
 export function forgeApiKeyWarning(key: string): string | null {
   if (key === "") {
     return null;
@@ -1971,18 +1581,8 @@ export function forgeApiKeyWarning(key: string): string | null {
     : null;
 }
 
-// AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY are the names the SDK does read.
-// Checked against the installed credential provider: it uses the id exactly as
-// written (a trailing newline or a pair of quotes stays in it), and a pair with
-// only one half set is not an error but a miss, so the SDK moves on to a
-// profile or a role. A newline in the id makes Node refuse the signed request's
-// Authorization header outright (ERR_INVALID_CHAR), and a space or quote is
-// signed into it as written, so either way the store sees a key it does not
-// know. Only the id's mangling is judged: its alphabet is not (MinIO accepts
-// almost anything), and no key's absence is, since the chain may find
-// credentials elsewhere. A lone half is worded as what would happen if nothing
-// else supplies the pair. Nothing is judged without a bucket, because backup is
-// then off. No value is echoed.
+// The SDK uses AWS keys exactly as written, and half a pair is ignored. Never
+// echoed.
 export function awsAccessKeyIdWeaknesses(accessKeyId: string): string[] {
   const found: string[] = [];
   if (/\s/.test(accessKeyId)) {
@@ -1999,12 +1599,7 @@ export function awsAccessKeyIdWeaknesses(accessKeyId: string): string[] {
   return found;
 }
 
-// The secret is never sent: it derives the signing key. Checked against the
-// installed provider, which keeps it exactly as written, so a trailing newline
-// or a pair of quotes yields a different signature (measured) and the store
-// answers SignatureDoesNotMatch on every request, with nothing pointing at the
-// variable. Its alphabet is not judged, and neither is its likeness to the key
-// id: MinIO's default root credentials are the same word twice.
+// A mangled secret gives SignatureDoesNotMatch.
 export function awsSecretAccessKeyWeaknesses(
   secretAccessKey: string
 ): string[] {
@@ -2023,16 +1618,7 @@ export function awsSecretAccessKeyWeaknesses(
   return found;
 }
 
-// AWS_SESSION_TOKEN accompanies temporary credentials. Checked against the
-// installed provider: it is read only with a complete pair (a token on its own
-// is a miss, and the chain moves on), kept exactly as written, and an empty
-// one is the same as none. It travels in the x-amz-security-token header, where
-// Node refuses a newline outright (ERR_INVALID_CHAR) and takes a space or a
-// quote as written. Temporary access key ids begin with ASIA, per AWS's
-// identifier documentation (from memory, not checked here), and those are
-// refused without their token, so an ASIA id with no token is worded as what
-// it would do. Nothing else about the token's shape is judged: its length and
-// alphabet are AWS's to change.
+// The session token is read only with a full pair; ASIA key ids need one.
 export function awsSessionTokenWeaknesses(sessionToken: string): string[] {
   const found: string[] = [];
   if (/\s/.test(sessionToken)) {
@@ -2099,21 +1685,8 @@ export function awsCredentialWarnings(
   return warnings;
 }
 
-// BUILT_IN_FORGE_MODEL is the model name llm.ts puts in the JSON body of every
-// assistant, chat and drafting request, trimmed, and defaulting to
-// gemini-2.5-flash when blank. Nothing about it can fail on the way out: the
-// body is serialised as it stands, so a bad name is only ever the provider's
-// answer, and every claim here is a guess about what a provider would say, worded
-// that way. Model ids are letters, digits and . _ - / : (gemini-2.5-flash,
-// anthropic/claude-3.5-sonnet, llama3.2:3b), so the alphabet is not judged;
-// what is flagged is what a pasted id does not have: whitespace inside it,
-// wrapping quotes, a URL, angle brackets, a placeholder word. The other
-// half-configured state is the one forge.ts describes: pointing
-// BUILT_IN_FORGE_API_URL at another provider and leaving this unset, so the
-// requests ask that provider for the default model. That is skipped when the
-// URL is the built-in provider (written out or not) or cannot be read as a URL
-// (the URL check says so). The transcription model is not checked here. Unset
-// is fine. The value is never echoed.
+// Flag pasted-looking model names, and a non-default provider with no model
+// set.
 const PLACEHOLDER_MODELS = [
   "changeme",
   "placeholder",
@@ -2148,14 +1721,8 @@ function modelIdProblems(value: string): string[] {
   return found;
 }
 
-// Vite substitutes a VITE_-prefixed variable into the client wherever the
-// source reads it, so a provider key under that prefix is one `import.meta.env`
-// read away from being readable by anyone who loads the page. This client reads
-// none today (`clientSecrets.test.ts` guards the source), and a build with
-// sentinel values in `VITE_FRONTEND_FORGE_API_KEY` and `VITE_TEST_SECRET` left
-// both out of `dist/`, so what is warned about is the exposure waiting for the
-// next read, and a name that suggests a key was pasted under the wrong prefix.
-// Only names are inspected and printed: a name is not a secret, the value is.
+// A VITE_ variable named like a secret would reach the client if read. Names
+// only.
 const CREDENTIAL_SEGMENTS = new Set([
   "KEY",
   "KEYS",
@@ -2169,9 +1736,7 @@ const CREDENTIAL_SEGMENTS = new Set([
   "CREDENTIAL",
   "CREDENTIALS",
 ]);
-// Keys meant to be public: a reCAPTCHA site key or a Stripe publishable key.
-// They are cut out of the name before it is judged, so what remains still
-// counts: SITE_KEY_SECRET is a secret.
+// Public key names are removed before judging.
 const PUBLIC_KEY_NAME = /(?:^|_)(?:SITE|PUBLIC|PUBLISHABLE)_KEY(?=$|_)/g;
 const MAX_NAMED = 5;
 
@@ -2232,17 +1797,7 @@ export function forgeModelWarnings(model: string, apiUrl: string): string[] {
   return warnings;
 }
 
-// BUILT_IN_FORGE_TRANSCRIPTION_MODEL is the `model` field of the multipart form
-// voiceTranscription.ts posts to v1/audio/transcriptions, trimmed, and
-// whisper-1 when blank. Like the chat model it cannot fail on the way out (a
-// form field takes any string), so a bad name is only the provider's answer to
-// a voice memo, shown to the person as a failed transcription with the reason
-// in the server log, and the warning is worded as a guess. Only the mangling is
-// judged. The other half-configured state, another provider's URL with this
-// unset, is left alone: BUILT_IN_FORGE_MODEL already warns about the URL, whisper-1
-// is the id most compatible providers use, and a second warning would be noise
-// for anyone who never records a voice memo. Unset is fine. The value is never
-// echoed.
+// The same checks for the transcription model.
 export function forgeTranscriptionModelWarnings(model: string): string[] {
   const found = modelIdProblems(model.trim());
   if (found.length === 0) {
@@ -2253,28 +1808,11 @@ export function forgeTranscriptionModelWarnings(model: string): string[] {
   ];
 }
 
-// Email is on only when EMAIL_API_URL, EMAIL_API_KEY and EMAIL_FROM are all
-// non-empty, and almost everything wrong with it is invisible to the operator
-// and to the person. A reset email is sent without being awaited and a failure
-// is only logged, after the person was told a link is on its way. A new
-// registration inserts the account row and then sends, so a send that cannot be
-// built leaves an account whose confirmation link never existed. Checked
-// against Node's fetch, which is what sends: a value with no scheme is
-// ERR_INVALID_URL, one with a username or password is refused outright, and
-// ftp:// is an unknown scheme. A warning, because the rest of the server runs
-// without email. No value is echoed: the URL can carry a key.
+// Email misconfiguration is otherwise invisible: sends are not awaited. No
+// values echoed.
 const EMAIL_VARIABLES = ["EMAIL_API_URL", "EMAIL_API_KEY", "EMAIL_FROM"];
 
-// What can be wrong with the key itself. EMAIL_API_KEY goes out as
-// `Authorization: Bearer <key>`. Checked against Node's fetch: a newline, a
-// carriage return or a NUL inside the key, or a character past Latin-1 (the
-// curly quote a word processor puts in), makes fetch throw before anything is
-// sent, while leading and trailing whitespace is stripped and a tab, DEL or an
-// accented Latin-1 letter goes through. The other three cannot be seen from
-// here, only guessed from how a key gets mangled on its way to a variable: it
-// arrives in quotes, it arrives with the "Bearer " the server already adds, or
-// it is the template word. No provider issues a key like any of those, but they
-// are worded as what they would do, not as certain failures.
+// Flag key characters fetch refuses, and likely paste mistakes.
 const PLACEHOLDER_KEYS = [
   "changeme",
   "placeholder",
@@ -2310,17 +1848,8 @@ export function emailKeyWeaknesses(key: string): string[] {
   return found;
 }
 
-// EMAIL_FROM is sent as the JSON `from` field and nothing else looks at it: the
-// header-injection guard in server/email.ts covers the recipient and the
-// subject, not this. Every provider named in the README takes a single mailbox
-// in one of two shapes, `address` or `Name <address>`, so those are the shapes
-// accepted, and the checks are what a variable gets wrong on its way in: no
-// address at all, a name with no angle brackets, several addresses, a newline
-// (which no mailbox holds and which the code's own comment says some providers
-// copy into a header), quotes around the whole value, and a sender at a domain
-// nobody can have verified. That last is not applied when EMAIL_API_URL points
-// at this machine, where a local mail sink accepts anything. Whether the
-// address is one the provider has verified is only the provider's to say.
+// EMAIL_FROM goes out as written, so require one mailbox: `address` or `Name
+// <address>`.
 const PLACEHOLDER_SENDER_DOMAINS = [
   "example.com",
   "example.org",
@@ -2337,17 +1866,8 @@ const RESERVED_SENDER_SUFFIXES = [
   ".localhost",
 ];
 
-// Google sign-in is on only when GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET and a
-// public origin are all set, and a mistake in the ID fails late and from the
-// wrong side. The ID goes into the sign-in URL, into the token exchange, and is
-// compared with the ID token's audience for exact equality (checked with jose:
-// a trailing newline, a leading space or surrounding quotes all fail it), so a
-// stray character is not caught where it is written. A web client ID is
-// documented as `<project number>-<hash>.apps.googleusercontent.com`; the
-// suffix is the one part checked, because it is the one part Google does not
-// vary. A client secret starts GOCSPX-, so that in the ID field, or an ID in the
-// secret's, is the two pasted the wrong way round. Whether the ID exists, and
-// has this server's redirect URI registered, is only Google's to say.
+// The client ID must match the token audience exactly. Check the suffix and
+// swapped values.
 const GOOGLE_ID_SUFFIX = ".apps.googleusercontent.com";
 
 export function googleClientIdWeaknesses(id: string): string[] {
@@ -2373,16 +1893,8 @@ export function googleClientIdWeaknesses(id: string): string[] {
   return found;
 }
 
-// The client secret is used in exactly one place: the code exchange, after the
-// person has already approved the sign-in on Google's side. So a wrong one does
-// not show at the redirect the way a wrong ID does; every Google sign-in fails
-// at the last step, with the person already through the consent screen. It goes
-// out in a form body as written (URLSearchParams encodes a newline, it does not
-// trim it). The format cannot be required: a current secret is `GOCSPX-` and 28
-// characters, but older ones are 24 characters with no prefix and are still
-// issued to existing clients, so a missing prefix is not a finding. What both
-// share is the alphabet, letters, digits, `-` and `_`, so anything else is a
-// mangled paste. Wording says what it would do rather than that it must fail.
+// A wrong secret fails only after consent, so check for mangled pastes. Older
+// secrets have no prefix.
 const PLACEHOLDER_GOOGLE_SECRETS = [
   "changeme",
   "placeholder",
@@ -2394,32 +1906,9 @@ const PLACEHOLDER_GOOGLE_SECRETS = [
   "null",
 ];
 
-// OAUTH_SERVER_URL is the base URL of the portal sign-in's token exchange and
-// user-info calls, handed to axios as `baseURL`. Checked against axios: a value
-// with no scheme or a bare host is ERR_INVALID_URL on the first call, ftp:// is
-// an unsupported protocol, and quotes around it are an invalid URL, while a
-// path is kept and joined (so it is not flagged), a trailing slash is fine, and
-// whitespace around it is trimmed. What does work but is worth saying: a
-// username and password in it are sent as HTTP Basic auth on every call and
-// are printed by the "Initialized with baseURL" line at startup; and over
-// http:// to a real host the sign-in code and the access token cross the
-// network in clear text. Unset is not judged here, since the server cannot know
-// whether portal sign-in is in use (the browser holds the other half), and
-// sdk.ts already logs that case.
-// reCAPTCHA is on only when both RECAPTCHA_SITE_KEY and RECAPTCHA_SECRET_KEY are
-// set (isRecaptchaConfigured), and it can go wrong in two opposite directions.
-// With only one of them set the check is silently OFF: sign-in, registration
-// and password reset get no robot check at all, and nothing says so. With a
-// secret Google will not accept it fails CLOSED, which is the design (see the
-// note in recaptcha.ts): verifyRecaptcha throws on any `success: false`, so a
-// wrong secret refuses every email sign-in, registration and reset, and the
-// reason, `invalid-input-secret`, goes only to the server log. The secret is
-// sent in a form body as written. The alphabet is the one thing checked about
-// its shape (letters, digits, - and _); length and prefix are not, because they
-// are not something this check could confirm. Google also publishes a test
-// secret that makes every verification pass: using it in production is the
-// first direction again, with the checkbox still showing. It is built from
-// pieces so that no key-shaped literal sits in the repo.
+// Google's public test secret, built from pieces so no key-shaped literal is
+// committed. reCAPTCHA with one key is silently off, and a wrong secret refuses
+// every sign-in.
 const GOOGLE_TEST_RECAPTCHA_SECRET = [
   "6LeIxAcT",
   "AAAAAGG-vFI1TnRWxMZNFuojJ4WifJWe",
@@ -2472,15 +1961,7 @@ export function recaptchaSecretWeaknesses(
   return found;
 }
 
-// The site key is the public half, and unlike the secret it is handed to the
-// browser as written (auth.methods serves it, and Recaptcha.tsx passes it to
-// grecaptcha.render). So a bad one fails in the browser, not on the server: the
-// widget cannot start, nobody can tick the box, and EmailSignInForm refuses to
-// submit without a token ("Confirm you are not a robot first"), which locks out
-// email sign-in, registration and password reset the same way a bad secret
-// does. Only the alphabet and the obvious mangling are checked, for the same
-// reasons as the secret. Google's published test site key is built from pieces
-// like its test secret.
+// A bad site key breaks the widget and so email sign-in.
 const GOOGLE_TEST_RECAPTCHA_SITE_KEY = [
   "6LeIxAcT",
   "AAAAAJcZVRqyHh71UMIEGNQ_MXjiZKhI",
@@ -2574,16 +2055,7 @@ export function recaptchaWarnings(siteKey: string, secret: string): string[] {
   return warnings;
 }
 
-/**
- * No reCAPTCHA keys at all, on a production server people can register on.
- *
- * Unset is a supported setting (a private or small deployment does not need
- * it), so this is a warning and not a refusal, and it stays quiet without a
- * database (nobody can sign in) and outside production (development and the
- * e2e harness run bare). What it says is the consequence: `verifyRecaptcha`
- * returns at once when unconfigured, so registration, sign-in and password
- * reset are limited only by the rate limiters.
- */
+/** Warn in production when reCAPTCHA is off. */
 export function recaptchaOffWarnings(
   siteKey: string,
   secret: string,
@@ -2597,6 +2069,7 @@ export function recaptchaOffWarnings(
   ];
 }
 
+// OAUTH_SERVER_URL is axios's baseURL; credentials in it would be logged.
 export function oauthServerUrlWarning(url: string): string | null {
   if (url === "") {
     return null;
@@ -2635,18 +2108,7 @@ export function oauthServerUrlWarning(url: string): string | null {
     : null;
 }
 
-// VITE_OAUTH_PORTAL_URL is read at build time by the client (which only checks
-// that it is set) and at run time by `/api/oauth/start` in
-// server/_core/oauth.ts, which builds the sign-in link as
-// `new URL(`${value}/app-auth`)`. This judges the value that exact way, so what
-// is reported is what that line does: checked in Node, a value with no scheme,
-// wrapped in quotes or with trailing whitespace throws ERR_INVALID_URL, a
-// trailing slash gives `//app-auth`, and a query or fragment swallows the
-// appended path (`?x=1/app-auth`). Leading whitespace is trimmed by the parser
-// and is fine. The server cannot see what the bundle was built with, so this is
-// only as good as the build and the runtime sharing an environment, as on
-// Render. Unset is silent: the client logs its own warning. The message never
-// repeats the value.
+// Judged exactly as oauth.ts builds `${value}/app-auth`. Never echoed.
 export function oauthPortalUrlWarning(raw: string): string | null {
   if (raw === "") {
     return null;
@@ -2659,9 +2121,7 @@ export function oauthPortalUrlWarning(raw: string): string | null {
   } catch {
     url = null;
   }
-  // `https://` plus `/app-auth` parses, as the host `app-auth`: a link to the
-  // wrong site, so it counts as unbuildable. A query or fragment is reported
-  // below, where its own wording explains why the path is not at the end.
+  // `https://` alone would parse with `app-auth` as the host.
   if (
     url === null ||
     (url.search === "" &&
@@ -2792,9 +2252,7 @@ export function emailFromWeaknesses(
   const value = from.trim();
   const found: string[] = [];
 
-  // On the raw value: unlike the key, which fetch trims on its way into a
-  // header, this goes into a JSON body exactly as written, so a trailing
-  // newline from a secrets file is sent too.
+  // Raw value: it goes into JSON unmodified.
   if (/[\u0000-\u001f\u007f]/.test(from)) {
     found.push(
       "contains a newline or control character, which no mailbox holds and which some providers copy into a header"
@@ -2927,11 +2385,7 @@ export function emailWarnings(
           "EMAIL_API_URL uses http://, so EMAIL_API_KEY travels in clear text in the Authorization header of every send. Use https://."
         );
       }
-      // A guess, not a certainty, so it says what would happen and how to be
-      // sure it is not this: every provider's send endpoint has a path, so a
-      // bare origin is most likely the API's base address pasted in place of
-      // the endpoint. A relay that takes sends at its root is the exception,
-      // and so is a local sink.
+      // Likely the API base rather than the send endpoint.
       if (
         parsed.pathname === "/" &&
         parsed.search === "" &&
@@ -2957,21 +2411,8 @@ export function emailWarnings(
 const CHANGE_COST =
   "Changing it signs everyone out and invalidates every two-step enrolment, so do it when that is acceptable; the server runs as it is until then.";
 
-// Things worth saying that are not worth refusing to start over. A short secret
-// works: the signer accepts a one-byte key. But changing it signs everyone out
-// and invalidates every two-step enrolment, so a hard rule could force that on
-// an operator whose deploy runs today. They are told once, with the cost, and
-// decide.
-// Most abuse limits (sign-in, two-step attempts, password reset, AI cost,
-// invitations, backups) are counted in the database, so they are shared by
-// every process and survive a restart. Two are not, on purpose: the
-// per-address flood limit on API requests and the one on WebSocket handshakes
-// both run before anyone is identified, where a database write per request
-// would give an anonymous flood a way to hit the database. Run as several
-// processes, each of those counts separately and the real limit is the number
-// multiplied by the process count. Neither can be seen from inside the process,
-// so this reads the two variables that process managers set when they run
-// several (WEB_CONCURRENCY, and PM2's NODE_APP_INSTANCE) and says so.
+// Startup warnings, not refusals: changing a weak secret would sign everyone
+// out. Flood limits are per process, so warn when running several.
 export function instanceWarnings(
   webConcurrency: string,
   nodeAppInstance: string
@@ -2987,12 +2428,7 @@ export function instanceWarnings(
     : [];
 }
 
-/**
- * JWT_SECRET_PREVIOUS is read, never written with: it only keeps what JWT_SECRET
- * replaced working. Equal to JWT_SECRET it does nothing, which usually means the
- * rotation was not what the operator thinks it was; set with no current secret
- * it is the only one there is. The value is never repeated.
- */
+/** JWT_SECRET_PREVIOUS only verifies. Never echoed. */
 export function previousSecretWarnings(
   current: string,
   previous: string
@@ -3449,9 +2885,7 @@ export function configWarnings(env: Checked = ENV): string[] {
     }
   }
 
-  // Whitespace-only is configProblems' business. Nothing compares this value on
-  // a later request (a session only has to carry one), so a wrong id costs
-  // portal sign-in alone, which is why this is a warning.
+  // A wrong app id only breaks portal sign-in.
   if (canSignIn && env.appId.trim() !== "") {
     const weaknesses = appIdWeaknesses(env.appId);
     if (weaknesses.length > 0) {

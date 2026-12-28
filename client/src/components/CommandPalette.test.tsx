@@ -1,11 +1,4 @@
-/**
- * `lib/shortcuts.ts` has declared "command-palette" (Cmd+/) since the list
- * existed, `ShortcutsModal` has always advertised it, and
- * `useKeyboardShortcuts` even special-cases it to fire while typing in a
- * note — the same treatment given to Help and Search. Nothing behind any of
- * that ever opened anything, because no command palette existed. This is
- * its first test.
- */
+/** Command palette (Cmd+/). */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -148,8 +141,7 @@ describe("CommandPalette", () => {
     );
 
     expect(
-      (screen.getByPlaceholderText("Type a command…") as HTMLInputElement)
-        .value
+      (screen.getByPlaceholderText("Type a command…") as HTMLInputElement).value
     ).toBe("");
     expect(screen.getByText("New Note")).toBeTruthy();
   });

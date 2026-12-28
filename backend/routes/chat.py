@@ -87,9 +87,9 @@ def _refuse(wait: float) -> None:
 
 
 def enforce_ip_limit(request: Request) -> None:
-    # The socket peer, not X-Forwarded-For (a caller could forge that). Behind a
-    # reverse proxy this is the proxy's address, so everyone shares one bucket;
-    # run uvicorn with --proxy-headers and --forwarded-allow-ips set to your proxy.
+    # The socket peer: X-Forwarded-For can be forged. Behind a proxy, run
+    # uvicorn with --proxy-headers and --forwarded-allow-ips, or everyone shares
+    # one bucket.
     client = request.client.host if request.client else "unknown"
     wait = request.app.state.ip_rate_limiter.check(client)
     if wait > 0:

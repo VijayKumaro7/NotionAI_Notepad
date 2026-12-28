@@ -22,14 +22,7 @@ function LoadFailed({ what, onRetry }: { what: string; onRetry: () => void }) {
   );
 }
 
-/**
- * Notes other people have offered or given you.
- *
- * An invitation is addressed to an email address and grants nothing until it
- * is accepted here, by an account that has verified that address. Declining
- * removes it. Notes already accepted are listed below so there is a way back
- * into them, since only a share link had one before.
- */
+/** Invitations grant nothing until accepted by a verified matching address. */
 export default function SharedWithMe() {
   usePageTitle("Shared with me");
   const [, navigate] = useLocation();

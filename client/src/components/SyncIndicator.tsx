@@ -7,17 +7,8 @@ interface SyncIndicatorProps {
 }
 
 /**
- * Whether your notes are actually on the server.
- *
- * Worth one component because the alternative was nothing at all: sync
- * failures went to `console.warn`, so an editor that had not reached the
- * server in an hour looked exactly like one that had. Someone who believes
- * they have a server copy stops keeping their own, which is why this says
- * "waiting" loudly and "synced" quietly rather than the other way round.
- *
- * It renders nothing before the first attempt resolves. There is no honest
- * thing to claim at that point, and a reassuring placeholder would be a
- * claim.
+ * Says whether notes reached the server, loudly when waiting. Renders
+ * nothing until the first attempt resolves.
  */
 export function SyncIndicator({ sync, onRetry }: SyncIndicatorProps) {
   if (sync.phase === "unknown") return null;
@@ -28,10 +19,7 @@ export function SyncIndicator({ sync, onRetry }: SyncIndicatorProps) {
     <button
       onClick={onRetry}
       className={`btn-notion-secondary btn-notion-sm shrink-0 ${tone}`}
-      // Not aria-live: this changes on every keystroke's auto-save, and a
-      // screen reader announcing "syncing, synced" through a sentence being
-      // typed is worse than silence. The label is on the button for anyone
-      // who goes looking.
+      // Not aria-live: it changes on every autosave.
       aria-label={title}
       title={title}
     >

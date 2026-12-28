@@ -40,10 +40,7 @@ describe("a phrase that checks out", () => {
   it("re-seals what is here and stores the key in the same call", async () => {
     await importRecoveryPhrase(phrase());
 
-    // Two calls left a window between them in which the stored key opened
-    // nothing that was actually in the stores. The key goes in with the
-    // records, in one transaction; `keyImport.atomic.test.ts` checks that
-    // against the real stores.
+    // Records and key go in one transaction.
     expect(storage.reEncryptLocalContent).toHaveBeenCalledOnce();
     expect(storage.reEncryptLocalContent.mock.calls[0][2]).toBeDefined();
   });
@@ -81,9 +78,7 @@ describe("a phrase that does not", () => {
     expect(result.reason).toBe("phrase");
     expect(result.message).toMatch(matcher);
 
-    // The assertion this file exists for: nothing was read, and above all
-    // nothing was written. A wrong key installed here is invisible until
-    // someone opens an old note.
+    // A bad phrase reads and writes nothing.
     expect(storage.getOrCreateEncryptionKey).not.toHaveBeenCalled();
     expect(storage.reEncryptLocalContent).not.toHaveBeenCalled();
   };
@@ -112,9 +107,7 @@ describe("when the swap cannot be done", () => {
 
     const result = await importRecoveryPhrase(phrase());
 
-    // Nothing runs after the one call that writes, and that call is a single
-    // transaction, so a throw means nothing was written and "nothing was
-    // changed" is true. `keyImport.atomic.test.ts` proves that against disk.
+    // A throw from the single transaction means nothing changed.
     expect(result).toMatchObject({ ok: false, reason: "failed" });
   });
 

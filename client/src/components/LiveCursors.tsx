@@ -18,9 +18,8 @@ export default function LiveCursors({
   useEffect(() => {
     const editor = editorRef.current;
     if (!editor) return;
-    // `editor` is the positioned wrapper a cursor's label is drawn against;
-    // the words themselves are the textarea's `value`, which this looks up
-    // fresh each run rather than assuming it is still the first child.
+    // Cursors are positioned against this wrapper; text comes from the
+    // textarea's `value`.
     const textarea = editor.querySelector("textarea");
     if (!textarea) return;
 

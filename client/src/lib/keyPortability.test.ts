@@ -1,12 +1,4 @@
-/**
- * Carrying the key between devices, tested against a real IndexedDB.
- *
- * The assertions that matter here are about what survives. Installing a key is
- * the one operation in this app that can make existing notes unreadable without
- * deleting anything, and a version of it that "works" while quietly orphaning
- * what was already on the device is worse than one that refuses — the failure
- * is invisible until someone opens an old note.
- */
+/** Installing a key must not orphan existing data. */
 
 import { beforeEach, describe, expect, it } from "vitest";
 import { nanoid } from "nanoid";
@@ -212,9 +204,7 @@ describe("re-encrypting what this device already holds", () => {
     const newKey = await asKey(crypto.getRandomValues(new Uint8Array(32)));
     await reEncryptLocalContent(oldKey, newKey);
 
-    // Recently-deleted is easy to forget: the note is out of the main store
-    // but the UI still offers to restore it, and a restore that returns
-    // ciphertext is a note destroyed rather than recovered.
+    // The bin must be re-encrypted too.
     const deleted = await getDeletedNotes(newKey);
     expect(deleted.find(n => n.id === binned.id)?.content).toBe("in the bin");
   });
@@ -249,9 +239,7 @@ describe("re-encrypting what this device already holds", () => {
     const kept = note({ content: "current" });
     await saveNote(kept, oldKey);
 
-    // A row as it was written before snapshots were encrypted: plaintext
-    // content carrying `isEncrypted: true`. Nothing produces these any more,
-    // but they are sitting in real browsers, and they are real writing.
+    // Old plaintext snapshot flagged as encrypted.
     const database = await initializeDB();
     await new Promise<void>((resolve, reject) => {
       const transaction = database.transaction(["noteVersions"], "readwrite");
@@ -272,9 +260,7 @@ describe("re-encrypting what this device already holds", () => {
     const newKey = await asKey(crypto.getRandomValues(new Uint8Array(32)));
     const summary = await reEncryptLocalContent(oldKey, newKey);
 
-    // Untouched and counted. Re-sealing it would need decrypting it first,
-    // which cannot be done — and overwriting it with a guess would destroy a
-    // draft someone may want back.
+    // Unreadable records are left and counted.
     const versions = await getNoteVersions(kept.id);
     expect(versions[0].content).toBe("a legacy draft");
     expect(summary.leftAlone).toBe(1);
@@ -293,9 +279,7 @@ describe("re-encrypting what this device already holds", () => {
     );
 
     const after = (await getAllNotes()).find(n => n.id === mine.id)!;
-    // Re-sealing is not an edit. Bumping updatedAt would make every note on
-    // the device look newer than the server's copy, and the next sync would
-    // push all of them over whatever the other device had written.
+    // Re-sealing must not bump updatedAt.
     expect(after.updatedAt).toBe(before.updatedAt);
     expect(after.createdAt).toBe(before.createdAt);
   });
@@ -340,9 +324,7 @@ describe("re-encrypting what this device already holds", () => {
 
     expect(summary.converted).toBe(25);
 
-    // Every one of them, not just the first few: an IndexedDB transaction
-    // closes as soon as it yields to a non-IndexedDB await, so crypto inside
-    // the write transaction would silently strand the tail.
+    // Crypto must run before the transaction.
     const all = await getAllNotes(newKey);
     expect(all).toHaveLength(25);
     expect(new Set(all.map(n => n.content)).size).toBe(25);

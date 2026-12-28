@@ -1,22 +1,4 @@
-/**
- * What the app knows about whether your notes are actually on the server.
- *
- * Sync was best-effort and silent: every failure was a `console.warn`, and a
- * push that failed was simply lost — the edit never reached the server again
- * unless that note happened to be edited a second time. From the outside there
- * was no difference between "everything is synced" and "nothing has synced
- * since you opened the tab", which is the worse of the two failures, because
- * someone who believes they have a server copy stops keeping their own.
- *
- * So two things are tracked rather than logged. What is still *owed* to the
- * server — push by push, by client id, so a retry knows exactly what to send —
- * and when a sync last actually went through. Everything else the indicator
- * shows is derived from those.
- *
- * A reducer rather than a mutable tracker: this drives a React render, and the
- * decisions in here — when a failure stops mattering, what counts as synced —
- * are worth testing without a DOM.
- */
+/** Tracks what is still owed to the server and when a sync last succeeded. */
 
 /** A note's content, or the tombstone that says it is gone. */
 export type OwedKind = "note" | "deletion";
@@ -75,9 +57,7 @@ export function syncReducer(state: SyncState, event: SyncEvent): SyncState {
         lastError: event.message,
       };
 
-    // Only a run that left nothing owed may stamp the clock. A pull that
-    // succeeded while three pushes are still queued has not synced this
-    // device, and saying otherwise is the lie this module exists to stop.
+    // Only a run with nothing owed may stamp the time.
     case "synced":
       return hasOwed(state)
         ? state
@@ -107,14 +87,7 @@ export type SyncSummary = {
   error: string | null;
 };
 
-/**
- * The one thing a reader needs to know, from everything tracked.
- *
- * Order matters. Being offline outranks being in flight, because a request
- * made with no network is not progress. Owing something outranks having synced
- * earlier, because "synced 2 minutes ago" beside three unsent edits is exactly
- * the reassurance nobody should be given.
- */
+/** Priority: offline, then in flight, then owed, then synced. */
 export function describeSync(
   state: SyncState,
   context: { online: boolean }
@@ -128,9 +101,7 @@ export function describeSync(
   };
 
   if (!context.online) {
-    // "Offline, nothing waiting" is only reassuring if a sync ever happened.
-    // A tab opened with no network has sent nothing and received nothing, and
-    // has no business calling itself synced.
+    // Offline with no prior sync is not "synced".
     if (owed > 0) return { ...base, phase: "waiting" };
     return {
       ...base,
@@ -144,12 +115,7 @@ export function describeSync(
   return { ...base, phase: "synced" };
 }
 
-/**
- * What a retry has to send. Unordered on purpose: each entry is the whole
- * current truth about one note, so sending them in any order lands the same
- * state, and a queue that had to be drained in sequence would stall entirely
- * on one note the server keeps refusing.
- */
+/** Unordered: each entry is the note's full current state. */
 export function owedEntries(
   state: SyncState
 ): Array<{ id: string; kind: OwedKind }> {

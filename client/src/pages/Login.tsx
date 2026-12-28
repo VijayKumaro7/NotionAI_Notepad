@@ -28,17 +28,8 @@ import { readSignInError, withoutSignInError } from "@/lib/signInErrors";
 import { trpc } from "@/lib/trpc";
 
 /**
- * The sign-in page.
- *
- * It renders whichever step the server says this browser is on, rather than
- * keeping that in component state. Sign-in crosses an origin — off to the OAuth
- * portal and back — so any state held here is gone by the time the person
- * returns; the cookie they come back with is the only reliable record of how
- * far they got.
- *
- * The second step lives at this same URL on purpose. A dedicated /verify route
- * would be bookmarkable and shareable while meaning nothing without the cookie,
- * and would show a code prompt to people who have no code to give.
+ * Renders the step the server reports, since sign-in leaves the origin and
+ * component state is lost. The second factor shares this URL.
  */
 
 export default function Login({
@@ -63,36 +54,16 @@ export default function Login({
 
   const status = loginState.data?.status;
 
-  /**
-   * The API did not answer at all.
-   *
-   * Everything this page offers goes through that server, so when it is not
-   * there the page has nothing to offer — it said so and stopped, which left
-   * the app unreachable from its own sign-in page on a static-only deploy.
-   * `loginState` is the page's own query, so asking costs no extra request,
-   * and the answer decides the whole page: either the sign-in methods, or
-   * NoServerNotice and the way in that does not need a server.
-   */
+  /** With no API, show NoServerNotice and the local way in. */
   const serverUnreachable = loginState.isError;
 
-  /**
-   * Into the workspace with no account, and no deadline either.
-   *
-   * A full load rather than navigate("/app"): the route guard reads local
-   * mode at render, and reloading is also what every other way into the
-   * workspace does.
-   */
+  /** A full load, since the route guard reads local mode at render. */
   const handleUseLocally = () => {
     enableLocalMode();
     window.location.href = "/app";
   };
 
-  // Both redirect flows send failures here with a reason attached, so the
-  // person lands somewhere they can act on rather than on a blank page. The
-  // portal callback names it `auth_error`; Google's names it `error`, and
-  // reading only the first meant every Google failure arrived silently — the
-  // person was returned to this page with nothing said, and the obvious next
-  // move was to press the same button again.
+  // Portal failures arrive as `auth_error`, Google's as `error`.
   useEffect(() => {
     const failure = readSignInError(window.location.search);
     if (!failure) return;
@@ -134,31 +105,13 @@ export default function Login({
         );
       }
 
-      // A full page load, not navigate("/app").
-      //
-      // The cookie has just been replaced with a real session, but nothing in
-      // this tab knows that yet: auth.me still holds the null it cached while
-      // the session was pending. The /app route reads exactly that value, so a
-      // client-side navigation reaches the guard before the new state does,
-      // the guard sees "not signed in", and it redirects to the landing page —
-      // a correct code depositing you on the marketing site.
-      //
-      // Observed against a real server, not theorised: verifyLogin 200 ->
-      // NAV /app -> NAV / -> and only then the auth.me refetch returning the
-      // user. Awaiting an invalidate first does not reliably close that
-      // window, because the refetch is issued after the navigation has already
-      // been decided.
-      //
-      // Reloading re-runs auth from scratch against the new cookie, which is
-      // also what the OAuth callback does when it redirects to /app.
+      // A full page load: auth.me still caches null, so client navigation would
+      // redirect to the landing page.
       window.location.href = "/app";
     } catch (caught) {
       const message =
         caught instanceof Error ? caught.message : "That code is not right.";
-      // No client-side lockout state. The server owns the limit and its
-      // message already says how long to wait; disabling the inputs on top of
-      // that only produced a dead end, because nothing ever cleared it — a
-      // fifteen-minute wait meant reloading the page to type again.
+      // No client lockout: the server enforces the limit.
       setError(message);
       setCode("");
     }
@@ -239,9 +192,7 @@ export default function Login({
                   <Button
                     type="submit"
                     className="w-full"
-                    // Matches the server's own minimum, so a short entry is
-                    // stopped here rather than coming back as a raw validation
-                    // error rendered into the alert below.
+                    // Matches the server minimum.
                     disabled={verify.isPending || code.trim().length < 6}
                   >
                     {verify.isPending && (
@@ -258,9 +209,7 @@ export default function Login({
                     autoFocus
                     disabled={verify.isPending}
                     onChange={setCode}
-                    // Six digits is the whole input, so waiting for a button
-                    // press only adds a step. Submitting on completion is what
-                    // every authenticator flow does.
+                    // Submit on the sixth digit.
                     onComplete={handleVerify}
                   >
                     <InputOTPGroup>
@@ -351,10 +300,7 @@ export default function Login({
             </div>
           )}
 
-          {/* Two of these three describe a server. NoServerNotice already says
-              what this deployment can and cannot do, and repeating "two-step
-              verification once you are in" underneath it would be describing
-              a different deployment. */}
+          {/* These describe a server, so hide them without one. */}
           {!serverUnreachable && (
             <ul className="space-y-3 text-sm text-muted-foreground">
               <li className="flex gap-3">

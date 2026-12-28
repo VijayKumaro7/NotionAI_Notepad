@@ -1,36 +1,6 @@
 /**
- * Sessions that can be taken away.
- *
- * The cookie is still a signed JWT and still proves it came from us. What it no
- * longer does is *be* the session. It carries a `sid` — 256 bits from the
- * CSPRNG — and this module decides, on every request, whether that sid still
- * stands for anything.
- *
- * Why the split rather than one or the other:
- *
- *   the signature  → a forged cookie is rejected without touching the database,
- *                    so an attacker cannot make us look up anything.
- *   the row        → a real cookie can be expired, idled out, or revoked, which
- *                    a signature alone can never express. A stateless token is
- *                    valid until it expires and there is no sentence you can
- *                    add to it that means "except now".
- *
- * Only the hash of the sid is stored. The database is the thing most likely to
- * leak, and a leaked table of live session ids is a leaked table of accounts —
- * the same reasoning that keeps reset tokens hashed in emailAuthTokens.
- *
- * Two clocks, not one:
- *
- *   idle      → thirty days since the session was last used. It is what makes a
- *               forgotten tab on a library machine stop mattering eventually
- *               without anyone having to notice it.
- *   absolute  → ninety days since sign-in, which no amount of activity moves.
- *               Without it "idle" means a session stolen from an active user
- *               lives as long as the thief keeps using it.
- *
- * The previous behaviour was a single one-year expiry with no way to end it
- * early, so both of these are new ceilings; a year-old cookie is no longer a
- * working session.
+ * Revocable sessions: a signed JWT carries a `sid` checked against its row.
+ * Only hashes are stored. 30-day idle and 90-day absolute limits.
  */
 
 import { createHash, createHmac, hkdfSync, randomBytes } from "crypto";
@@ -44,14 +14,7 @@ export const SESSION_ABSOLUTE_MS = 90 * 24 * 60 * 60 * 1000;
 /** How long a signed-in session survives without being used. */
 export const SESSION_IDLE_MS = 30 * 24 * 60 * 60 * 1000;
 
-/**
- * How stale `lastSeenAt` may get before a request writes it forward.
- *
- * Without a threshold every authenticated request is also a write, which on a
- * note app that polls is a great many writes to record something nobody reads
- * at that resolution. Five minutes is far below the thirty-day idle window, so
- * the timeout it feeds is not measurably affected.
- */
+/** Throttles lastSeenAt writes. */
 const TOUCH_INTERVAL_MS = 5 * 60 * 1000;
 
 export type SessionScope = "full" | "pending_2fa";
@@ -81,17 +44,7 @@ export function newSessionId(): string {
 export const sessionDigest = (sessionId: string) =>
   createHash("sha256").update(sessionId).digest("hex");
 
-/**
- * A pseudonymous stand-in for the client address.
- *
- * The address itself is never stored. What goes in the row is an HMAC under a
- * key derived from JWT_SECRET, which cannot be reversed and cannot be matched
- * against a guessed address without the key — the same bargain demoLimit.ts
- * makes for visitor counting, and for the same reason: the question worth
- * answering is "is this the same origin as last time", not "where is this
- * person". Returns null when there is no secret to key it with, because an
- * unkeyed hash of an IPv4 address is a lookup table, not a pseudonym.
- */
+/** HMAC of the address; null without a secret. */
 export function hashAddress(address: string): string | null {
   const secret = process.env.JWT_SECRET ?? "";
   if (!secret || !address) return null;
@@ -109,19 +62,7 @@ export function hashAddress(address: string): string | null {
   return createHmac("sha256", key).update(address).digest("hex");
 }
 
-/**
- * A label a person can recognise, from a string that would otherwise be a
- * fingerprint.
- *
- * "Chrome on macOS" is enough to answer the only question the session list
- * exists to answer — is one of these not me? The full user agent would answer
- * it very slightly better and would mean keeping a high-entropy identifier for
- * every session of every account, which is more than the job needs.
- *
- * Deliberately crude: matching is by well-known substrings, order matters
- * (Edge and Chrome both say "Chrome"), and anything unrecognised is "Unknown
- * browser" rather than a guess built from the string itself.
- */
+/** A deliberately crude device label; no full user agent is kept. */
 export function describeDevice(userAgent: string | undefined): string | null {
   if (!userAgent) return null;
 
@@ -165,15 +106,7 @@ export function lifetimeFor(scope: SessionScope, pendingMs: number): number {
   return scope === "full" ? SESSION_ABSOLUTE_MS : pendingMs;
 }
 
-/**
- * Start a session and return the secret that names it.
- *
- * The secret is returned once, here, and never read back out of the database —
- * only its hash is stored. Returns null when there is no database, which is the
- * honest answer: without somewhere to record the session there is nothing that
- * could later revoke it, and issuing an unrevocable cookie instead would be
- * exactly the behaviour this module exists to replace.
- */
+/** The secret is returned once. Null without a database. */
 export async function startSession(input: {
   userId: number;
   scope: SessionScope;
@@ -200,15 +133,7 @@ export async function startSession(input: {
   return { sessionId, expiresAt };
 }
 
-/**
- * Is this sid still a session, and whose?
- *
- * Pure decision plus one conditional write. Everything that could refuse the
- * request is checked before `lastSeenAt` moves, so a request arriving after the
- * idle window cannot extend the window it just missed — checking the clock and
- * then touching unconditionally would make every expired session immortal, so
- * long as something kept poking it.
- */
+/** Check everything before touching lastSeenAt, or expired sessions revive. */
 export async function checkSession(
   sessionId: string,
   now = new Date()
@@ -244,15 +169,7 @@ export async function checkSession(
   };
 }
 
-/**
- * Give an existing session a new secret.
- *
- * Called when what the session is allowed to do changes — the second factor
- * clears, a new password is set. Both are moments where a copy of the old
- * cookie taken beforehand must stop working, and both are moments where the
- * person is right there and should not be signed out. Returns the new secret,
- * or null if the session was gone by the time we looked.
- */
+/** New secret when privileges change; null if the session is gone. */
 export async function rotate(input: {
   currentSessionId: string;
   scope: SessionScope;
@@ -282,12 +199,7 @@ export async function revoke(
   emitAccessChanged({});
 }
 
-/**
- * End every session on the account, optionally sparing the one in hand.
- *
- * This is what a password reset means. A reset is the remedy for "somebody else
- * is in my account", and a remedy that leaves their session working is not one.
- */
+/** End every session, optionally sparing this one. */
 export async function revokeAll(
   userId: number,
   reason: RevocationReason,

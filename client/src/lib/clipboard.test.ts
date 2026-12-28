@@ -1,11 +1,4 @@
-/**
- * `copyToClipboard` exists because of a cross-browser gap that six components
- * hit independently: `navigator.clipboard.writeText` is not something a
- * caller can assume succeeded just because it was called. Two components had
- * already discovered this by hand before this file existed — see the git
- * history for `EncryptionKey.tsx` and `TwoFactorSettings.tsx` — and four
- * others told the user "Copied" whether or not it actually landed.
- */
+/** writeText cannot be assumed to succeed. */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { copyToClipboard } from "./clipboard";
@@ -35,9 +28,7 @@ describe("when the clipboard API works", () => {
 
 describe("when the browser refuses", () => {
   it("returns false rather than throwing, when writeText rejects", async () => {
-    // Firefox and Safari both reject in ordinary situations a component
-    // cannot avoid: no direct user gesture, a permission prompt dismissed, a
-    // document that lost focus between the click and the await.
+    // Browsers may reject the write.
     Object.defineProperty(navigator, "clipboard", {
       value: {
         writeText: vi.fn().mockRejectedValue(new DOMException("denied")),
@@ -49,9 +40,7 @@ describe("when the browser refuses", () => {
   });
 
   it("returns false rather than throwing, when clipboard is undefined", async () => {
-    // The state of a page served over plain HTTP — `navigator.clipboard`
-    // does not exist at all, so `navigator.clipboard.writeText` throws a
-    // TypeError before any permission question is even asked.
+    // Over plain HTTP navigator.clipboard is missing.
     Object.defineProperty(navigator, "clipboard", {
       value: undefined,
       configurable: true,

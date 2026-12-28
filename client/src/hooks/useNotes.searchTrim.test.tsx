@@ -1,11 +1,4 @@
-/**
- * A search ignores the whitespace around the query.
- *
- * `NotesApp` records `searchQuery.trim()` as the question on screen but handed
- * the untrimmed text to `performSearch`, so a trailing space (a pasted word, a
- * word typed then a space before Enter) searched for "meeting " and missed a
- * note where "meeting" ends a line or the note.
- */
+/** Searches ignore surrounding whitespace. */
 
 import { describe, it, expect, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";

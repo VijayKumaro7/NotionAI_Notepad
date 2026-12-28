@@ -16,9 +16,7 @@ export interface UseDragDropProps {
   onFoldersChange: (folders: Folder[]) => void;
 }
 
-// A drop writes to the local store before the screen changes. A failed write
-// used to escape the drop handler as an unhandled rejection, so the item sat
-// where it was with nothing to say why.
+// A failed write must be reported; nothing on screen changes until it lands.
 function reportFailedMove(error: unknown) {
   console.error("Failed to save a drag and drop move:", error);
   toast.error("Could not save that move. Try again.");
@@ -42,10 +40,8 @@ export function useDragDrop({
 
       const reordered = reorderItems(folderNotes, sourceIndex, targetIndex);
 
-      // Numbered by place in the new list. Each note's order used to be worked
-      // out from its neighbours' old orders in this already-moved list, which
-      // only means anything for an end of the list: dragging A to the end of
-      // A, B, C gave B, A, C. A note already at its number is not rewritten.
+      // Number by position in the new list; averaging neighbours misorders.
+      // Only changed notes are written.
       const updatedNotes = reordered
         .map((note, index) => ({ note, index }))
         .filter(({ note, index }) => note.order !== index)
@@ -117,18 +113,8 @@ export function useDragDrop({
   );
 
   /**
-   * Put a folder under a new parent, at a position among its new siblings.
-   *
-   * One operation rather than two, because from the sidebar's side there is
-   * no difference worth having: dropping a folder onto another nests it,
-   * dropping it above or below one makes it a sibling there, and "sibling
-   * there" is a re-parent too whenever the target sits somewhere else. Having
-   * a separate reorder path is what made the old drop handler compute indices
-   * against the root list no matter which folder was being dragged.
-   *
-   * `null` is the root. Whether the move is legal at all — into itself, or
-   * into something already inside it — is `isValidDrop`'s question, and the
-   * caller asks it before showing a drop target rather than after.
+   * Move a folder to a parent and position (`null` is root); reorder is the
+   * same operation. The caller checks isValidDrop.
    */
   const moveFolder = useCallback(
     async (
@@ -139,9 +125,7 @@ export function useDragDrop({
       const folder = folders.find(f => f.id === folderId);
       if (!folder) return;
 
-      // Excluding the folder being moved: it is either leaving this list or
-      // changing place within it, and counting it would shift every index by
-      // one against what the person is pointing at.
+      // Exclude the moved folder, or indices shift by one.
       const siblings = sortByOrder(
         folders.filter(f => f.parentId === newParentId && f.id !== folderId)
       );

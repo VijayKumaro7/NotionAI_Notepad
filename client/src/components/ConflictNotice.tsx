@@ -12,17 +12,8 @@ interface UnreadableNoticeProps {
 }
 
 /**
- * Says that two versions of a note existed and both were kept.
- *
- * Sync used to settle this silently: the newer timestamp won and the other
- * version was overwritten in place by a plain put, with no version snapshot
- * behind it. Someone who wrote a paragraph on their phone and a different one
- * on their laptop simply lost one of them, and nothing anywhere said so.
- *
- * Both are kept now, which only helps if the second one can be found — hence a
- * notice rather than a toast that disappears while you are typing. It stays
- * until dismissed, because the copy it is pointing at is easy to walk past in a
- * sidebar of similarly named notes.
+ * Says both versions of a conflicted note were kept. Stays until dismissed,
+ * since the copy is easy to miss.
  */
 export function ConflictNotice({ count, onDismiss }: ConflictNoticeProps) {
   if (count < 1) return null;
@@ -52,18 +43,8 @@ export function ConflictNotice({ count, onDismiss }: ConflictNoticeProps) {
 }
 
 /**
- * Says that the server is holding notes this browser cannot read.
- *
- * The encryption key is generated per browser and never leaves it — that is
- * the point of the design, and it is why the server cannot read your notes
- * either. The cost is that signing in somewhere new does not bring them with
- * you: the rows arrive, they are ciphertext, and the merge leaves them alone.
- *
- * What made that bad was the silence. A new device showed an empty workspace
- * and a header saying "Synced", which is true about what this device owes the
- * server and badly misleading about everything else. Saying it plainly is not
- * a fix for key portability, but it is the difference between a limitation and
- * an apparent data loss.
+ * The server holds notes this browser has no key for. Say so, or a new
+ * device looks like data loss.
  */
 export function UnreadableNotice({ count }: UnreadableNoticeProps) {
   if (count < 1) return null;

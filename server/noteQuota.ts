@@ -1,11 +1,7 @@
 import * as db from "./db";
 import { QUOTA, QuotaExceededError } from "./quota";
 
-/**
- * Called before a note row is created. Updating a note the account already has
- * never counts against the limit, so an account at the ceiling can still edit,
- * sync and delete; it just cannot add more.
- */
+/** Only new notes count; updates always pass. */
 export async function assertRoomForNote(
   userId: number,
   clientId: string | null

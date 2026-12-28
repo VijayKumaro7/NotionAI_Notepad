@@ -1,10 +1,4 @@
-/**
- * A failed load is not an empty list.
- *
- * `invitations.data ?? []` turned a query that errored into "No invitations
- * right now", so someone with a pending invitation, on a bad connection, was
- * told nothing had been sent. The same for notes shared with them.
- */
+/** A failed load is not an empty list. */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";

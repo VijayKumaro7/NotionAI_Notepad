@@ -22,9 +22,7 @@ describe("getSessionCookieOptions", () => {
     expect(getSessionCookieOptions(request()).httpOnly).toBe(true);
   });
 
-  // SameSite=None would attach the session cookie to requests other sites make
-  // to this one, which is what CSRF needs to work. Nothing in this app requires
-  // it — the OAuth portal returns by top-level navigation, which Lax allows.
+  // SameSite=None would enable CSRF.
   it("does not send the session cookie on other sites' requests", () => {
     expect(getSessionCookieOptions(request()).sameSite).toBe("lax");
   });
@@ -71,19 +69,14 @@ describe("the Secure flag", () => {
   };
 
   it("is set in production even when the request looks like plain http", () => {
-    // The failure this guards: a proxy that forgets x-forwarded-proto makes an
-    // HTTPS site look like http here, and the cookie would go out without
-    // Secure — in clear text on any http request an attacker can provoke.
-    // CodeQL flagged exactly that on the Google flow cookie.
+    // Secure must survive a proxy that drops x-forwarded-proto.
     expect(asProduction(() => getSessionCookieOptions(request()).secure)).toBe(
       true
     );
   });
 
   it("is not set in development over plain http", () => {
-    // Forcing it everywhere is the tempting fix and it breaks local sign-in:
-    // browsers drop a Secure cookie on http, and the flow then fails with a
-    // state mismatch that says nothing about why.
+    // Secure on plain http breaks local sign-in.
     expect(getSessionCookieOptions(request()).secure).toBe(false);
   });
 

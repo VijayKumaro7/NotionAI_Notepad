@@ -115,11 +115,7 @@ describe("TemplateSelector", () => {
     expect(customName).toBe("");
   });
 
-  // The footer "Back" button used to skip closePreview and clear
-  // previewTemplate directly — handleSelectTemplate's guard compared
-  // template.id against previewTemplate?.id, which is null the moment
-  // either door is used to leave, so even the SAME template's own
-  // just-typed values looked unowned and were discarded.
+  // Either Back button must keep the typed values.
   it("does not discard a template's own typed values after Back, when that same template is picked straight from the grid", () => {
     const onSelectTemplate = vi.fn();
     render(

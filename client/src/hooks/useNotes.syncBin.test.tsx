@@ -1,11 +1,4 @@
-/**
- * A note deleted on another device lands in Recently Deleted here.
- *
- * `runSync` applies a remote deletion with `deleteNote`, which moves the note
- * into the bin, and then refreshed the note list and the open note but not
- * `deletedNotes`. The list is state of its own, so the note was gone from the
- * sidebar and missing from Recently Deleted until the page was reloaded.
- */
+/** A remote deletion shows in Recently Deleted. */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";

@@ -22,9 +22,7 @@ function SelectValue({
   return <SelectPrimitive.Value data-slot="select-value" {...props} />;
 }
 
-/** See Input: `variant="notion"` picks the workspace look instead of layering
- *  a class on top of this one. The structural half — how the value and the
- *  chevron sit — belongs to the trigger either way. */
+/** See Input. */
 function SelectTrigger({
   className,
   size = "default",

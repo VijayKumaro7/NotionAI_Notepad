@@ -1,8 +1,6 @@
 /**
- * The recovery phrase is the notes in one line. The panel must not invent a key
- * for a browser that has none, must not show the phrase until asked, must say so
- * when a copy did not land, and must not reload the page after an import that
- * was refused.
+ * The phrase is never invented or shown unasked; failed copy and refused
+ * import are handled.
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";

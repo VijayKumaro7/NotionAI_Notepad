@@ -259,10 +259,7 @@ describe("decryptRemoteNotes", () => {
   });
 });
 
-// The bug these cover: sync used to resolve every disagreement by timestamp
-// and overwrite the loser in place. `saveNote` is a plain put and records no
-// version, so an edit made on a second device was not recoverable afterwards —
-// it was simply gone, with nothing shown to say so.
+// Losing sides must be kept, not overwritten.
 describe("conflicts", () => {
   const local = note({ content: "written here", updatedAt: 3_000 });
   const theirs = note({ content: "written there", updatedAt: 4_000 });
@@ -321,9 +318,7 @@ describe("conflicts", () => {
     expect(plan.push).toEqual([theirs]);
   });
 
-  // A baseline can go missing — a cleared profile, a new browser, storage
-  // refused. Guessing "no conflict" there is guessing in the direction that
-  // loses writing, so the merge guesses the other way.
+  // A missing baseline counts as a conflict.
   it("treats a missing baseline as a possible conflict rather than a clean win", () => {
     const plan = mergeNotes([local], [remote({ note: theirs })]);
 
@@ -407,9 +402,7 @@ describe("the copy kept from a conflict", () => {
   });
 });
 
-// Agreement leaves no trace in the plan, so it is the easiest thing to drop —
-// and dropping it means the steady state never gets a baseline, which turns
-// the next ordinary one-device edit into a conflict nobody asked for.
+// Agreement must record a baseline.
 describe("notes that already agree", () => {
   it("reports a note both sides carry at the same timestamp", () => {
     const same = note({ updatedAt: 3_000 });
@@ -441,9 +434,7 @@ describe("notes that already agree", () => {
   });
 });
 
-// The server chooses which row to hand back. Nothing used to tie a ciphertext
-// to the note it was made for, so a hostile server could serve one note's text
-// under another's id, or an old ciphertext in place of the current one.
+// Ciphertext is bound to its note id.
 describe("a payload is bound to the note it belongs to", () => {
   const row = (over: Partial<RemoteNoteRow>): RemoteNoteRow => ({
     clientId: "note-1",

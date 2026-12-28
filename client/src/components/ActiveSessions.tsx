@@ -4,17 +4,8 @@ import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 
 /**
- * Where this account is signed in, and a way to end any of it.
- *
- * The list is the point rather than the buttons. A session used to be a cookie
- * with a one-year expiry and no record anywhere, which meant the honest answer
- * to "am I still signed in on that old laptop?" was that nobody could know.
- * Every row here is a row in the database, and revoking one takes effect on the
- * next request that session makes.
- *
- * The current session is labelled and has no revoke button. Signing yourself
- * out from here would work, and would look like a bug — "Sign out" in the menu
- * is the thing that does that, and it says so.
+ * Signed-in sessions, each revocable from its next request. The current one
+ * has no revoke button; use "Sign out".
  */
 export function ActiveSessions({ open }: { open: boolean }) {
   const utils = trpc.useUtils();
@@ -63,9 +54,8 @@ export function ActiveSessions({ open }: { open: boolean }) {
       {sessions.isLoading ? (
         <p className="text-sm text-muted-foreground">Looking…</p>
       ) : sessions.isError ? (
-        // Said plainly rather than shown as an empty list. "No other devices"
-        // and "we could not ask" look identical otherwise, and only one of
-        // them means you are safe to stop worrying.
+        // Not an empty list: "no other devices" must differ from "could not
+        // ask".
         <p className="text-sm text-muted-foreground">
           This list could not be loaded, so it is not telling you there are no
           other devices — only that it could not ask.
@@ -125,14 +115,7 @@ export function ActiveSessions({ open }: { open: boolean }) {
   );
 }
 
-/**
- * "3 days ago", from a Date superjson has already revived.
- *
- * Deliberately coarse. The exact minute a session was last used is not what
- * anyone reads this for, and printing it invites the reader to trust a
- * precision the five-minute write threshold in the session store does not
- * actually have.
- */
+/** Coarse on purpose: the store only writes last-used every five minutes. */
 function relative(at: Date | string): string {
   const then = typeof at === "string" ? new Date(at) : at;
   const minutes = Math.round((Date.now() - then.getTime()) / 60000);

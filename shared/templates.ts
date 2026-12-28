@@ -12,14 +12,8 @@ export interface NoteTemplate {
 }
 
 /**
- * Every placeholder token in a template must be unique *within that template*.
- *
- * applyTemplateValues substitutes by token text, so a token that appears twice
- * in two different roles gets the same value in both. The templates used to
- * share `[Name]` across five team roles and `[Date]` across start and end: one
- * "Name" field made the same person the manager, the lead, the developer, the
- * designer and QA. Tokens are now named for the role they fill, and
- * templates.test.ts fails on any duplicate.
+ * Placeholder tokens must be unique within a template, since substitution
+ * is by token.
  */
 export const noteTemplates: NoteTemplate[] = [
   {
@@ -329,14 +323,7 @@ export function getAllTemplates(): NoteTemplate[] {
   return noteTemplates;
 }
 
-/**
- * Placeholder tokens inside template content, e.g. [Date] or [Enter project
- * name], in the order they first appear.
- *
- * Markdown checkboxes (`- [ ]`, `- [x]`) and link labels (`[text](url)`) use
- * the same brackets and are deliberately excluded — filling those in would
- * corrupt the document rather than personalise it.
- */
+/** Placeholders such as [Date], excluding checkboxes and link labels. */
 export function extractPlaceholders(content: string): string[] {
   const seen = new Set<string>();
   const found: string[] = [];
@@ -374,14 +361,7 @@ const TODAY_TOKENS = new Set([
 
 const NOW_TIME_TOKENS = new Set(["time", "start time"]);
 
-/**
- * A sensible starting value for the placeholders worth guessing at. Returns
- * undefined for anything only the author can supply.
- *
- * Deliberately silent on end dates, due dates and next-meeting dates: today is
- * a plausible-looking wrong answer for those, and a wrong date that reads as
- * filled-in is worse than a blank one that still asks.
- */
+/** Defaults only where a guess is safe; no end or due dates. */
 export function suggestPlaceholderValue(
   placeholder: string,
   now: Date = new Date()
@@ -397,20 +377,7 @@ export function suggestPlaceholderValue(
   return undefined;
 }
 
-/**
- * Fold AI-drafted values into the blanks someone is already filling in.
- *
- * The precedence that matters: anything typed by hand wins, always. The rest of
- * the state is auto-suggested dates, which a draft may replace — the brief said
- * "we start on Monday" and the model can be more right than "today".
- *
- * `editedByHand` is what makes those two cases distinguishable; without it a
- * suggested date and a typed one look identical in the state, and a draft would
- * have to either overwrite both or neither.
- *
- * Returns the tokens it actually applied as well as the merged values, so the
- * caller can say how many blanks were filled rather than how many came back.
- */
+/** Merge AI drafts: typed values win; suggested dates may be replaced. */
 export function mergeDraftedValues(
   current: Record<string, string>,
   drafted: Record<string, string>,
@@ -426,19 +393,7 @@ export function mergeDraftedValues(
   return { values, applied };
 }
 
-/**
- * Substitute filled-in placeholders. Every occurrence of a token is replaced;
- * tokens left blank stay as they are, so the note still shows what remains to
- * be filled in.
- *
- * A markdown link label (`[Docs](url)`) is excluded, the same way
- * `extractPlaceholders` already excludes it — not because any current
- * template has one, but because nothing stopped a value substitution from
- * landing inside one: filling a "Docs" placeholder used elsewhere in the same
- * template would have rewritten `[Docs](https://...)` into
- * `4 March(https://...)`, destroying the link rather than personalising the
- * note.
- */
+/** Replace filled tokens, leaving blanks and link labels alone. */
 export function applyTemplateValues(
   content: string,
   values: Record<string, string>

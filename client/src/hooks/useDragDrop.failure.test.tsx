@@ -1,9 +1,4 @@
-/**
- * A drop writes to the local store before the screen is told. When that write
- * fails (quota, IndexedDB unavailable) the drop used to throw out of the drop
- * handler as an unhandled rejection: nothing on screen said the move had not
- * happened, and the console was the only place that knew.
- */
+/** A failed drop write is reported, not thrown. */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook } from "@testing-library/react";

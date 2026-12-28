@@ -1,14 +1,6 @@
 /**
- * Leave on SIGTERM the way a deploy needs: stop taking connections, finish what
- * is in flight, write what is waiting, then exit 0.
- *
- * Without a handler Node dies on the signal at once. A restart then cut off
- * requests mid-answer, and, worse, dropped a collaborative edit that had been
- * shown to the other people in the room but was still inside its save debounce.
- *
- * A deadline keeps a stuck connection from holding the deploy: past it the
- * remaining connections are destroyed and the exit is non-zero, so a supervisor
- * can tell the drain did not finish. A second signal exits at once.
+ * On SIGTERM stop accepting, finish requests, save pending edits and exit
+ * 0. A deadline forces non-zero exit; a second signal exits at once.
  */
 
 import type { Server } from "http";

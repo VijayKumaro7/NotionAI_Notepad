@@ -14,12 +14,7 @@ interface CloudBackupListProps {
   onRetry: () => void;
 }
 
-/**
- * The stored backups to restore from. "No cloud backups yet" is only said after
- * a list that loaded and was empty: for someone opening this dialog after
- * losing notes, a failed load that read the same would be the worst possible
- * thing to be told.
- */
+/** A failed load must not read as "No cloud backups yet". */
 export function CloudBackupList({
   backups,
   isLoading,

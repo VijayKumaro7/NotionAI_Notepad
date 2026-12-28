@@ -4,12 +4,7 @@ import type { Bucket, RateLimitRows } from "./rateLimitStore";
 
 const options = { limit: 3, windowMs: 1000, lockoutMs: 5000 };
 
-/**
- * The shared table, with one difference from MySQL that does not matter here:
- * transactions take turns as a whole instead of locking a row. That is the
- * property the real one provides for a single key, which is all these tests
- * rely on.
- */
+/** A fake table that serialises transactions. */
 function fakeTable() {
   const rows = new Map<string, Bucket>();
   let tail: Promise<unknown> = Promise.resolve();
@@ -153,9 +148,7 @@ describe("RateLimiter memory", () => {
     const limiter = memory();
     for (let i = 0; i < 500; i++) await limiter.check(`visitor-${i}`, i);
 
-    // One call well past every window sweeps the finished buckets. Reaching
-    // into the private store is the only way to observe this, and the leak it
-    // guards against is the reason the sweep exists.
+    // Checks finished buckets are swept.
     await limiter.check("later", 100_000);
     const store = (
       limiter as unknown as {

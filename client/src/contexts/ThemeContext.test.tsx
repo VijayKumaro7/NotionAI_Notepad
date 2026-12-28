@@ -1,8 +1,4 @@
-/**
- * The theme provider wraps the whole app. It read `localStorage` while building
- * its initial state, so a browser that refuses site storage threw there and
- * nothing rendered at all.
- */
+/** Blocked storage must not stop the app rendering. */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen } from "@testing-library/react";

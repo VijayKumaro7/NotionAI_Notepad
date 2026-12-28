@@ -1,13 +1,6 @@
 /**
- * Encrypted backup storage on S3.
- *
- * Backups arrive already encrypted by the browser with the user's AES-GCM key —
- * this module only ever sees opaque text, exactly like the note sync payloads.
- * Losing the key means losing the backup; the server cannot help.
- *
- * Every object key is prefixed with the user's id, and every read verifies the
- * prefix before returning, so one account's backups cannot be reached through
- * another's session even if an id is guessed.
+ * Backups on S3, already encrypted. Keys are prefixed by user id and
+ * checked on read.
  */
 
 import {
@@ -36,13 +29,7 @@ export class BackupsNotConfiguredError extends Error {
   }
 }
 
-/**
- * The SDK's default handler has no timeout of any kind (checked on the installed
- * version: its resolved config carries none), so a store that accepted the
- * connection and then said nothing held a backup, a restore or the backup list
- * open, with its connection, until the OS gave up. `socketTimeout` is idle time,
- * not total, so a large upload that keeps moving is not cut short.
- */
+/** The SDK has no default timeouts. socketTimeout is idle time. */
 export const S3_TIMING = {
   connectionTimeoutMs: 10_000,
   socketTimeoutMs: 30_000,
@@ -82,10 +69,7 @@ export function resetBackupClient(): void {
 
 const prefixFor = (userId: number) => `backups/${userId}/`;
 
-/**
- * Reject anything that could climb out of the caller's prefix. Ids come from
- * the client, so they are treated as untrusted.
- */
+/** Ids come from the client; keep them inside the prefix. */
 function keyFor(userId: number, backupId: string): string {
   if (!backupId || backupId.includes("/") || backupId.includes("..")) {
     throw new Error("Invalid backup id");
@@ -140,9 +124,7 @@ export async function listBackups(userId: number): Promise<BackupSummary[]> {
   const found: BackupSummary[] = [];
   let continuationToken: string | undefined;
 
-  // One page is 1000 objects. Quota keeps an account well under that, but an
-  // account that predates it may not be, and a listing that silently stops at
-  // the first page hides the rest from the person who owns them.
+  // Paginate past 1000 objects.
   do {
     const response = await getClient().send(
       new ListObjectsV2Command({
@@ -204,20 +186,7 @@ export async function deleteBackup(
   );
 }
 
-/**
- * Remove every backup an account has, for account deletion.
- *
- * Paginated, unlike listBackups: that one shows a page of history and a
- * thousand entries is more than anyone scrolls, but "delete everything" that
- * stops at the first page is not deletion, it is a silent remainder. The keys
- * come back from S3 already scoped to the prefix and are re-checked against it
- * before anything is sent, so a listing that returned something else cannot
- * make this delete outside the caller's own space.
- *
- * A no-op when S3 was never configured — an account with nowhere to store
- * backups has none to erase, and refusing here would fail a deletion over a
- * feature the deployment does not have.
- */
+/** Delete every backup, paginated and prefix-checked. No-op without S3. */
 export async function deleteAllBackups(userId: number): Promise<number> {
   if (!isBackupConfigured()) return 0;
 

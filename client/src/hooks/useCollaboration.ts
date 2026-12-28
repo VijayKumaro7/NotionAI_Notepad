@@ -26,12 +26,8 @@ interface UseCollaborationConfig {
 const LOCAL_ORIGIN = "local";
 
 /**
- * Collaborative editing over a Yjs document.
- *
- * The document is a CRDT: updates merge in any order and converge, so two
- * people editing at once keep both sets of changes instead of the later save
- * overwriting the earlier one. Callers work in plain text — `text` to render,
- * `setText` for what the user typed — and never handle updates or offsets.
+ * Collaborative editing over a Yjs CRDT, exposed as plain `text` and
+ * `setText`.
  */
 export function useCollaboration(config: UseCollaborationConfig) {
   const [isConnected, setIsConnected] = useState(false);
@@ -151,10 +147,8 @@ export function useCollaboration(config: UseCollaborationConfig) {
       undoRef.current = null;
       cursorTimeouts.forEach(timer => clearTimeout(timer));
       cursorTimeouts.clear();
-      // Everything here belongs to the room that just closed. Left in place,
-      // the next room shows the last one's document — and its role — until its
-      // own sync lands, and a switched-off hook keeps displaying a note it is
-      // no longer connected to.
+      // Clear the old room's state, or the next room shows its document and
+      // role.
       setPresenceUsers([]);
       setCursors(new Map());
       setIsConnected(false);

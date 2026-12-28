@@ -1,17 +1,6 @@
 /**
- * When this browser last took a backup, and last proved one readable.
- *
- * Per-device state, like `syncBaselines`: the question is "when did *I* last
- * do this", so it lives in this browser and is never synced. localStorage
- * because it is three small numbers read on load to decide whether anything is
- * owed, and awaiting a transaction for that would delay the decision past the
- * point it matters.
- *
- * Every read survives a browser that refuses storage and a key holding
- * something that is not the expected shape. The safe answer is an empty
- * journal, which reads as "nothing has ever been backed up" — that errs
- * towards taking one, and a redundant backup costs an upload while a skipped
- * one costs the thing it would have held.
+ * When this browser last took and verified a backup. Unreadable storage
+ * reads as never backed up.
  */
 
 import type { VerificationOutcome } from "./backupSchedule";

@@ -18,10 +18,8 @@ export function useAuth(options?: UseAuthOptions) {
   const meQuery = trpc.auth.me.useQuery(undefined, {
     retry: false,
     refetchOnWindowFocus: false,
-    // Landing/NotesApp call useAuth() too, so each one mounts another observer.
-    // Left on, a failed auth check would be retried by every mount, and the
-    // refetch flips the router back to its loading branch — unmounting the page
-    // that just mounted, which unmounts the observer, which starts over.
+    // No retry on mount: each useAuth() observer would refetch a failed check
+    // and loop the router.
     retryOnMount: false,
   });
 
@@ -48,9 +46,7 @@ export function useAuth(options?: UseAuthOptions) {
     }
   }, [logoutMutation, utils]);
 
-  // Writing to localStorage is a side effect, so it belongs in an effect rather
-  // than in render. Every useAuth() caller re-ran this write on every render,
-  // and React may call a component's render body without committing it.
+  // A side effect, so it belongs in an effect rather than in render.
   useEffect(() => {
     setStored("manus-runtime-user-info", JSON.stringify(meQuery.data));
   }, [meQuery.data]);

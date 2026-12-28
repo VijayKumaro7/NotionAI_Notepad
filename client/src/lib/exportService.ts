@@ -126,15 +126,7 @@ export function exportNotesAsJSON(notes: Note[]): string {
   return JSON.stringify(notes, null, 2);
 }
 
-/**
- * Export a note as a PDF document.
- *
- * PDF is binary, so this returns a Blob rather than a string like the other
- * exporters. Use downloadBlob to save it.
- *
- * jsPDF is ~390 kB and only needed when someone actually exports a PDF, so it
- * is imported on demand rather than shipped in the main bundle.
- */
+/** Returns a Blob. jsPDF is large, so import it on demand. */
 export async function exportAsPDF(note: Note): Promise<Blob> {
   const doc = await createPDFDocument();
   renderNoteToPDF(doc, note);
@@ -160,12 +152,8 @@ async function createPDFDocument(): Promise<jsPDF> {
   return new JsPDF({ unit: "pt", format: "a4" });
 }
 
-// The characters a standard PDF font can draw: printable ASCII, Latin-1, and
-// the Windows-1252 block (curly quotes, dashes, bullet, euro, ellipsis, ...).
-// jsPDF writes a line holding anything else as UTF-16, which a viewer shows as
-// spaced-out garbage for the whole line, so each such character becomes "?"
-// and the rest of the line stays readable. Tab is kept (jsPDF expands it), and
-// so is the newline the content is split on.
+// jsPDF draws only Windows-1252; other characters become "?" so the rest of the
+// line survives.
 const PDF_UNDRAWABLE =
   /[^\t\n\u0020-\u007e\u00a0-\u00ff\u20ac\u201a\u0192\u201e\u2026\u2020\u2021\u02c6\u2030\u0160\u2039\u0152\u017d\u2018\u2019\u201c\u201d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u017e\u0178]/gu;
 
@@ -173,10 +161,7 @@ function pdfText(text: string): string {
   return text.replace(/\r/g, "").replace(PDF_UNDRAWABLE, "?");
 }
 
-/**
- * How many characters of a note a PDF cannot show (emoji, CJK, Cyrillic, ...).
- * They are replaced with "?" in the file, so the caller says so.
- */
+/** Count characters a PDF cannot show, so the caller can warn. */
 export function countPdfUnsupported(note: Note): number {
   const text = [note.title, ...note.tags, note.content].join("\n");
   return text.replace(/\r/g, "").match(PDF_UNDRAWABLE)?.length ?? 0;
@@ -337,11 +322,7 @@ export function createBackup(notes: Note[], folders: Folder[]): string {
   );
 }
 
-/**
- * A download name from a note title. The title is free text: whitespace only
- * gave " .md", and path separators and the characters Windows refuses were left
- * for each browser to rewrite in its own way.
- */
+/** Sanitise a title into a file name. */
 export function exportFilename(title: string, extension: string): string {
   const cleaned = title
     // eslint-disable-next-line no-control-regex

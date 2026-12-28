@@ -69,18 +69,8 @@ export function getRandomUserColor(): string {
 }
 
 /**
- * A placeholder id for this client, used only until the server says who we are.
- *
- * The real identity comes from the session cookie on the WebSocket upgrade: the
- * server puts it in the first sync message and collaborationClient overwrites
- * this with it, and the server ignores the `userId` a client sends in any
- * payload — presence and cursors are attributed from the session, never from
- * what the socket claims. So nothing trusts this value.
- *
- * It still comes from the CSPRNG rather than Math.random. An identifier that is
- * one refactor away from being load-bearing should not be predictable, and
- * crypto.getRandomValues costs nothing at the once-per-connection rate this is
- * called. Same construction as generateShareToken in lib/storage.ts.
+ * A placeholder until the server assigns identity from the session; the
+ * server ignores client-sent ids.
  */
 export function generateUserId(): string {
   const bytes = new Uint8Array(9);
@@ -191,9 +181,7 @@ export function applyContentChange(
   return text;
 }
 
-/**
- * Calculate cursor position after a content change
- */
+/** Common prefix/suffix diff: at most one delete and one insert. */
 export function transformCursorPosition(
   cursorPos: number,
   change: ContentChange

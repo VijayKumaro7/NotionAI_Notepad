@@ -3,15 +3,7 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { NextFunction, Request, Response } from "express";
 
-/**
- * `netlify.toml` repeats the security headers this server sends.
- *
- * A Netlify deploy has no server, so the same policy is written there by hand.
- * Nothing links the two copies: loosen one directive in `securityHeaders.ts`
- * (or tighten it) and the static deploy keeps the old policy without anyone
- * being told. This compares them, header by header, for every header the file
- * declares.
- */
+/** netlify.toml headers must match the server's. */
 
 const toml = readFileSync(join(resolve(process.cwd()), "netlify.toml"), "utf8");
 

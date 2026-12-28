@@ -1,10 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-/**
- * Accepting an invitation spends it and adds the collaborator. As two calls, a
- * failed second one left an invitation that was gone and access never given.
- * The stand-in transaction restores its rows when the work throws.
- */
+/** Spend and grant are one transaction. */
 const state = vi.hoisted(() => ({
   invitations: [] as number[],
   collaborators: [] as number[],

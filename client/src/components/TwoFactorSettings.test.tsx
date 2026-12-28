@@ -1,8 +1,6 @@
 /**
- * Two-step verification settings. What matters here is what the panel refuses
- * to claim and refuses to do: it must not say "Off" when it could not find out,
- * must not turn the protection off on one click or without a code, and must
- * not let go of recovery codes that can never be shown again until asked to.
+ * The panel must not claim "Off" when unknown, disable in one click, or
+ * drop recovery codes.
  */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -148,9 +146,7 @@ describe("TwoFactorSettings", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: /i have saved them/i }));
 
-    // Back on the enabled panel, with a fresh code entered (regenerate
-    // clears the field): Turn off must read as the first click again, not
-    // still be one click away from disabling because of the earlier one.
+    // Turn off must need two clicks again.
     expect(turnOff().textContent).toMatch(/^turn off$/i);
     fireEvent.change(screen.getByLabelText(/current code/i), {
       target: { value: "654321" },

@@ -130,10 +130,7 @@ describe("Templates", () => {
   });
 
   describe("placeholder tokens are unambiguous", () => {
-    // applyTemplateValues substitutes by token text, so a vague token used for
-    // two different things gets one value in both places. These are the tokens
-    // that actually caused that: `[Name]` stood for five separate team roles in
-    // the project plan, and `[Date]` for both start and end.
+    // Vague repeated tokens would share a value.
     const AMBIGUOUS = [
       "Name",
       "Date",
@@ -185,9 +182,7 @@ describe("Templates", () => {
     });
 
     it("deliberately reuses a token where it means the same thing", () => {
-      // [Project Manager] appears in both Overview and Team, and [Agenda Item 1]
-      // in both the agenda and the discussion heading. Filling once fills both,
-      // which is the point.
+      // Repeated tokens fill together.
       const plan = applyTemplateValues(
         getTemplateById("project-plan")!.content,
         {
@@ -273,9 +268,7 @@ describe("Templates", () => {
     });
 
     it("may replace an auto-suggested value that was never touched", () => {
-      // openPreview pre-fills today's date. A brief saying "we start on Monday"
-      // should be allowed to win, which is the whole reason the hand-edited set
-      // is tracked separately from the values.
+      // A draft may replace a suggested date.
       const { values, applied } = mergeDraftedValues(
         { "Start Date": "16/08/2026" },
         { "Start Date": "24 August 2026" },
@@ -341,9 +334,7 @@ describe("Templates", () => {
     });
 
     it("does not disturb a markdown link whose label matches a filled token", () => {
-      // extractPlaceholders already excludes link labels; this is the same
-      // exclusion on the write side. Without it, filling "Docs" elsewhere in
-      // the template rewrites `[Docs](url)` into `4 March(url)`.
+      // Link labels are not filled.
       const md = "See [Docs](https://example.com/docs). **Date:** [Docs]";
       expect(applyTemplateValues(md, { Docs: "4 March" })).toBe(
         "See [Docs](https://example.com/docs). **Date:** 4 March"

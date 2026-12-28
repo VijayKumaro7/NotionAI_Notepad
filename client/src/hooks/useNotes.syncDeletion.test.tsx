@@ -1,21 +1,4 @@
-/**
- * A deletion the server never took, through the real hook.
- *
- * `useNotes.syncOrder.test.tsx` asserts the order `runSync` does things in,
- * and `syncIntegration.test.ts` proves the `owedDeletions` filter keeps a
- * deleted note deleted when its tombstone is still owed — but it proves it
- * over a plan it applies itself. Neither calls `removeNote` and then syncs,
- * which is the sequence a person actually performs, and that sequence had a
- * bug in it that no test above could see.
- *
- * Deleting a note left `pendingSave` holding it. The autosave effect bails out
- * early once `currentNote` is null, so nothing cleared what the debounce was
- * already carrying — and the next sync calls `persistPendingLocally`, which
- * wrote the deleted note straight back into the store. The `owedDeletions`
- * filter never got a say, because the resurrection happened before the merge
- * ran. `forgetPendingSave` drops the hold; these are the tests that fail
- * without it.
- */
+/** Deleting must drop the debounce's hold, or sync resurrects the note. */
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
@@ -59,11 +42,7 @@ import {
 } from "@/lib/storage";
 import { encryptNotePayload } from "@/lib/syncService";
 
-/**
- * Unique ids per test, and one IDBFactory for the file — see the identical
- * note in `useNotes.sync.test.tsx`. A fresh factory per test means a fresh
- * encryption key, and rows an earlier test wrote stop decrypting under it.
- */
+/** One IDBFactory for the file; see useNotes.sync.test.tsx. */
 let run = 0;
 let FOLDER = "deletion-folder-0";
 let NOTE = "deletion-note-0";
@@ -114,39 +93,14 @@ type View = {
   };
 };
 
-/**
- * Wait until the hook has recorded what it could not send.
- *
- * `removeNote` calls `pushDeletionToServer` without awaiting it — the deletion
- * is local the moment it happens and the send is a background concern. So a
- * test that syncs straight afterwards can beat the failure being recorded, and
- * would then be exercising a sync with nothing owed while appearing to
- * exercise the opposite.
- */
+/** The deletion push is not awaited; wait for the failure to be recorded. */
 async function owed(view: View) {
   await waitFor(() => expect(view.result.current.sync.owed).toBeGreaterThan(0));
 }
 
 /**
- * Mount the hook, seed the note, and wait for the sync the hook starts itself.
- *
- * Two things here are deliberate and were both learned the hard way.
- *
- * The note is seeded straight into storage rather than made with
- * `createNote`, because `createNote` fires its push without awaiting it.
- * Turning the server off immediately afterwards races that push: it fails as
- * kind `"note"`, and `owed` holds one entry per id, so it overwrites the
- * `"deletion"` these tests are about. Seeding leaves the tombstone as the only
- * push in play. What seeding must not do is skip `opened()` below — the bug
- * lives in the debounce, and a note nobody opened was never in it.
- *
- * And the mount sync is waited for rather than triggered. `useNotes` fires
- * `void runSync()` from an effect once the key and notes have loaded, and
- * `runSync` returns immediately while one is already running — so calling
- * `syncNow()` here would usually be a no-op, and the test would be relying on
- * the effect's run finishing inside the same await chain. `lastSyncedAt` is
- * stamped only by a run that finished with nothing owed, so it says the mount
- * sync is over rather than that one has started.
+ * Seed storage directly to avoid createNote's push, and wait for the mount
+ * sync.
  */
 async function mountWithNote(key: CryptoKey) {
   await saveFolder({
@@ -169,19 +123,7 @@ async function mountWithNote(key: CryptoKey) {
   return view;
 }
 
-/**
- * Open the note and type into it, which is what puts it in the debounce.
- *
- * Not decoration. `pendingSave` is armed by the autosave effect when
- * `currentNote` is set, and the bug is that deleting a note leaves it armed —
- * so a test that deletes a note nobody ever opened exercises nothing, and
- * passes just as happily with the fix commented out. That is not a guess: it
- * is what the first version of this file did.
- *
- * The two-second debounce is longer than the rest of each test, so the timer
- * does not fire before the delete. That is the point — the edit is still only
- * in the debounce when the note goes.
- */
+/** The note must be in the debounce, or the test proves nothing. */
 async function opened(view: {
   result: {
     current: {

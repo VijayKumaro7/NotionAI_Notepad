@@ -1,22 +1,7 @@
 /**
- * Timed demo session.
- *
- * Lets someone try a template without an account for a fixed window. When it
- * runs out the app asks them to sign in, and sends them back to the landing
- * page if they decline.
- *
- * The deadline is stored as an absolute timestamp rather than a countdown, so
- * a reload, a sleeping tab, or a backgrounded phone cannot extend it. It lives
- * in localStorage rather than sessionStorage because a per-tab record would
- * reset every time the tab was closed, which is not much of a limit.
- *
- * Notes written during a demo stay in IndexedDB. Expiry never deletes them —
- * signing in afterwards keeps everything.
- *
- * This record is per browser, so clearing site data resets it. When the server
- * has DEMO_LIMIT_SALT configured it returns a deadline of its own, keyed to a
- * hashed visitor id, and adoptServerDeadline pins this record to that instead.
- * The server is authoritative when it answers; this is the fallback.
+ * Timed demo. An absolute deadline in localStorage survives reloads; a
+ * server deadline (DEMO_LIMIT_SALT) overrides it. Notes are never deleted
+ * on expiry.
  */
 
 export const DEMO_SESSION_MS = 30 * 60 * 1000;
@@ -36,10 +21,7 @@ function readExpiry(): number | null {
   }
 }
 
-/**
- * Begin a demo. Calling this while one is already running does not extend it —
- * otherwise picking a second template would hand out another half hour.
- */
+/** Starting again does not extend a running demo. */
 export function startDemoSession(now: number = Date.now()): number {
   const existing = readExpiry();
   if (existing !== null && existing > now) return existing;
@@ -53,11 +35,7 @@ export function startDemoSession(now: number = Date.now()): number {
   return expiresAt;
 }
 
-/**
- * Pin the local record to a deadline the server issued, so clearing site data
- * does not hand out a fresh half hour. An already-expired deadline is written
- * through unchanged — that is exactly the case worth remembering.
- */
+/** Adopt the server's deadline, even if already expired. */
 export function adoptServerDeadline(expiresAt: number): void {
   try {
     localStorage.setItem(STORAGE_KEY, String(expiresAt));

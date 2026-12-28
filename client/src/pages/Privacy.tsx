@@ -13,24 +13,8 @@ import { Logo } from "@/components/Logo";
 import { useServerPresence } from "@/hooks/useServerPresence";
 
 /**
- * What this app stores, where, and who can read it.
- *
- * Written from the code rather than from a template, and deliberately specific:
- * a page that says "we value your privacy" and lists cookie categories nobody
- * set would be worse than nothing, because it cannot be checked. Every claim
- * here names the thing that makes it true — a column, a table, a switch — so a
- * reader can go and look, and so a change that falsifies one of them is
- * something a reviewer can notice.
- *
- * Keep it in step with SECURITY.md, which covers the same ground for people
- * reading the source rather than using the app.
- *
- * Two of the sections describe a server, and this app also ships as a static
- * build with none — so on those deploys they described something that was not
- * there. A privacy page whose specifics are aspirational is the failure this
- * one was written to avoid, so it asks whether the API answers and says which
- * parts do not apply. What the app sets when it has a server stays on the
- * page: that is what a reader checking the source will find.
+ * What the app stores, where, and who can read it. Keep claims specific and
+ * in step with SECURITY.md; static deploys say which parts do not apply.
  */
 
 function Section({

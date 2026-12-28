@@ -1,8 +1,4 @@
-/**
- * "No cloud backups yet" is a claim, and it was made for a list that had simply
- * failed to load. Someone opening this dialog to restore after losing notes is
- * exactly who must not be told there is nothing to restore from.
- */
+/** A failed load must not read as "no backups". */
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";

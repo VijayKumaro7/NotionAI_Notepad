@@ -1,8 +1,4 @@
-/**
- * Inviting by address must read the same whatever the server knows about the
- * address, and a pending invitation must be something the owner can see and
- * withdraw.
- */
+/** Invites reveal nothing about accounts; pending ones can be withdrawn. */
 
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";

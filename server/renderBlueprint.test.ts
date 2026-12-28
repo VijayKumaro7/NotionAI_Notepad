@@ -2,18 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 
-/**
- * The Render Blueprint has to keep up with the code.
- *
- * Nothing else notices when it does not. A variable added to the server and
- * forgotten in render.yaml deploys perfectly and then behaves as though the
- * feature were switched off — which is exactly what happened here: the
- * Blueprint had fallen nine variables behind, so a deploy from it would have
- * come up with no email, no Google sign-in and no robot check, reporting each
- * as "not configured" with nothing to say why.
- *
- * This compares what the server reads against what the Blueprint declares.
- */
+/** render.yaml must declare what the server reads. */
 
 const ROOT = resolve(process.cwd());
 
@@ -26,40 +15,7 @@ const PLATFORM_PROVIDED = new Set([
   "RENDER_EXTERNAL_URL",
 ]);
 
-/**
- * Named only so startup can check them. The S3_ pair is ignored by the app
- * (s3IgnoredCredentialWarnings), and declaring it in the Blueprint would invite
- * setting it; the AWS_ pair is read by the SDK, not by us, and may equally come
- * from a profile or a role (awsCredentialWarnings), so the Blueprint does not
- * require it. AWS_REGION is ignored by the backup client (awsRegionWarning), and
- * AWS_DEFAULT_REGION by the SDK itself (awsDefaultRegionWarning), so declaring
- * either would invite setting it. NODE_TLS_REJECT_UNAUTHORIZED, NODE_EXTRA_CA_CERTS
- * and AWS_CA_BUNDLE are read by Node and the SDK, not by us (outboundTlsWarnings). AWS_PROFILE is read by the SDK, not by
- * us, and a profile needs files the Blueprint cannot provide (awsProfileWarnings).
- * The AWS_ENDPOINT_URL pair and AWS_IGNORE_CONFIGURED_ENDPOINT_URLS are read by
- * the SDK, and S3_ENDPOINT is the setting the app reads (awsEndpointUrlWarnings).
- * AWS_USE_FIPS_ENDPOINT is read by the SDK too, and turns FIPS on only when exactly
- * true (awsFipsEndpointWarnings).
- * AWS_USE_DUALSTACK_ENDPOINT is the same story for dual-stack (awsDualstackEndpointWarnings).
- * AWS_CONFIG_FILE and AWS_SHARED_CREDENTIALS_FILE name files the SDK reads profiles from
- * (awsConfigFileWarning, awsCredentialsFileWarning).
- * AWS_WEB_IDENTITY_TOKEN_FILE and AWS_ROLE_ARN are read by the SDK's credential
- * chain, and the token file is one the platform mounts (awsWebIdentityWarnings).
- * AWS_REQUEST_CHECKSUM_CALCULATION and AWS_RESPONSE_CHECKSUM_VALIDATION are read by the
- * SDK, which ignores a value it does not accept (awsChecksumWarnings).
- * AWS_MAX_ATTEMPTS and AWS_RETRY_MODE are read by the SDK, which ignores or
- * misreads a value it does not understand (awsRetryWarnings).
- * AWS_EC2_METADATA_DISABLED and the AWS_CONTAINER_CREDENTIALS_* pair are read by
- * the SDK's credential chain; the app only reads them to warn (awsEc2MetadataDisabledWarning).
- * AWS_S3_US_EAST_1_REGIONAL_ENDPOINT is an old-SDK setting nothing here reads
- * (awsS3UsEast1RegionalEndpointWarning).
- * HTTP_PROXY, HTTPS_PROXY, ALL_PROXY, NO_PROXY and NODE_USE_ENV_PROXY are read
- * by libraries and the runtime, not by us (outboundProxyWarnings, noProxyWarnings).
- * WEB_CONCURRENCY and NODE_APP_INSTANCE are set by process managers that run
- * several copies of the server; this app never reads them for behaviour, only
- * to warn that the per-address flood limits, which count in each process's
- * memory, are then multiplied (instanceWarnings).
- */
+/** Read only for startup warnings, so deliberately not in the Blueprint. */
 const WARNED_ABOUT_ONLY = new Set([
   "S3_ACCESS_KEY_ID",
   "S3_SECRET_ACCESS_KEY",

@@ -20,9 +20,7 @@ describe("applyServerTimeouts", () => {
 });
 
 describe("what an idle connection does", () => {
-  // The proxy's side of the race: one connection, used, left idle past Node's
-  // default 5 seconds, then used again.
-  // Node closes an idle socket a second after keepAliveTimeout, so wait past both.
+  // Waits past Node's default idle close.
   const IDLE_MS = 6_500;
 
   async function reusedAfterIdle(configure: (s: http.Server) => void) {

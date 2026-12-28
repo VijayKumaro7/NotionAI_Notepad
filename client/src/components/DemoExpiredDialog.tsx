@@ -10,12 +10,7 @@ import { Clock } from "lucide-react";
 
 interface DemoExpiredDialogProps {
   open: boolean;
-  /**
-   * False when the API is not answering — a static-only deploy, where there is
-   * no account to convert the demo into. The offer changes with it, because
-   * "Sign in" there is a button that leads to a page explaining that signing
-   * in is impossible.
-   */
+  /** False on a static deploy, where "Sign in" cannot work. */
   canSignIn: boolean;
   onSignIn: () => void;
   onContinueLocally: () => void;
@@ -23,14 +18,8 @@ interface DemoExpiredDialogProps {
 }
 
 /**
- * Shown when a demo session runs out. There is no dismiss — closing it any way
- * other than taking one of the offers goes back to the landing page, which is
- * the whole point of the time limit.
- *
- * The limit exists to turn a visitor into an account, so where there is no
- * server to hold an account it is enforcing nothing and costing someone the
- * notes they just wrote. That case keeps the dialog but changes what it is
- * for: not "your time is up" but "here is what this deployment can do".
+ * Shown when a demo expires; dismissing returns to the landing page. With
+ * no server it explains the deployment instead of enforcing a limit.
  */
 export function DemoExpiredDialog({
   open,

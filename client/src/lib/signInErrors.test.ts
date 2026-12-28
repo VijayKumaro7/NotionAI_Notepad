@@ -67,13 +67,7 @@ describe("clearing the reason from the URL", () => {
   });
 });
 
-/**
- * Every reason a server route can put in the URL needs a message here.
- *
- * Without this, adding a `failSignIn(res, "…")` on the server is a silent
- * downgrade: the route works, the redirect works, and the person gets the
- * generic fallback that tells them nothing. Nothing else would notice.
- */
+/** Every server error reason needs a message. */
 describe("coverage of what the server actually sends", () => {
   function serverSources(dir: string): string[] {
     const found: string[] = [];
@@ -92,12 +86,7 @@ describe("coverage of what the server actually sends", () => {
   /** `failSignIn(res, "reason")`, in both callbacks. */
   const FAIL_SIGN_IN = /failSignIn\(\s*res\s*,\s*"([a-z_]+)"/g;
 
-  /**
-   * `new GoogleAuthError("message", "reason")`. The message is the first
-   * argument and may be a template literal spanning lines, so the reason is
-   * taken as the last plain string in the call — which is what it always is.
-   * Those reasons reach the URL through `failSignIn(res, error.reason)`.
-   */
+  /** The reason is the last plain string in the GoogleAuthError call. */
   const GOOGLE_AUTH_ERROR = /new GoogleAuthError\(([\s\S]*?)\)\s*;/g;
 
   function reasonsEmittedByServer(): string[] {

@@ -1,10 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-/**
- * Turning two-step verification on confirms the secret and stores the recovery
- * codes. As two statements, a failed insert left two-step on with no codes
- * shown. The stand-in transaction restores its rows when the work throws.
- */
+/** Confirm and codes are one transaction. */
 const state = vi.hoisted(() => ({
   confirmedAt: null as Date | null,
   codes: [] as string[],

@@ -28,9 +28,8 @@ function Textarea({
         (e.nativeEvent as any).isComposing ||
         dialogComposition.justEndedComposing();
 
-      // If Enter key is pressed while composing or just after composition ended,
-      // don't call the user's onKeyDown (this blocks the business logic)
-      // Note: For textarea, Shift+Enter should still work for newlines
+      // Do not call onKeyDown during IME composition. Shift+Enter still adds
+      // newlines.
       if (e.key === "Enter" && !e.shiftKey && isComposing) {
         return;
       }

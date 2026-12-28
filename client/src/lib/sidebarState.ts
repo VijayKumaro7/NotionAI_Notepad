@@ -1,21 +1,6 @@
 /**
- * Which sidebar folders are open, remembered across reloads.
- *
- * The sidebar started every load with every folder shut, and nothing ever
- * opened one but a click. A workspace with notes in it therefore looked empty:
- * the tree showed folder names and no notes, and a note created a moment ago
- * was filed somewhere invisible. For an app whose whole argument is that your
- * writing is here and safe, a sidebar that shows none of it is the wrong first
- * impression and, on a device holding the only copy, a genuinely alarming one.
- *
- * `null` from `readExpandedFolders` means nothing was ever remembered, and it
- * is deliberately not the same as `[]`. The first is a browser that has not
- * used the sidebar yet, and the folders should open so the person sees their
- * notes; the second is someone who closed them all on purpose, and reopening
- * them would be overriding a choice they made.
- *
- * localStorage, like the theme and the rest of the small preferences — it is a
- * convenience per browser, and the privacy page lists it with them.
+ * Remembers open folders. `null` (never stored, so open them) differs from
+ * `[]` (all closed on purpose).
  */
 
 const STORAGE_KEY = "sidebar-expanded-folders";
@@ -35,9 +20,7 @@ export function readExpandedFolders(): string[] | null {
 
   try {
     const parsed: unknown = JSON.parse(raw);
-    // Anything but an array of strings is a value this app did not write, or
-    // one an older version did. Discarding it reverts to the default rather
-    // than spreading the damage into the Set the sidebar renders from.
+    // Ignore values that are not string arrays.
     if (!Array.isArray(parsed)) return null;
     return parsed.filter((id): id is string => typeof id === "string");
   } catch {

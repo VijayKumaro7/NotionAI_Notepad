@@ -1,15 +1,4 @@
-/**
- * AI drafting for the blanks in a note template.
- *
- * Runs on the server, like every other AI call: the key stays in the server
- * process, the procedure is protected, and it is rate limited. The browser
- * never talks to the provider.
- *
- * What it does is narrow on purpose. Given a template and a sentence or two
- * about the note, it proposes values for the blanks — the model never sees or
- * writes the note body, and every value lands in an input the person can edit
- * before anything is created.
- */
+/** AI values for template blanks; the person can edit them before creation. */
 
 import { extractPlaceholders, getTemplateById } from "@shared/templates";
 import { invokeLLM } from "./_core/llm";
@@ -46,13 +35,7 @@ Rules:
 - Return only blanks you are filling. Omitted blanks stay blank for the person
   to complete.`;
 
-/**
- * Propose values for a template's blanks.
- *
- * Returns only the blanks the model filled, keyed by placeholder token. Unknown
- * tokens, blank values and over-long values are dropped here rather than
- * trusted — the model is asked for a shape, it is not relied on to honour it.
- */
+/** Only known, non-empty, bounded values are kept. */
 export async function draftBlanks(
   userId: number,
   templateId: string,
@@ -71,11 +54,7 @@ export async function draftBlanks(
   const placeholders = extractPlaceholders(template.content);
   if (placeholders.length === 0) return {};
 
-  // Counted here, after the two ways out that cost nothing. The cap exists to
-  // limit spending, so it should only be charged for calls that actually reach
-  // the model — a mistyped template id eating someone's budget would be a
-  // strange thing to have built. Template ids are public constants in the
-  // client bundle, so there is nothing to protect by refusing to look them up.
+  // Charge the limit only for calls that reach the model.
   const limit = await aiDraftLimiter.check(`ai-draft:${userId}`);
   if (!limit.allowed) {
     throw new TemplateDraftError(
@@ -111,9 +90,7 @@ export async function draftBlanks(
               items: {
                 type: "object",
                 properties: {
-                  // The enum is what keeps the model from answering about a
-                  // blank this template does not have; parseValues re-checks
-                  // anyway, because a schema is a request, not a guarantee.
+                  // parseValues re-checks, since a schema is not a guarantee.
                   placeholder: { type: "string", enum: placeholders },
                   value: { type: "string" },
                 },
@@ -165,13 +142,7 @@ function readContent(result: {
   return "";
 }
 
-/**
- * Pull the `{ placeholder, value }` pairs out of the reply.
- *
- * Tolerant of a fenced code block around the JSON: models wrap output in ```json
- * often enough that treating it as a failure would make the feature flaky for
- * no reason.
- */
+/** Tolerates a code fence around the JSON. */
 export function parseValues(
   raw: string,
   placeholders: string[]

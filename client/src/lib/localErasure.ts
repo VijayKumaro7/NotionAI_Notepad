@@ -1,15 +1,6 @@
 /**
- * Erasing the copy of everything that lives in this browser.
- *
- * Deleting the account removes what the server holds, which for notes is
- * ciphertext it could never read anyway. The readable copy is here — the
- * IndexedDB database holds the notes, their folders, the version history, the
- * share records and the AES key that opens them — and deleting an account
- * without offering to remove it would leave the plainest copy of all behind.
- *
- * It is offered rather than assumed. The database is on the person's own
- * machine, nobody else can reach it, and wiping a device's only copy of notes
- * that were never synced is not something to do on their behalf.
+ * Erase this browser's notes, keys and history. Offered, not assumed: it
+ * may be the only copy.
  */
 
 import { DB_NAME, closeDB } from "./storage";
@@ -48,10 +39,7 @@ export async function eraseLocalData(): Promise<LocalErasureResult> {
     request.onsuccess = () => resolve("erased");
     request.onerror = () => resolve("failed");
 
-    // Resolving here rather than waiting: the deletion is still outstanding and
-    // will go through when the other tab lets go, but nothing useful happens in
-    // this one until then, and a dialog that hangs forever is worse than one
-    // that says which tab to close.
+    // Resolve now; the delete completes when the other tab closes.
     request.onblocked = () => resolve("blocked");
   });
 }

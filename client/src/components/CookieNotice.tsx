@@ -9,22 +9,9 @@ import {
 import { useServerPresence } from "@/hooks/useServerPresence";
 
 /**
- * What this site stores on the visitor's machine, said once.
- *
- * A notice, not a consent gate — see lib/cookieNotice.ts for why, and for the
- * version to bump if that ever stops being true.
- *
- * Not a modal: it announces something, it does not ask a question, so it takes
- * no focus and blocks nothing. `role="region"` with a label puts it in a screen
- * reader's landmark list, reachable when the person chooses rather than the
- * moment the page loads.
- *
- * Both cookies are set by the server, so on a deploy that has none this said
- * "two cookies, both necessary" about cookies nothing had set — a page being
- * confidently specific about something that was not happening, which is worse
- * than vagueness because it can be checked. The notice still has something to
- * say there, and more of it: the only copy of the notes is the browser's own
- * storage.
+ * A notice, not a consent gate (see lib/cookieNotice.ts). Non-modal. With
+ * no server there are no cookies, so it warns instead that the browser is
+ * the only copy.
  */
 export function CookieNotice() {
   // Read once, at mount. Re-reading on every render would let the banner
@@ -33,9 +20,7 @@ export function CookieNotice() {
   const server = useServerPresence();
 
   const dismiss = useCallback(() => {
-    // Hide it either way. When the write fails — a private-mode browser — the
-    // notice returns on the next load, which is the honest outcome: nothing
-    // recorded the dismissal.
+    // If the write fails (private mode), the notice simply returns next load.
     acknowledgeCookieNotice();
     setVisible(false);
   }, []);
@@ -43,9 +28,8 @@ export function CookieNotice() {
   const bar = useRef<HTMLDivElement>(null);
   const shown = visible && !server.pending;
 
-  // The bar is fixed, so it sits over whatever is at the bottom of the page.
-  // Publishing its height lets a page that scrolls pad its end by that much
-  // (`pb-[var(--cookie-notice-height,0px)]`), so the last links stay clickable.
+  // Publish the fixed bar's height so pages can pad by it
+  // (`--cookie-notice-height`).
   useEffect(() => {
     const el = bar.current;
     if (!shown || !el) return;
@@ -61,9 +45,7 @@ export function CookieNotice() {
     };
   }, [shown]);
 
-  // Waiting on the answer rather than assuming one. The router is already
-  // blocked on this same query, so the notice appears with the page rather
-  // than after it.
+  // The router already waits on this query, so this appears with the page.
   if (!visible || server.pending) return null;
 
   return (

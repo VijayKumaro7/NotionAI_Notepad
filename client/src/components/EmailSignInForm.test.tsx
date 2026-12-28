@@ -1,7 +1,6 @@
 /**
- * The password-changed email says "reset your password now" and links to
- * `/forgot-password`. That route did not exist, so the one person who most
- * needed the page got a 404. The form can now open on the reset step.
+ * The password-changed email links to /forgot-password; it must open the
+ * reset step.
  */
 
 import { afterEach, describe, expect, it, vi } from "vitest";

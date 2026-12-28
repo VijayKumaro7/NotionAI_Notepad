@@ -1,17 +1,6 @@
 /**
- * End-to-end encrypted note sync.
- *
- * Notes are serialized to JSON and encrypted with the user's local AES-GCM key
- * before leaving the browser — the server only ever stores opaque blobs keyed
- * by the note's client id.
- *
- * The newer of two versions wins, on the note's own updatedAt (carried inside
- * the encrypted payload) — but winning no longer means the other one is
- * destroyed. When both sides have moved on from what this device last agreed
- * with the server (see `syncBaselines.ts`), that is a real conflict: two people
- * or two devices wrote different things, and there is no honest way to pick.
- * The merge reports it, the loser is kept, and nobody's writing disappears
- * because one clock read later than another.
+ * End-to-end encrypted sync: the server stores opaque blobs. Newer wins; if
+ * both sides changed since the last agreement, the loser is kept.
  */
 
 import { MAX_SYNC_PAYLOAD_CHARS } from "@shared/sync";
@@ -23,9 +12,8 @@ export interface RemoteNoteRow {
   payload: string;
   deleted: boolean;
   /**
-   * For a tombstone this is the deleting device's own clock, forwarded through
-   * the server, so it can be compared against a note's updatedAt. It is only
-   * the server's clock for rows written before that was sent.
+   * A tombstone's time is the deleting device's clock (server's for old
+   * rows).
    */
   serverUpdatedAt: number;
 }
@@ -58,18 +46,8 @@ export interface NoteConflict {
 }
 
 /**
- * A sealed note says which note it is.
- *
- * AES-GCM proves a payload was made with this key. It does not prove which note
- * it was made for, and the server picks which row to hand back: with nothing
- * binding the two, a server (or anyone able to write the rows) could serve one
- * note's ciphertext under another's id, or an older ciphertext to a device that
- * has not seen the newer one. The note's id is therefore sealed in as
- * additional authenticated data, and a decrypt for the wrong id fails.
- *
- * `v2:` marks the format. Payloads written before it carry no such binding and
- * are still read — they cannot be checked by the cipher, so the id inside them
- * is compared with the row's instead — and every write from now on is v2.
+ * The note id is bound as authenticated data (`v2:`), so the server cannot
+ * swap ciphertexts. Older payloads are checked against the row id.
  */
 const SYNC_FORMAT = "v2:";
 const noteAad = (id: string) => `note:${id}`;
@@ -84,11 +62,7 @@ export async function encryptNotePayload(
   );
 }
 
-/**
- * A note past the server's limit can never sync, however many times it is
- * tried, and the server's own refusal is a validation error naming a field
- * and a length. Said here, in words, before a request is made.
- */
+/** Fail oversized notes with a readable message before the request. */
 export function assertPayloadFits(payload: string): void {
   if (payload.length > MAX_SYNC_PAYLOAD_CHARS) {
     throw new Error(
@@ -116,11 +90,7 @@ export async function decryptNotePayload(
   return note;
 }
 
-/**
- * Decrypt pulled rows. Rows that cannot be decrypted (e.g. written by a
- * browser with a different key) are kept with note=null so the merge can
- * leave them untouched rather than clobbering them.
- */
+/** Undecryptable rows keep note=null so the merge leaves them alone. */
 export async function decryptRemoteNotes(
   rows: RemoteNoteRow[],
   key: CryptoKey
@@ -156,19 +126,8 @@ export async function decryptRemoteNotes(
 }
 
 /**
- * Pure merge between local notes and decrypted remote state.
- *
- * `baselines` is what this device last agreed with the server, per note id.
- * It is what separates "the other device edited and I did not" from "we both
- * edited" — see `syncBaselines.ts`. Omit it and the merge behaves as it always
- * did, newest timestamp wins and the other side is dropped; that is only
- * appropriate where there is nothing to lose, such as a test fixture.
- *
- * A note with no baseline recorded and two differing sides is treated as a
- * conflict rather than a clean win. It might not be one — the baseline may
- * simply have been lost with the browser profile — but the cost of being wrong
- * runs one way only. A needless second copy is a small annoyance; a discarded
- * paragraph is gone.
+ * Pure merge. `baselines` separates one-sided edits from conflicts; a
+ * missing baseline with differing sides counts as a conflict.
  */
 export function mergeNotes(
   local: Note[],
@@ -242,17 +201,8 @@ export function mergeNotes(
 }
 
 /**
- * The losing side of a conflict, as a note of its own.
- *
- * A new id, so it is a separate note rather than a competitor for the one that
- * won — the winner keeps the original id and every other device goes on
- * agreeing about it. Same folder, because a copy filed somewhere else is a copy
- * nobody finds.
- *
- * Deliberately a note and not a version snapshot. Version history is capped and
- * pruned, and a record that can be evicted is the wrong place for the only
- * remaining copy of something. A note can be read, searched, exported and
- * deleted on purpose.
+ * The losing side as a new note in the same folder, since version history
+ * is pruned.
  */
 export function conflictCopy(
   conflict: NoteConflict,
@@ -264,9 +214,7 @@ export function conflictCopy(
     id: newId,
     title: conflictCopyTitle(conflict.losing.title, at),
     createdAt: at,
-    // Older than the winner on purpose: this is a record of what was written,
-    // not a fresh edit, and it must never win a later merge against the note
-    // it was split from.
+    // Dated older so it never beats the winner.
     updatedAt: at,
     isDeleted: false,
     deletedAt: undefined,
@@ -280,14 +228,8 @@ export function conflictCopyTitle(title: string, at: number): string {
 }
 
 /**
- * Notes both sides already agree about.
- *
- * These appear in no part of the plan — there is nothing to save, push or
- * delete — which makes them easy to forget, and forgetting them is the bug.
- * Agreement is exactly what a baseline records, so a steady state that never
- * gets written down leaves every note looking like it has no baseline. The
- * next perfectly ordinary edit on one device would then be read as a possible
- * conflict and split into a copy nobody asked for.
+ * Notes already in agreement must be recorded too, or the next edit looks
+ * like a conflict.
  */
 export function alreadyAgreed(
   local: Note[],

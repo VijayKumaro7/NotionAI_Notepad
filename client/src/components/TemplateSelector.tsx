@@ -80,30 +80,18 @@ export function TemplateSelector({
   >({});
   const [brief, setBrief] = useState("");
 
-  // Drafting runs against a protected procedure, so it is only offered to
-  // someone signed in. Signed-out visitors on the landing page still get the
-  // template and the blanks — they just fill them in themselves.
+  // Drafting needs sign-in; others fill blanks by hand.
   const { isAuthenticated } = useAuth();
 
-  // Which blanks the person has actually typed in. Needed because the state
-  // also holds auto-suggested dates, and a draft should be allowed to replace
-  // one of those but never something typed by hand. A ref rather than state:
-  // the mutation's onSuccess closes over its render, and a Set in state would
-  // be the one from before the edit.
+  // Blanks typed by hand, which a draft must not overwrite. A ref, so onSuccess
+  // sees current values.
   const editedByHand = useRef<Set<string>>(new Set());
 
-  // Which template placeholderValues was seeded for — not read off
-  // previewTemplate, because leaving the preview (the header X or the
-  // footer "Back" button) clears previewTemplate but must not make
-  // handleSelectTemplate forget whose values these are. Without this as
-  // its own ref, Back then "Use Template" on that very same card would
-  // throw away everything just typed, the guard below having nothing left
-  // to compare against.
+  // Whose values placeholderValues holds. Separate from previewTemplate, which
+  // Back clears.
   const placeholderValuesTemplateId = useRef<string | null>(null);
 
-  // The vanilla client rather than the mutation hook: the hook builds its own
-  // call with nowhere to put an AbortSignal, and this is a paid model call that
-  // outlives the dialog it was started from. Same reason as the chat box.
+  // The vanilla client, for an AbortSignal.
   const utils = trpc.useUtils();
   const inFlight = useMemo(createInFlight, []);
   const [drafting, setDrafting] = useState(false);
@@ -121,9 +109,7 @@ export function TemplateSelector({
           { signal: attempt.signal }
         );
 
-      // Only the draft still being waited on may fill the blanks. A reply
-      // arriving after Stop, or after another template was opened, would
-      // otherwise write one template's answers into another's fields.
+      // Only the awaited draft may fill the blanks.
       if (!inFlight.owns(attempt)) return;
 
       setPlaceholderValues(current => {
@@ -165,14 +151,7 @@ export function TemplateSelector({
     }
   }, [previewTemplate, brief, utils, inFlight]);
 
-  /**
-   * Stop a draft in flight.
-   *
-   * Letting go as well as aborting: the reply may already be on its way, and a
-   * draft the dialog still holds is one it would write into the blanks when it
-   * lands. The server passes the same abort to the model, so the call being
-   * paid for stops too.
-   */
+  /** Let go as well as abort; the server cancels the model call too. */
   const stopDrafting = useCallback(() => {
     if (!inFlight.abandon()) return;
     setDrafting(false);
@@ -203,9 +182,8 @@ export function TemplateSelector({
       if (value) suggested[placeholder] = value;
     }
     setPlaceholderValues(suggested);
-    // A different template means different blanks — carrying the brief, the
-    // "typed by hand" marks or a name typed for the last template across
-    // would apply them to a note that never asked for them.
+    // A different template has different blanks, so reset everything typed for
+    // the last.
     setBrief("");
     setCustomName("");
     editedByHand.current = new Set();
@@ -231,19 +209,8 @@ export function TemplateSelector({
     return matchesSearch && matchesCategory;
   });
 
-  /**
-   * Leaving the dialog, by any door.
-   *
-   * A draft still running belongs to a dialog nobody is looking at: the model
-   * call is paid for either way, so it is stopped rather than left to finish
-   * into a component that has gone.
-   */
-  /**
-   * Back out of a template's preview to the list.
-   *
-   * Same reason as switching template: the draft in flight is answering for a
-   * template nobody is looking at any more.
-   */
+  /** Leaving the dialog stops any draft. */
+  /** Back to the list: abandon the draft. */
   const closePreview = useCallback(() => {
     inFlight.abandon();
     setDrafting(false);
@@ -257,14 +224,8 @@ export function TemplateSelector({
   }, [inFlight, onClose]);
 
   const handleSelectTemplate = (template: NoteTemplate) => {
-    // placeholderValues belongs to whichever template was last previewed, not
-    // necessarily this one — the grid's own "Use Template" button calls this
-    // directly, skipping openPreview (and the reset it does) entirely. Apply
-    // it only when it is actually this template's values; otherwise this
-    // template has never had a blank filled in and gets none. Checked
-    // against the ref, not previewTemplate?.id: leaving the preview (either
-    // "Back" button) nulls previewTemplate but must not make this forget
-    // whose values placeholderValues still holds.
+    // The grid's "Use Template" skips openPreview, so apply values only if they
+    // belong to this template.
     const values =
       template.id === placeholderValuesTemplateId.current
         ? placeholderValues
@@ -503,10 +464,7 @@ export function TemplateSelector({
                 {/* Preview */}
                 <div className="space-y-2">
                   <label className="text-sm font-semibold">Preview</label>
-                  {/* The whole note, not the first 500 characters. The box
-                      already scrolls, and the truncation meant the sections
-                      people fill in last — the team, the metrics, the notes —
-                      were never visible in the preview of their own edits. */}
+                  {/* Show the whole note; the box scrolls. */}
                   <div className="bg-background rounded-lg p-4 border border-border max-h-64 overflow-y-auto overscroll-contain">
                     <pre className="text-xs text-muted-foreground whitespace-pre-wrap font-mono">
                       {resolvedContent}
@@ -516,9 +474,8 @@ export function TemplateSelector({
 
                 {/* Action Buttons */}
                 <div className="flex gap-3 pt-4">
-                  {/* btn-premium-outline never sets a background, so on a
-                      Button it just inherited the filled variant — two
-                      identical primary buttons side by side. */}
+                  {/* btn-premium-outline sets no background, so on a Button
+                      it looks filled. */}
                   <Button
                     variant="outline"
                     onClick={closePreview}

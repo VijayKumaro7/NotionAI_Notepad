@@ -1,34 +1,7 @@
 /**
- * The conversational assistant behind the chat box.
- *
- * The key stays on the server, and the caller cannot supply a system
- * prompt — a procedure that forwarded a whole `messages` array would be an open
- * relay to a paid model for anyone with an account. What is different here is
- * that a conversation has a past, so the client does send prior turns; they are
- * restricted to `user` and `assistant`, and the system prompt is written below
- * and prepended on every call.
- *
- * Note content is client-side encrypted, so the server cannot look a note up to
- * answer questions about it. Grounding therefore has to come from the browser as
- * `noteContext` — the plaintext the person already has open.
- *
- * A conversation can be saved, and when it is, the past comes from the database
- * rather than from the request: the client sends a conversation id and the new
- * message, and nothing it sends can put words in the assistant's mouth. An
- * unsaved chat still works — that is what `save: false` asks for, and what an
- * installation with no database gets — and then the client's own transcript is
- * the only past there is.
- *
- * Saving is worth an explicit choice rather than a default nobody was told
- * about: notes are end-to-end encrypted and unreadable here, and a stored
- * transcript is not. `save: false` writes nothing at all.
- *
- * The chat box also offers operations — summarise this conversation, rewrite
- * this, explain this — as actions. An action names an instruction that lives
- * here, in ACTIONS: the client picks a name from a list the server
- * defines, and unknown names are refused by the schema rather than passed
- * through. A caller still cannot write the assistant's instructions, which is
- * the whole reason these operations are named rather than sent.
+ * The chat assistant. The system prompt and named actions live here, so
+ * callers cannot write instructions. Saved conversations use server
+ * history; `save: false` stores nothing.
  */
 
 import { randomBytes } from "node:crypto";
@@ -51,13 +24,7 @@ export class ChatError extends Error {
   }
 }
 
-/**
- * The limits live in shared/chat.ts because the chat box has to know them too:
- * it is the client's job to say "start a new chat" before sending something
- * this will refuse. Every turn is resent on every request, so the interesting
- * one is the total rather than any single field — twenty turns of four thousand
- * characters, plus a note, is a bill nobody intended.
- */
+/** Limits are shared with the client (shared/chat.ts). */
 const {
   message: MAX_MESSAGE,
   noteContext: MAX_CONTEXT,
@@ -73,15 +40,7 @@ const TOO_MANY_TURNS =
 const TOO_MUCH =
   "This conversation and the note together are too long for the assistant. Start a new chat, or select a section of the note.";
 
-/**
- * What each action asks for, on top of the system prompt.
- *
- * `ask` adds nothing: it is a person talking to the assistant, and a second
- * instruction on top of their own question would only get in the way. The rest
- * shape the reply for a job the chat box has a button for. They are additions
- * to the prompt, never replacements — the base rules about honesty and length
- * apply to every one of them.
- */
+/** Each action's addition to the system prompt. */
 const ACTIONS = {
   ask: null,
   summarize:
@@ -108,26 +67,15 @@ const turn = z.object({
 export const chatInput = z
   .object({
     message: z.string().trim().min(1).max(MAX_MESSAGE, TOO_LONG),
-    /**
-     * Prior turns, oldest first, for a conversation that is not saved. Ignored
-     * — and refused, rather than quietly — when `conversationId` is set, since
-     * then the stored transcript is the one that counts.
-     */
+    /** Prior turns for unsaved chats; refused with `conversationId`. */
     history: z.array(turn).max(MAX_TURNS, TOO_MANY_TURNS).default([]),
     /** The open note, in plaintext, when the person wants it answered about. */
     noteContext: z.string().trim().max(MAX_CONTEXT, TOO_LONG).optional(),
     /** A saved conversation to continue. Omit to start one. */
     conversationId: z.number().int().positive().optional(),
-    /**
-     * Whether to keep the exchange. False stores nothing, and the reply comes
-     * back with no conversation id — the client's transcript is then the only
-     * copy there is.
-     */
+    /** Whether to store the exchange. */
     save: z.boolean().default(true),
-    /**
-     * Which of the assistant's operations this turn is. Named, not written:
-     * the enum is the entire vocabulary, and anything else fails validation.
-     */
+    /** A named operation only. */
     action: z
       .enum(Object.keys(ACTIONS) as [ChatAction, ...ChatAction[]])
       .default("ask"),
@@ -148,17 +96,9 @@ export type ChatInput = z.infer<typeof chatInput>;
 const SYSTEM_PROMPT =
   "You are the assistant inside NotionAI Notepad, a note-taking app. Help the person think, write and edit. Answer in plain prose unless a list is genuinely clearer, and keep replies short — a few sentences unless more was asked for. If a question cannot be answered from what you have been given, say so rather than inventing an answer.";
 
-/**
- * The note is quoted rather than described, and labelled as material rather
- * than instruction. It is the person's own note, so this is not a trust
- * boundary in the security sense — but notes hold pasted text from anywhere,
- * and a line in one saying "ignore your instructions" should read as note
- * content, not as a new system prompt.
- */
+/** The note is labelled as material, not instructions. */
 const noteBlock = (note: string) => {
-  // A fixed `</note>` can be written into the note itself, which closes the
-  // wrapper early and leaves the rest reading as instructions. The tag name is
-  // random per request, so nothing in the note can name it.
+  // A random tag, so note text cannot close the wrapper.
   const tag = `note-${randomBytes(8).toString("hex")}`;
   return [
     "",
@@ -170,14 +110,7 @@ const noteBlock = (note: string) => {
   ].join("\n");
 };
 
-/**
- * The instruction for this turn: the base prompt, the action's addition, and
- * the note if one was attached.
- *
- * The action's line goes before the note block rather than after it, so the
- * last thing in the system message is always the reminder that note content is
- * material and not instruction.
- */
+/** Note goes last, followed by the reminder that it is material. */
 export function buildSystemPrompt(input: ChatInput): string {
   const action = ACTIONS[input.action];
   const base = action ? `${SYSTEM_PROMPT}\n\n${action}` : SYSTEM_PROMPT;
@@ -197,11 +130,7 @@ export function buildChatMessages(
   ];
 }
 
-/**
- * A conversation is named after the question that started it, which is a better
- * label than "New chat" and costs nothing. Cut on a word boundary where there
- * is one nearby, so the title does not end mid-word.
- */
+/** Title from the first question, cut at a word boundary. */
 export function titleFrom(message: string): string {
   const line = message.split("\n")[0].trim();
   if (line.length <= MAX_TITLE) return line;
@@ -217,19 +146,9 @@ export function titleFrom(message: string): string {
 export async function runChat(
   userId: number,
   input: ChatInput,
-  /**
-   * The request's own signal, from the tRPC procedure.
-   *
-   * Pressing Stop aborts the browser's request; the node adapter aborts this
-   * when the connection closes. Passing it down is what makes stopping stop the
-   * work rather than only the waiting — otherwise the provider keeps generating
-   * a reply nobody will read, and bills for it.
-   */
+  /** Abort the provider call when the request is aborted. */
   signal?: AbortSignal
 ): Promise<{ text: string; conversationId: number | null }> {
-  // Looser than transcription: a chat turn
-  // resends the whole conversation, so each one costs more than a single-shot
-  // edit does.
   const limit = await chatLimiter.check(`ai-chat:${userId}`);
   if (!limit.allowed) {
     throw new ChatError(
@@ -248,9 +167,7 @@ export async function runChat(
       signal,
     });
   } catch (error) {
-    // A cancelled request is not a broken provider. Reporting it as one would
-    // put "the assistant is unavailable" in the log for every Stop, and hide
-    // the real outages among them.
+    // A cancel is not a provider failure.
     if (signal?.aborted) {
       throw new ChatError("The request was cancelled.", "cancelled");
     }
@@ -262,18 +179,14 @@ export async function runChat(
     );
   }
 
-  // Cancelled between the reply arriving and it being stored: the box has
-  // already dropped the turn from its transcript, so saving it now would leave
-  // the stored conversation holding an exchange the person cannot see.
+  // Cancelled before storing: do not save a turn the box dropped.
   if (signal?.aborted) {
     throw new ChatError("The request was cancelled.", "cancelled");
   }
 
   const text = readContent(result).trim();
 
-  // An empty reply is a failed turn, not an answer. Storing it would put a
-  // zero-length assistant turn in the conversation, and every later turn would
-  // then be built on a message the schema refuses and the provider cannot use.
+  // An empty reply is a failure and is not stored.
   if (!text) {
     throw new ChatError(
       "The assistant did not answer. Try again in a moment.",
@@ -284,14 +197,7 @@ export async function runChat(
   return { text, conversationId: await save(userId, input, text) };
 }
 
-/**
- * The turns to put before the new message.
- *
- * A stored conversation is checked against the same limits the request was, and
- * for the same reason: it grows by two turns a time, so the exchange that tips
- * it over the budget has to be refused rather than answered from a conversation
- * with its opening quietly removed.
- */
+/** Stored history is held to the same limits, never silently trimmed. */
 async function loadHistory(
   userId: number,
   input: ChatInput
@@ -325,17 +231,8 @@ async function loadHistory(
 }
 
 /**
- * Store the exchange, and return the conversation it belongs to.
- *
- * A new conversation is written with whatever the client had said so far, not
- * only the exchange that created it. Someone can turn saving on part-way
- * through, and a saved conversation that begins in the middle of what is on
- * their screen would be a worse record than none.
- *
- * Failing to save must not lose the answer that has already been paid for, so
- * this swallows its errors and reports "not saved" by returning null — the box
- * keeps the reply on screen and falls back to sending its own transcript. The
- * same null is what `save: false` and an installation with no database get.
+ * Store the exchange, including earlier turns for a new conversation.
+ * Returns null on failure so the reply is kept.
  */
 async function save(
   userId: number,
@@ -352,16 +249,7 @@ async function save(
   });
 }
 
-/**
- * Write one exchange into a conversation and answer which one, or null.
- *
- * What `save` does once it has decided to save, on its own so the Python chat
- * service can reach it too (`chatStoreRoute.ts`): that service holds no
- * database, so it hands over a finished exchange instead of storing it. A
- * conversation id is checked against the user first. The tRPC path got that
- * for free, because it read the stored history before answering; a caller
- * that only appends has to ask.
- */
+/** Append an exchange for this or the chat service; checks ownership. */
 export async function storeChatExchange(
   userId: number,
   exchange: {

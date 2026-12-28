@@ -2,9 +2,8 @@
 export const REQUEST_DEADLINE_MS = 120_000;
 
 /**
- * `init` with a deadline added to its signal, so a request the server accepted
- * and then never answered ends instead of waiting for ever. The caller's own
- * signal (a Stop button) still aborts at once.
+ * Adds a deadline to the request's signal; the caller's signal still aborts
+ * at once.
  */
 export function withDeadline(
   init: RequestInit | undefined,

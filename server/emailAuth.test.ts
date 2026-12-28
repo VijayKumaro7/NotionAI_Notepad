@@ -91,12 +91,7 @@ const lastToken = () => {
   return decodeURIComponent(body.match(/token=([^\s&]+)/)![1]);
 };
 
-/**
- * A fresh origin per call. The rate limiters are module singletons shared
- * across this whole file, so tests that reuse an address start tripping each
- * other's caps — which is the limiter working, not a bug, but it is not what
- * these tests are trying to measure.
- */
+/** A fresh origin per call, since limiters are shared. */
 let originCounter = 0;
 const origin = () => `10.0.0.${++originCounter}`;
 
@@ -175,9 +170,7 @@ describe("register", () => {
   it(
     "costs the same whether or not the address is taken",
     async () => {
-      // The creating path pays for a 64MB scrypt. If the already-taken path
-      // skips it, response time answers "does this address have an account"
-      // regardless of how carefully the reply is worded.
+      // Both paths must hash, or timing leaks accounts.
       await register({
         email: "timed@example.test",
         password: PASSWORD,
@@ -311,9 +304,7 @@ describe("signIn", () => {
   it(
     "still hashes when there is no account, so timing does not answer either",
     async () => {
-      // Not a wall-clock assertion — those are flaky. This pins the mechanism:
-      // a miss reaches the KDF rather than returning early, which is what makes
-      // the two paths cost the same.
+      // Checks the KDF runs, not wall-clock time.
       const started = Date.now();
       await signIn({
         email: "nobody-at-all@example.test",
@@ -556,9 +547,7 @@ describe("password reset", () => {
 
       await resetPassword({ token: lastToken(), password: NEW_PASSWORD });
 
-      // The reason someone resets a password they still know is that they
-      // think somebody else is in the account. A reset that left the intruder
-      // signed in would be answering the wrong question.
+      // A reset must end the intruder's session.
       expect(state.revocations).toEqual([
         { userId: user.id, reason: "password_reset" },
       ]);

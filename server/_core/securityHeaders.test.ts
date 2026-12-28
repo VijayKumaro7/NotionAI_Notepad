@@ -62,11 +62,7 @@ describe("securityHeaders", () => {
   });
 
   it("grants no origin cross-origin access to the API", () => {
-    // There is no CORS middleware, and that is the configuration rather than an
-    // omission: without an Access-Control-Allow-Origin header a browser refuses
-    // every cross-origin read, which is stricter than any allowlist. The
-    // assertion is here so that adding a permissive one later is a failing test
-    // rather than a quiet change of posture.
+    // No CORS headers, on purpose.
     const res = response();
     run(
       request({

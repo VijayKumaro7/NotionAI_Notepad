@@ -26,13 +26,8 @@ import { StatusPage } from "@/components/StatusPage";
 import LiveCursors from "@/components/LiveCursors";
 
 /**
- * A shared note.
- *
- * A link is resolved server-side first, which is what lets it work on a device
- * that has never seen the note: the server checks the link, decides the role,
- * and hands back the document. Links minted before server-side sharing existed
- * still resolve from this browser's own IndexedDB, read-only of realtime — so
- * old links keep working rather than breaking.
+ * A shared note: links resolve on the server; older browser-local links
+ * still work.
  */
 export default function SharedNoteView() {
   usePageTitle("Shared note");
@@ -193,9 +188,8 @@ export default function SharedNoteView() {
     };
   }, [serverSettled, serverDoc, shareToken]);
 
-  // Writes the content on screen if it differs from what was last written.
-  // Reads refs only, so the timer, the page-leave handlers and the unmount all
-  // share one definition of "unsaved".
+  // Writes unsaved content; shared by the timer, page-leave handlers and
+  // unmount.
   const editableLocally = useRef(false);
   const persistLocalEdit = useCallback(async () => {
     const note = noteRef.current;
@@ -236,9 +230,7 @@ export default function SharedNoteView() {
     return () => clearTimeout(timer);
   }, [noteContent, canEdit, serverDoc, persistLocalEdit]);
 
-  // The timer above is cancelled by its own cleanup on every keystroke, and on
-  // leaving, so nothing else would write an edit made in the last 1.5s. Leaving
-  // the page (a route change, or the tab going away) writes it now.
+  // Flush on leave, or an edit from the last 1.5s is lost.
   useEffect(() => {
     const flush = () => void persistLocalEdit();
     const onHidden = () => {

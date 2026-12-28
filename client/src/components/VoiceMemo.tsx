@@ -6,22 +6,14 @@ import { downloadBlob } from "@/lib/exportService";
 import { toast } from "sonner";
 
 interface VoiceMemoProps {
-  /**
-   * The note the recording belongs to. The panel is mounted once and stays up
-   * while notes are switched, and a transcription takes seconds, so this is how
-   * it knows whether the note it was started for is still the one on screen.
-   */
+  /** The note being recorded for; it may change while transcribing. */
   noteId: string;
   onTranscription: (text: string, timestamp: number) => void;
 }
 
 /**
- * The file extension a recording's actual MIME type implies.
- *
- * Chrome and Firefox record `audio/webm`; Safari does not support that
- * container at all and records `audio/mp4` instead. A download extension
- * that disagrees with the bytes inside it opens wrong in whatever the OS
- * hands it to next, so this reads the type rather than assuming one.
+ * Safari records `audio/mp4`, not webm, so derive the extension from the
+ * type.
  */
 function fileExtension(mimeType: string): string {
   const subtype = mimeType.split(";")[0].split("/")[1];
@@ -30,11 +22,8 @@ function fileExtension(mimeType: string): string {
 }
 
 /**
- * Base64 for the recording, via a data: URL.
- *
- * Deliberately not `btoa(String.fromCharCode(...bytes))`: spreading a typed
- * array of any real length throws RangeError once the argument list gets big,
- * and a voice memo is megabytes. FileReader does the encoding itself.
+ * Via FileReader: spreading bytes into String.fromCharCode throws on large
+ * recordings.
  */
 function blobToBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -62,36 +51,22 @@ export function VoiceMemo({ noteId, onTranscription }: VoiceMemoProps) {
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<BlobPart[]>([]);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
-  // Mirrors audioURL so the unmount cleanup below can reach the current
-  // value without depending on it — a dependency here would re-run the
-  // effect, and revoke-then-immediately-recreate, on every recording. Also
-  // what `handleTranscribe` checks before clearing: identity, not content,
-  // since two different recordings can legitimately produce the same text.
+  // Lets cleanup and `handleTranscribe` read the current URL without re-running
+  // effects.
   const audioURLRef = useRef<string>("");
   // The note on screen *now*, which `handleTranscribe` compares with the note it
   // was started for: its own `noteId` is the value from the render it began in.
   const noteIdRef = useRef(noteId);
   noteIdRef.current = noteId;
-  // False once the component has started unmounting. `onstop` is async and
-  // can still fire afterward — without this it would create a blob URL
-  // nothing is left to revoke, the same leak the unmount cleanup exists to
-  // close, just arriving from the other direction.
+  // `onstop` can fire after unmount; do not create a URL then.
   const isMountedRef = useRef(true);
 
-  // The vanilla client rather than the mutation hook: cancelling needs an
-  // AbortSignal per request, and the hook builds its own call with nowhere to
-  // put one. Same reason as the chat box.
+  // The vanilla client, for an AbortSignal.
   const utils = trpc.useUtils();
   const inFlight = useMemo(createInFlight, []);
 
   /**
-   * A blob: URL keeps its Blob alive in the browser until revoked, not until
-   * garbage collected — `setAudioURL("")` drops the only reference this
-   * component held but leaves the underlying recording pinned in memory for
-   * the rest of the page's life. `exportService.ts` and
-   * `TwoFactorSettings.tsx` revoke theirs immediately because the URL only
-   * exists to drive one `<a>` click; this one has to survive for playback
-   * and download, so it is revoked here instead, wherever the recording is
+   * A blob URL pins the recording until revoked, so revoke wherever it is
    * discarded.
    */
   const clearRecording = useCallback(() => {
@@ -110,11 +85,7 @@ export function VoiceMemo({ noteId, onTranscription }: VoiceMemoProps) {
       isMountedRef.current = false;
       if (audioURLRef.current) URL.revokeObjectURL(audioURLRef.current);
       if (timerRef.current) clearInterval(timerRef.current);
-      // Stops the microphone too, via `onstop`'s own `track.stop()` below —
-      // otherwise a recording in progress when the panel unmounts (switching
-      // notes, signing out) never releases it: nothing else was going to
-      // call `.stop()` for it. `onstop` checks `isMountedRef` before
-      // touching state or creating a URL, so this can't resurrect either.
+      // Stop the recorder on unmount to release the microphone.
       if (mediaRecorderRef.current?.state !== "inactive") {
         mediaRecorderRef.current?.stop();
       }
@@ -138,15 +109,10 @@ export function VoiceMemo({ noteId, onTranscription }: VoiceMemoProps) {
         // anything is still around to show the recording.
         stream.getTracks().forEach(track => track.stop());
 
-        // `.stop()` can be called by the unmount cleanup below, and this
-        // fires after that effect has already run — nothing is left to
-        // revoke a URL created here, so don't create one.
+        // May fire after unmount; create no URL then.
         if (!isMountedRef.current) return;
 
-        // `mediaRecorder.mimeType` is what the browser actually encoded, not
-        // an assumption — Safari reports `audio/mp4` here, and a Blob labelled
-        // `audio/webm` over those bytes fails to play back and transcribes
-        // under the wrong format.
+        // Safari records `audio/mp4`; label the Blob with the real type.
         const blob = new Blob(chunksRef.current, {
           type: mediaRecorder.mimeType || "audio/webm",
         });
@@ -181,11 +147,7 @@ export function VoiceMemo({ noteId, onTranscription }: VoiceMemoProps) {
   const handleTranscribe = useCallback(async () => {
     if (!recordedAudio) return;
 
-    // Identifies *this* recording, not just this request. `inFlight.owns`
-    // below only tells a superseded transcribe attempt from the current
-    // one — it says nothing about whether the person deleted this
-    // recording and made a new one while the old request was still in
-    // flight, which `inFlight` has no reason to know about.
+    // The recording being transcribed, so a newer one is not cleared.
     const transcribingURL = audioURLRef.current;
     const transcribingNoteId = noteId;
 
@@ -196,9 +158,7 @@ export function VoiceMemo({ noteId, onTranscription }: VoiceMemoProps) {
 
     try {
       const audioBase64 = await blobToBase64(recordedAudio);
-      // MediaRecorder reports e.g. `audio/webm;codecs=opus`; the codecs
-      // parameter means nothing to the transcriber and only has to survive
-      // being put in a data: URL, so it is dropped here.
+      // Drop the codecs parameter from the MIME type.
       const mimeType = (recordedAudio.type || "audio/webm").split(";")[0];
 
       const { text } = await utils.client.ai.transcribe.mutate(
@@ -206,16 +166,10 @@ export function VoiceMemo({ noteId, onTranscription }: VoiceMemoProps) {
         { signal: attempt.signal }
       );
 
-      // Only the transcription still being waited on may write to the note.
-      // Aborting does not recall a reply already on its way, so a stop is what
-      // makes this false — otherwise the text lands in the note of someone who
-      // cancelled, and clears the recording they asked to keep.
+      // A reply can arrive after Stop; only the awaited one may write.
       if (!inFlight.owns(attempt)) return;
 
-      // The text belongs to the note the recording was made for. If another
-      // note is open now, putting it there is writing into the wrong document,
-      // so it is not added anywhere and the recording stays, to be transcribed
-      // again from the right note.
+      // If another note is open, insert nothing and keep the recording.
       if (noteIdRef.current !== transcribingNoteId) {
         toast.error(
           "That recording was made in another note, so it was not added here. Switch back to it to add the transcription."
@@ -228,11 +182,7 @@ export function VoiceMemo({ noteId, onTranscription }: VoiceMemoProps) {
       onTranscription(`[${timestampStr}] ${text}`, timestamp);
       toast.success("Transcription completed");
 
-      // Only clear the recording this request actually transcribed. If the
-      // person deleted it and recorded something new while this was in
-      // flight, `audioURLRef.current` now names that new recording instead —
-      // clearing unconditionally here would revoke and discard it in place
-      // of a transcription it has nothing to do with.
+      // Clear only the recording that was transcribed.
       if (audioURLRef.current === transcribingURL) {
         clearRecording();
       }
@@ -254,29 +204,19 @@ export function VoiceMemo({ noteId, onTranscription }: VoiceMemoProps) {
     }
   }, [recordedAudio, noteId, onTranscription, utils, inFlight, clearRecording]);
 
-  /**
-   * Stop a transcription in flight.
-   *
-   * Whisper is charged by the length of the recording, so this is the request
-   * where stopping saves the most — the server passes the same abort on to the
-   * provider rather than only closing the browser's end.
-   */
+  /** Stop a transcription; the server also aborts the paid provider call. */
   const stopTranscribing = useCallback(() => {
     // Letting go, not only aborting: the reply may already be on its way, and
     // an attempt the panel still holds is one it would use when it lands.
     if (!inFlight.abandon()) return;
     setIsTranscribing(false);
-    // Said here rather than left to the catch, which never runs when the
-    // reply wins the race. Stopping keeps the recording: someone who cancels
-    // a transcription wants the audio back, not a cleared panel.
+    // The catch never runs if the reply wins the race. Keep the recording.
     toast("Transcription stopped. The recording is still here.");
   }, [inFlight]);
 
   const handleDownload = useCallback(() => {
     if (!recordedAudio) return;
-    // Goes through the shared helper rather than building its own anchor:
-    // that version skips `document.body.appendChild`, which is a no-op in
-    // some browsers on a detached element (see TwoFactorSettings.tsx).
+    // Shared helper: a detached anchor is a no-op in some browsers.
     const extension = fileExtension(recordedAudio.type || "audio/webm");
     downloadBlob(recordedAudio, `voice-memo-${Date.now()}.${extension}`);
   }, [recordedAudio]);
@@ -340,9 +280,7 @@ export function VoiceMemo({ noteId, onTranscription }: VoiceMemoProps) {
           )}
           <div className="flex gap-2">
             {isTranscribing ? (
-              // Replaces the button rather than sitting beside it: a disabled
-              // "Transcribing…" with a Stop next to it is two controls for one
-              // decision.
+              // Replaces the button, so there is one control.
               <button
                 onClick={stopTranscribing}
                 className="flex-1 btn-notion-secondary"

@@ -1,24 +1,6 @@
 /**
- * What the Python chat service (backend/) needs from this app: somewhere to
- * leave a finished exchange, and a shared count for its per-user rate limit.
- *
- * That service streams the model's reply to the browser and holds no database,
- * so saved chats would otherwise have nowhere to go. It sends the exchange here
- * instead, and the assistant's words in it are the ones it just received from
- * the provider — never text the browser supplied, which is the rule
- * `ai.chat` keeps by rebuilding a saved conversation from the database.
- *
- * The caller is a server, not a person, so there is no session: it proves
- * itself with a shared secret (`CHAT_SERVICE_SECRET`) and says which user the
- * exchange is for, having learned that from this app's own `auth.me`. The route
- * does not exist (404) unless a secret of at least 32 characters is set, so a
- * deployment that does not run the service exposes nothing.
- *
- * The second route, `/api/internal/rate-limit`, counts one request against a
- * key in the same shared table every other limiter here uses. The service
- * keeps its own in-memory count, which each worker has to itself: with four
- * workers a limit of ten a minute is forty. Asking here makes it ten for the
- * user whichever worker answers, and survives a restart.
+ * Internal routes for the Python chat service: saving exchanges and shared
+ * rate limiting. Needs CHAT_SERVICE_SECRET (32+), otherwise 404.
  */
 
 import type { Express, Request, Response } from "express";
@@ -92,12 +74,7 @@ const rateBody = z.object({
   windowSeconds: z.number().int().min(1).max(3600),
 });
 
-/**
- * One limiter per (limit, window) the service asks for. They share a table name,
- * so the count is the same row whichever instance answers; the instances only
- * differ in the numbers they apply, and the service sends the same two always.
- * The parameters are range-checked above, so the map cannot grow without bound.
- */
+/** One limiter per (limit, window); parameters are range-checked. */
 const limiters = new Map<string, RateLimiter>();
 
 function limiterFor(limit: number, windowSeconds: number): RateLimiter {

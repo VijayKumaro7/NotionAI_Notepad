@@ -1,16 +1,6 @@
 /**
- * Minting a signed-in session, in one place.
- *
- * Every way into the app ends here: the Manus portal callback, email and
- * password, and Google. That is deliberate. The two-step verification gate is
- * one `if`, and if each sign-in path had its own copy, adding a fourth would
- * mean remembering to write it again — a second factor that guards two doors
- * out of three is not a second factor.
- *
- * The same argument now covers two more things this file does for everyone:
- * the session is recorded in the store, so it can be listed and revoked, and
- * the sign-in is written to the audit log. Both are one line here and would be
- * three copies of one line anywhere else.
+ * Every sign-in method ends here, so 2FA, session records and auditing
+ * apply to all.
  */
 
 import type { Request, Response } from "express";
@@ -35,15 +25,7 @@ export type SignedInUser = {
   name: string | null;
 };
 
-/**
- * Raised when a session cannot be recorded.
- *
- * Signing in already needs the database — the account is read from it — so
- * this is not a new dependency, but it is a new reason to refuse. The
- * alternative would be issuing a cookie with no row behind it, which
- * authenticateRequest refuses anyway and which nothing could ever revoke.
- * Failing at the door beats handing out a key to a lock that is not there.
- */
+/** Refuse rather than issue an unrevocable cookie. */
 export class SessionUnavailableError extends Error {
   constructor() {
     super("Sessions are unavailable on this server right now.");
@@ -51,12 +33,7 @@ export class SessionUnavailableError extends Error {
   }
 }
 
-/**
- * Put a session cookie on the response and say where the browser should land.
- *
- * Returns the destination rather than redirecting, because the tRPC procedures
- * need the same decision without an HTTP redirect.
- */
+/** Returns the destination instead of redirecting. */
 export async function establishSession(
   req: Request,
   res: Response,
@@ -106,14 +83,7 @@ export async function establishSession(
   };
 }
 
-/**
- * Promote a half-signed-in session to a real one, with a new secret.
- *
- * Rotating rather than reusing is what stops session fixation: the value that
- * was in the browser while the second factor was outstanding — which may have
- * been planted there, or read off a shared machine — is not the value that ends
- * up authenticating anything.
- */
+/** Rotate on promotion, against session fixation. */
 export async function completeSecondFactor(
   req: Request,
   res: Response,
@@ -140,16 +110,7 @@ export async function completeSecondFactor(
   });
 }
 
-/**
- * Replace the cookie on the response with a freshly rotated session.
- *
- * Used after a password change: every other session on the account is revoked,
- * and the one in hand gets a new secret so that even a copy of this cookie
- * taken beforehand stops working. Silently does nothing when there is no live
- * session to rotate — the caller has already changed the password by then, and
- * failing at this point would report a change that did happen as one that did
- * not.
- */
+/** Rotate after a password change; does nothing without a live session. */
 export async function rotateCurrentSession(
   req: Request,
   res: Response,
@@ -176,15 +137,7 @@ export async function rotateCurrentSession(
   });
 }
 
-/**
- * End the session this request arrived on, and clear the cookie.
- *
- * Both halves, in that order. Clearing the cookie alone was what signing out
- * used to mean: it asks the browser in front of us to forget the token and does
- * nothing whatsoever about a copy of it anywhere else. Revoking first means the
- * token is dead even if the clear is ignored, lost, or arrives at a browser
- * that is not the one holding the copy that matters.
- */
+/** Revoke, then clear the cookie. */
 export async function endSession(
   req: Request,
   res: Response,
@@ -213,14 +166,7 @@ export async function currentSessionId(req: Request): Promise<string | null> {
   return session?.sid ?? null;
 }
 
-/**
- * The row id of the session this request arrived on.
- *
- * What the session list needs in order to mark one entry "this device". It is
- * the row id rather than the sid, because the row id is the only one of the two
- * that is safe to send to a browser: it names a session without being the
- * secret that opens it.
- */
+/** The row id, safe to send to the browser. */
 export async function currentSessionRowId(
   req: Request
 ): Promise<number | null> {

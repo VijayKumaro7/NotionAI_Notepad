@@ -21,10 +21,7 @@ describe("createInFlight", () => {
   });
 
   it("disowns what it abandons, not only aborts it", () => {
-    // The rule the components kept missing. Aborting asks the network to
-    // stop; it does not recall a reply already on its way. Unless the attempt
-    // is let go of as well, that reply arrives while still being the current
-    // one, and gets used — which is the whole bug.
+    // Abandon as well as abort, or a late reply is used.
     const inFlight = createInFlight();
     const attempt = inFlight.start();
 
@@ -77,13 +74,7 @@ describe("createInFlight", () => {
 });
 
 describe("the race a panel has to survive", () => {
-  /**
-   * What the components actually do, with the request replaced by a promise
-   * whose timing the test controls. `resolve` standing in for a reply that was
-   * already on its way is the case a browser cannot be made to produce
-   * reliably — aborting a real request usually does cancel it, which is why
-   * this went unnoticed.
-   */
+  /** Controlled promises stand in for late replies. */
   const panel = () => {
     const inFlight = createInFlight();
     const applied: string[] = [];

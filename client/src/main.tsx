@@ -18,12 +18,8 @@ const redirectToLoginIfUnauthorized = (error: unknown) => {
 
   if (!isUnauthorized) return;
 
-  // /login rather than straight out to the OAuth portal. The portal is a
-  // one-way trip that cannot say why it happened, and it is the wrong
-  // destination for someone halfway through two-step verification — every
-  // protected call fails for them by design, and bouncing them out would
-  // restart the sign-in they are in the middle of. /login reads the cookie and
-  // shows whichever step they are actually on.
+  // Go to /login, not the OAuth portal, so a pending second factor is not
+  // restarted.
   if (window.location.pathname === "/login") return;
 
   window.location.href = "/login";
