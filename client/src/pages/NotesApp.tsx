@@ -563,7 +563,12 @@ export default function NotesApp() {
       toast("Note moved to Recently Deleted", {
         action: {
           label: "Undo",
-          onClick: () => void restoreDeletedNote(noteId),
+          // restoreDeletedNote already reports a failure through `problem`
+          // (which NotesApp turns into its own toast); this just keeps that
+          // rejection from being unhandled.
+          onClick: () => {
+            restoreDeletedNote(noteId).catch(() => {});
+          },
         },
       });
     },

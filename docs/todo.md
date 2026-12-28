@@ -1374,3 +1374,47 @@ lastBackupAt` — the failure is genuinely about the current newest
       the age check" always the right downgrade? Not pursued, since the
       current fix only needed to stop a false positive, not add a new
       positive signal
+
+## An Undo Button That Could Fail With Nobody Told
+
+- [x] A parallel session's "Offer Undo after deleting a note" landed on
+      `main` while this branch was mid-round (merged in cleanly). Its Undo
+      action, in `NotesApp.tsx`'s `deleteNoteWithUndo`, called
+      `restoreDeletedNote(noteId)` with a bare `void`, discarding the
+      promise
+- [x] `restoreDeletedNote` is written to throw on failure deliberately —
+      every other caller (`RecentlyDeleted.tsx`'s own Restore button, the
+      Version History restore callback) wraps it in `try`/`catch` and shows
+      its own `toast.error`. The Undo button was the one caller that did
+      not, so a failed restore produced an unhandled promise rejection and,
+      worse, _nothing visible_ to say Undo had not worked — the deleted
+      note just stayed deleted with no further explanation from this call
+      site
+- [x] Concretely reachable, not just theoretical: `restoreNote` in
+      `lib/storage.ts` rejects with "Deleted note not found" whenever the
+      note is no longer in the bin at the moment it is called — which
+      happens on a second click of the same Undo button (the toast's action
+      button is not disabled or removed after use, so a double click, or a
+      slow first click with the toast still showing, fires
+      `restoreDeletedNote` twice; the first succeeds and removes the row
+      from the bin, so the second always fails)
+- [x] Fixed with a one-line `.catch(() => {})` on the Undo button's call,
+      not a new toast of its own: `restoreDeletedNote`'s existing `catch`
+      block already calls `setProblem` before it rethrows, and `NotesApp`'s
+      own effect already turns a non-null `problem` into `toast.error`. A
+      second explicit toast here would have doubled up with that existing
+      one (confirmed this double-toast already exists, latently, in
+      `RecentlyDeleted.tsx`'s own Restore button for the same reason — left
+      alone as pre-existing and out of scope); the fix only needed to stop
+      the rejection from being unhandled, not add new user-facing text
+- [x] Prove it: a new e2e test fires two native `click()`s on the Undo
+      button in one `evaluate` call (so React cannot remove the button
+      between them), and asserts no `pageerror` fires. Confirmed it fails
+      against the pre-fix `onClick` with the exact predicted console error
+      (`Error: Deleted note not found`) by reverting the `.catch` and
+      rebuilding, then restored the fix and reran — passes, alongside the
+      existing single-click Undo test and the full 32-test e2e suite
+- [ ] The existing double-toast in `RecentlyDeleted.tsx`'s Restore button
+      (one from its own `catch`, one from the hook's `problem` effect) was
+      found while reasoning about this fix but is pre-existing, cosmetic
+      (extra noise, not wrong information) and out of scope for this round

@@ -611,3 +611,33 @@ test("deleting a note offers an Undo that brings it back", async ({ page }) => {
   await page.getByRole("button", { name: "Undo" }).click();
   await expect(row).toHaveCount(1);
 });
+
+test("clicking Undo twice does not crash the page", async ({ page }) => {
+  // The toast's Undo button is not disabled after use, so a second click
+  // (a double click, or the toast still showing) restores a note that is no
+  // longer in the bin: restoreNote rejects with "Deleted note not found",
+  // and nothing on this button caught that rejection.
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(String(error)));
+
+  await openLocalWorkspace(page);
+  await createBlankNote(page);
+
+  const row = page.locator('div[class*="cursor-pointer"]', {
+    hasText: "Blank Note",
+  });
+  await row.hover();
+  await row.getByRole("button", { name: /^Delete Blank Note/ }).click();
+  await expect(row).toHaveCount(0);
+
+  // Two native clicks in one tick, before React can remove the toast in
+  // response to the first.
+  const undo = page.getByRole("button", { name: "Undo" });
+  await undo.evaluate(el => {
+    (el as HTMLElement).click();
+    (el as HTMLElement).click();
+  });
+
+  await expect(row).toHaveCount(1);
+  expect(errors).toEqual([]);
+});
