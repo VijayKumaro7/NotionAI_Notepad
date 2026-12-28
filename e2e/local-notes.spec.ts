@@ -641,3 +641,75 @@ test("clicking Undo twice does not crash the page", async ({ page }) => {
   await expect(row).toHaveCount(1);
   expect(errors).toEqual([]);
 });
+
+test("a tag added to a note shows up in the sidebar, survives a reload and can be removed", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  await createBlankNote(page);
+
+  const box = page.getByRole("combobox", { name: "Add a tag" });
+  await box.fill("#ideas");
+  await box.press("Enter");
+  await expect(
+    page.getByRole("button", { name: "Remove tag ideas" })
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Tags" }).click();
+  await expect(page.getByRole("button", { name: "#ideas" })).toBeVisible({
+    timeout: 5000,
+  });
+
+  await page.reload({ waitUntil: "networkidle" });
+  await noteRow(page, "Blank Note").first().click();
+  await expect(
+    page.getByRole("button", { name: "Remove tag ideas" })
+  ).toBeVisible();
+
+  await page.getByRole("button", { name: "Remove tag ideas" }).click();
+  await expect(
+    page.getByRole("button", { name: "Remove tag ideas" })
+  ).toHaveCount(0);
+});
+
+test("notes sharing a name are numbered, tags show counts, and a tag can be renamed", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+
+  const useTemplate = async (template: string) => {
+    await page
+      .getByRole("button", { name: "New note from a template" })
+      .click();
+    await page
+      .locator(".card-premium", { hasText: template })
+      .first()
+      .getByRole("button", { name: "Use Template" })
+      .click();
+    await editorTextarea(page).waitFor({ state: "visible" });
+  };
+  await useTemplate("Meeting Notes");
+  await useTemplate("Meeting Notes");
+
+  await expect(noteRow(page, "Meeting Notes 2").first()).toBeVisible();
+
+  await page.getByRole("button", { name: "Tags" }).click();
+  await expect(page.getByRole("button", { name: "#work 2" })).toBeVisible({
+    timeout: 5000,
+  });
+
+  await page.getByRole("button", { name: "#work 2" }).click();
+  await page.getByRole("button", { name: "Rename" }).click();
+  const box = page.getByRole("textbox", { name: "New name for tag work" });
+  await box.fill("office");
+  await box.press("Enter");
+
+  await expect(page.getByRole("button", { name: "#office 2" })).toBeVisible({
+    timeout: 5000,
+  });
+  await expect(page.getByRole("button", { name: /^#work/ })).toHaveCount(0);
+
+  await page.reload({ waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Tags" }).click();
+  await expect(page.getByRole("button", { name: "#office 2" })).toBeVisible();
+});
