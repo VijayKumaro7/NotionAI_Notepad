@@ -1,6 +1,10 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
+import { toast } from "sonner";
 import { NoteTags } from "./NoteTags";
+import { MAX_TAGS } from "@/lib/noteTags";
+
+vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 
 function setup(tags: string[] = [], noteId = "n1", suggestions: string[] = []) {
   const onChange = vi.fn();
@@ -50,6 +54,26 @@ describe("NoteTags", () => {
     fireEvent.keyDown(box(), { key: "Enter" });
 
     expect(onChange).not.toHaveBeenCalled();
+  });
+
+  it("says so when a pasted list has more tags than fit", () => {
+    const atLimit = Array.from({ length: MAX_TAGS - 1 }, (_, i) => `t${i}`);
+    const { onChange, box } = setup(atLimit);
+    // One of these fits (reaching the limit); the other does not.
+    fireEvent.change(box(), { target: { value: "new1, new2, " } });
+
+    expect(onChange).toHaveBeenCalledWith([...atLimit, "new1"]);
+    expect(toast.error).toHaveBeenCalledWith(
+      `A note can have up to ${MAX_TAGS} tags.`
+    );
+  });
+
+  it("does not warn when everything typed fits, or is just a duplicate", () => {
+    const { onChange, box } = setup(["Work"]);
+    fireEvent.change(box(), { target: { value: "work, ideas, " } });
+
+    expect(onChange).toHaveBeenCalledWith(["Work", "ideas"]);
+    expect(toast.error).not.toHaveBeenCalled();
   });
 
   it("removes a tag from its own button", () => {

@@ -1,7 +1,14 @@
 import { useEffect, useId, useState } from "react";
 import { X } from "lucide-react";
+import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
-import { MAX_TAGS, MAX_TAG_LENGTH, addTag, removeTag } from "@/lib/noteTags";
+import {
+  MAX_TAGS,
+  MAX_TAG_LENGTH,
+  addTag,
+  cleanTag,
+  removeTag,
+} from "@/lib/noteTags";
 
 interface NoteTagsProps {
   noteId: string;
@@ -25,10 +32,21 @@ export function NoteTags({
   // What was being typed belongs to the note it was typed for.
   useEffect(() => setDraft(""), [noteId]);
 
-  // Several entries at once (a pasted "a, b") build on each other, not on `tags`.
+  // Several entries at once (a pasted "a, b") build on each other, not on
+  // `tags`. A real, new tag that still doesn't fit is dropped by the limit,
+  // not by being empty or a duplicate — that's the one case worth saying so.
   const commit = (...entries: string[]) => {
-    const next = entries.reduce(addTag, tags);
+    let next = tags;
+    let droppedByLimit = false;
+    for (const entry of entries) {
+      const before = next;
+      next = addTag(next, entry);
+      if (next === before && before.length >= MAX_TAGS && cleanTag(entry)) {
+        droppedByLimit = true;
+      }
+    }
     if (next !== tags) onChange(next);
+    if (droppedByLimit) toast.error(`A note can have up to ${MAX_TAGS} tags.`);
   };
 
   return (

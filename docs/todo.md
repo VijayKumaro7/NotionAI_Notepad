@@ -1502,3 +1502,51 @@ lastBackupAt` — the failure is genuinely about the current newest
 - [ ] Not checked against a real sync push to a real server: reasoned from
       how JSON/UTF-8 encodes a lone surrogate (as U+FFFD, per spec), not
       observed over the wire, since this sandbox has no database
+
+## A Pasted Tag List That Overflowed The Limit In Silence
+
+- [x] A forked investigation of `CollaboratorsPanel.tsx` (not yet read
+      closely this session) raised a real-looking mechanism — every
+      mutation's `onSuccess` calls `refresh()`, which closes over `noteId`
+      from the render it runs in, and TanStack Query v5's `useMutation`
+      re-syncs its options to the latest render in a `useEffect` (confirmed
+      by reading the installed `@tanstack/react-query` source), so a
+      mutation that settles after a note switch could invalidate the wrong
+      note's lists. Checked for a live repro and could not find one: the
+      only thing that could move `currentNote.id` to a _different_ note
+      while `ShareModal`/`CollaboratorsPanel` stays mounted would be
+      clicking a different sidebar row, and a Playwright check confirmed
+      Radix's modal `Dialog` overlay blocks that click entirely (the row's
+      own click handler never fires while the dialog is open); no keyboard
+      shortcut switches notes either, and `resolveOpenNote` never changes
+      the open note's id. Documented, not fixed, for the same reason the
+      `SharedNoteView` ref-reset gap and the `DemoExpiredDialog` edge case
+      were left alone in earlier rounds: real mechanism, no reachable path
+      today
+- [x] Found instead, while re-reading `NoteTags.tsx` for anything the
+      rename-box and surrogate-pair fixes might have missed: pasting a
+      comma-separated list into the tag box builds on `tags` one entry at a
+      time (`commit`), and `addTag` silently returns the same array once
+      `tags.length >= MAX_TAGS` (50) — so a paste that pushes past the
+      limit adds what fits and drops the rest with nothing to say so. The
+      same silent-partial-success shape this codebase has fixed repeatedly
+      elsewhere (a reorder whose write fails, a restore that silently does
+      nothing), just reached through a paste instead of a storage failure
+- [x] Concretely reachable: a note already near 50 tags, pasting a
+      longer list (copied from another note, a spreadsheet column, a
+      project's full label set) silently keeps only as many as fit
+- [x] Fixed in `commit`: walk the pasted entries one at a time instead of a
+      bare `reduce`, and note when a non-empty, non-duplicate entry was
+      rejected specifically because the list was already at the limit
+      (rather than because it was blank or already there, neither of which
+      deserves a complaint) — then one `toast.error` names the limit
+- [x] Prove it: two new `NoteTags.test.tsx` cases — pasting past the limit
+      toasts and still adds what fits, pasting a mix of a duplicate and a
+      genuinely new tag that both fit toasts nothing. The first fails
+      against the pre-fix `commit` (confirmed by reverting and rerunning:
+      the tags are still added correctly, only the missing toast fails),
+      restored and reran clean alongside the rest of `NoteTags.test.tsx`,
+      `pnpm check`, the full `pnpm test` (3204 passed) and `pnpm build`
+- [ ] Not seen in a real browser: this is one component test among several
+      for this file, matching how the box's other behaviour (add, remove,
+      blur-saves) is already tested, not through `pnpm test:e2e`
