@@ -3,6 +3,7 @@ import { Folder, Note } from "@/lib/storage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  FolderInput,
   FolderPlus,
   FileText,
   ChevronDown,
@@ -21,7 +22,11 @@ import {
   getFolderDropIntent,
   isValidDrop,
 } from "@/lib/dragDropUtils";
-import { childFolders, rootFolders as topLevelFolders } from "@/lib/folderTree";
+import {
+  childFolders,
+  folderChoices,
+  rootFolders as topLevelFolders,
+} from "@/lib/folderTree";
 import { readExpandedFolders, writeExpandedFolders } from "@/lib/sidebarState";
 import { noteTitle } from "@/lib/noteTitle";
 
@@ -76,6 +81,8 @@ export function Sidebar({
   onShowRecentlyDeleted,
 }: SidebarProps) {
   const [showTags, setShowTags] = useState(false);
+  // The note whose "move to folder" list is open.
+  const [movingNoteId, setMovingNoteId] = useState<string | null>(null);
   const [renamingTag, setRenamingTag] = useState<string | null>(null);
   const [tagDraft, setTagDraft] = useState("");
 
@@ -250,6 +257,58 @@ export function Sidebar({
   // Orphans included: a folder whose parent was deleted has to be drawn
   // somewhere, or it and its notes are simply gone from view. See folderTree.
   const rootFolders = useMemo(() => topLevelFolders(folders), [folders]);
+
+  // The way to file a note without dragging, for touch and keyboard.
+  const renderMoveControl = (note: Note) => {
+    const label = noteTitle(note.title);
+    if (movingNoteId === note.id) {
+      return (
+        <select
+          autoFocus
+          value={note.folderId}
+          aria-label={`Move ${label} to folder`}
+          className="h-6 max-w-[8rem] rounded border border-border bg-background text-xs"
+          onClick={e => e.stopPropagation()}
+          onBlur={() => setMovingNoteId(null)}
+          onKeyDown={e => {
+            if (e.key === "Escape") setMovingNoteId(null);
+          }}
+          onChange={async e => {
+            const target = e.target.value;
+            setMovingNoteId(null);
+            if (target === note.folderId) return;
+            await moveNoteToNewFolder(
+              note.id,
+              target,
+              sortedFolderNotes(target).length
+            );
+            setExpandedFolders(prev => new Set(prev).add(target));
+          }}
+        >
+          {folderChoices(folders).map(choice => (
+            <option key={choice.id} value={choice.id}>
+              {"\u00a0\u00a0".repeat(choice.depth)}
+              {choice.name}
+            </option>
+          ))}
+        </select>
+      );
+    }
+    return (
+      <Button
+        size="sm"
+        variant="ghost"
+        onClick={e => {
+          e.stopPropagation();
+          setMovingNoteId(note.id);
+        }}
+        aria-label={`Move ${label} to a folder`}
+        className="h-5 w-5 p-0"
+      >
+        <FolderInput className="w-3 h-3" />
+      </Button>
+    );
+  };
 
   // Drag handlers for notes
   const handleNoteDragStart = useCallback(
@@ -708,6 +767,8 @@ export function Sidebar({
                         >
                           {noteTitle(note.title)}
                         </span>
+                        {(isRevealed(note.id) || movingNoteId === note.id) &&
+                          renderMoveControl(note)}
                         {isRevealed(note.id) && (
                           <Button
                             size="sm"
@@ -877,6 +938,8 @@ export function Sidebar({
                       </p>
                     )}
                   </div>
+                  {(isRevealed(note.id) || movingNoteId === note.id) &&
+                    renderMoveControl(note)}
                   {isRevealed(note.id) && (
                     <Button
                       size="sm"
