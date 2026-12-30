@@ -3,6 +3,7 @@ import type { Folder, Note } from "./storage";
 import {
   childFolders,
   descendantIds,
+  folderChoices,
   promoteChildren,
   reparentNotes,
   rootFolders,
@@ -157,5 +158,31 @@ describe("reparentNotes", () => {
   it("stamps updatedAt on every note it moves", () => {
     const [moved] = reparentNotes([note("a", "deleted")], "deleted", "root");
     expect(moved.updatedAt).toBeGreaterThan(0);
+  });
+});
+
+describe("folderChoices", () => {
+  const f = folder;
+
+  it("lists folders in tree order with their depth", () => {
+    const folders = [
+      f("b", null, 1),
+      f("a2", "a", 1),
+      f("a", null, 0),
+      f("a1", "a", 0),
+    ];
+
+    expect(folderChoices(folders).map(c => `${c.depth}${c.id}`)).toEqual([
+      "0a",
+      "1a1",
+      "1a2",
+      "0b",
+    ]);
+  });
+
+  it("lists a folder inside a loop once", () => {
+    const loop = [f("x", "y", 0), f("y", "x", 0)];
+
+    expect(folderChoices(loop).length).toBeLessThanOrEqual(2);
   });
 });

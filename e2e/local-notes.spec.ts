@@ -633,3 +633,83 @@ test("notes sharing a name are numbered, tags show counts, and a tag can be rena
   await page.getByRole("button", { name: "Tags" }).click();
   await expect(page.getByRole("button", { name: "#office 2" })).toBeVisible();
 });
+
+test("a note dragged to another folder while open stays there after it is edited", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  const sidebar = page.locator(".w-64");
+
+  for (const name of ["Alpha", "Beta"]) {
+    await page.getByRole("button", { name: "New Folder" }).click();
+    await page.getByPlaceholder("Folder name…").fill(name);
+    await page.keyboard.press("Enter");
+  }
+  await sidebar.getByText("Alpha", { exact: true }).hover();
+  await page.getByRole("button", { name: "New note in Alpha" }).click();
+  await editorTextarea(page).waitFor({ state: "visible" });
+  await page.locator('input[placeholder="Note title…"]').fill("Mover");
+  await editorTextarea(page).fill("first");
+  // Content is encrypted at rest; wait out the autosave instead.
+  await expect.poll(async () => (await readStoredNotes(page)).length).toBe(1);
+  await page.waitForTimeout(2500);
+
+  await page
+    .locator('div[draggable="true"]', { hasText: "Mover" })
+    .first()
+    .dragTo(page.locator('div[draggable="true"]', { hasText: "Beta" }).first());
+  const betaId = (await readStoredFolders(page)).find(
+    f => f.name === "Beta"
+  )!.id;
+  await expect
+    .poll(async () => (await readStoredNotes(page))[0]?.folderId)
+    .toBe(betaId);
+
+  // The edit that used to carry the old folder back.
+  const savedAt = (await readStoredNotes(page))[0].updatedAt;
+  await editorTextarea(page).fill("edited after the move");
+  await expect
+    .poll(async () => (await readStoredNotes(page))[0]?.updatedAt)
+    .toBeGreaterThan(savedAt);
+  expect((await readStoredNotes(page))[0].folderId).toBe(betaId);
+});
+
+test("a note can be moved to another folder from its row, without dragging", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  const sidebar = page.locator(".w-64");
+
+  for (const name of ["Alpha", "Beta"]) {
+    await page.getByRole("button", { name: "New Folder" }).click();
+    await page.getByPlaceholder("Folder name…").fill(name);
+    await page.keyboard.press("Enter");
+  }
+  await sidebar.getByText("Alpha", { exact: true }).hover();
+  await page.getByRole("button", { name: "New note in Alpha" }).click();
+  await editorTextarea(page).waitFor({ state: "visible" });
+  await page.locator('input[placeholder="Note title…"]').fill("Mover");
+  await expect.poll(async () => (await readStoredNotes(page)).length).toBe(1);
+  await page.waitForTimeout(2500);
+
+  await noteRow(page, "Mover").first().hover();
+  await page.getByRole("button", { name: "Move Mover to a folder" }).click();
+  await page
+    .getByRole("combobox", { name: "Move Mover to folder" })
+    .selectOption({ label: "Beta" });
+
+  const betaId = (await readStoredFolders(page)).find(
+    f => f.name === "Beta"
+  )!.id;
+  await expect
+    .poll(async () => (await readStoredNotes(page))[0]?.folderId)
+    .toBe(betaId);
+
+  // It is still the open note: the next edit must not file it back.
+  const savedAt = (await readStoredNotes(page))[0].updatedAt;
+  await editorTextarea(page).fill("typed after the move");
+  await expect
+    .poll(async () => (await readStoredNotes(page))[0]?.updatedAt)
+    .toBeGreaterThan(savedAt);
+  expect((await readStoredNotes(page))[0].folderId).toBe(betaId);
+});

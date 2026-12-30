@@ -685,6 +685,27 @@ export function useNotes() {
     []
   );
 
+  /**
+   * The sidebar saved moved or reordered notes itself. The open note is a
+   * separate copy, so give it the new place or its next save puts it back.
+   */
+  const replaceNotes = useCallback((next: Note[]) => {
+    setNotes(next);
+    const open = currentNoteRef.current;
+    const placed = open && next.find(n => n.id === open.id);
+    if (
+      open &&
+      placed &&
+      (placed.folderId !== open.folderId || placed.order !== open.order)
+    ) {
+      setCurrentNote({
+        ...open,
+        folderId: placed.folderId,
+        order: placed.order,
+      });
+    }
+  }, []);
+
   // Load note by ID
   const loadNote = useCallback(
     async (noteId: string) => {
@@ -1177,6 +1198,7 @@ export function useNotes() {
     renameTag,
     activeTagFilter,
     setNotes,
+    replaceNotes,
     setFolders,
     createNote,
     updateCurrentNote,
