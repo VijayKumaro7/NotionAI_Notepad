@@ -260,6 +260,13 @@ export function Sidebar({
   // somewhere, or it and its notes are simply gone from view. See folderTree.
   const rootFolders = useMemo(() => topLevelFolders(folders), [folders]);
 
+  // Closing the list removes the focused select; put keyboard focus back on
+  // the row it came from instead of the top of the page.
+  const refocus = (selector: string) =>
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>(selector)?.focus()
+    );
+
   // The way to file a note without dragging, for touch and keyboard.
   const renderMoveControl = (note: Note) => {
     const label = noteTitle(note.title);
@@ -273,18 +280,25 @@ export function Sidebar({
           onClick={e => e.stopPropagation()}
           onBlur={() => setMovingNoteId(null)}
           onKeyDown={e => {
-            if (e.key === "Escape") setMovingNoteId(null);
+            if (e.key === "Escape") {
+              setMovingNoteId(null);
+              refocus(`[data-note-row="${note.id}"]`);
+            }
           }}
           onChange={async e => {
             const target = e.target.value;
             setMovingNoteId(null);
-            if (target === note.folderId) return;
+            if (target === note.folderId) {
+              refocus(`[data-note-row="${note.id}"]`);
+              return;
+            }
             await moveNoteToNewFolder(
               note.id,
               target,
               sortedFolderNotes(target).length
             );
             setExpandedFolders(prev => new Set(prev).add(target));
+            refocus(`[data-note-row="${note.id}"]`);
           }}
         >
           {folderChoices(folders).map(choice => (
@@ -325,17 +339,24 @@ export function Sidebar({
           onClick={e => e.stopPropagation()}
           onBlur={() => setMovingFolderId(null)}
           onKeyDown={e => {
-            if (e.key === "Escape") setMovingFolderId(null);
+            if (e.key === "Escape") {
+              setMovingFolderId(null);
+              refocus(`[data-folder-toggle="${folder.id}"]`);
+            }
           }}
           onChange={async e => {
             const target = e.target.value === "" ? null : e.target.value;
             setMovingFolderId(null);
-            if (target === folder.parentId) return;
+            if (target === folder.parentId) {
+              refocus(`[data-folder-toggle="${folder.id}"]`);
+              return;
+            }
             const siblings = childFolders(folders, target).filter(
               f => f.id !== folder.id
             );
             await moveFolder(folder.id, target, siblings.length);
             if (target) setExpandedFolders(prev => new Set(prev).add(target));
+            refocus(`[data-folder-toggle="${folder.id}"]`);
           }}
         >
           <option value="">Top level</option>
@@ -640,6 +661,7 @@ export function Sidebar({
             variant="ghost"
             onClick={() => toggleFolder(folder.id)}
             aria-expanded={isExpanded}
+            data-folder-toggle={folder.id}
             aria-label={`${isExpanded ? "Collapse" : "Expand"} ${folder.name}`}
             className="h-6 w-6 p-0 hover:bg-muted/50"
           >
@@ -822,6 +844,7 @@ export function Sidebar({
                         <span
                           role="button"
                           tabIndex={0}
+                          data-note-row={note.id}
                           onKeyDown={activateOnKey(() => onSelectNote(note))}
                           className="text-sm truncate flex-1 min-w-0 font-medium focus-visible:outline-none"
                           title={noteTitle(note.title)}
@@ -984,6 +1007,7 @@ export function Sidebar({
                   <div
                     role="button"
                     tabIndex={0}
+                    data-note-row={note.id}
                     onKeyDown={activateOnKey(() => onSelectNote(note))}
                     className="flex-1 min-w-0 focus-visible:outline-none"
                   >
