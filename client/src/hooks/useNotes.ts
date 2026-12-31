@@ -834,7 +834,12 @@ export function useNotes() {
     async (name: string, parentId: string | null = null) => {
       const newFolder: Folder = {
         id: nanoid(),
-        name,
+        name: uniqueTitle(
+          name.trim(),
+          foldersRef.current
+            .filter(f => f.parentId === parentId)
+            .map(f => f.name)
+        ),
         parentId,
         createdAt: Date.now(),
         updatedAt: Date.now(),
@@ -862,6 +867,17 @@ export function useNotes() {
         const folder = await getFolder(folderId);
         if (folder) {
           const updated = { ...folder, ...updates, updatedAt: Date.now() };
+          // A rename keeps names apart among siblings, as a new folder does.
+          if (updates.name !== undefined) {
+            updated.name = uniqueTitle(
+              updates.name.trim(),
+              foldersRef.current
+                .filter(
+                  f => f.parentId === folder.parentId && f.id !== folderId
+                )
+                .map(f => f.name)
+            );
+          }
           await saveFolder(updated);
           setFolders(prev => prev.map(f => (f.id === folderId ? updated : f)));
         }

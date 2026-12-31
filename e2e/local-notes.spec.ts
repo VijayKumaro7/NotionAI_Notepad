@@ -774,3 +774,26 @@ test("a long folder name leaves every folder action inside the sidebar", async (
     expect(box.x + box.width, label).toBeLessThanOrEqual(edge.x + edge.width);
   }
 });
+
+test("a second folder with the same name is numbered, and a rename onto a name is too", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  const sidebar = page.locator(".w-64");
+
+  for (const name of ["Projects", "Projects", "Ideas"]) {
+    await page.getByRole("button", { name: "New Folder" }).click();
+    await page.getByPlaceholder("Folder name…").fill(name);
+    await page.keyboard.press("Enter");
+  }
+  await expect(sidebar.getByText("Projects 2", { exact: true })).toBeVisible();
+
+  await sidebar.getByText("Ideas", { exact: true }).hover();
+  await page.getByRole("button", { name: "Rename folder Ideas" }).click();
+  const box = page.getByRole("textbox", { name: "Folder name for Ideas" });
+  await box.fill("Projects");
+  await box.press("Enter");
+
+  await expect(sidebar.getByText("Projects 3", { exact: true })).toBeVisible();
+  await expect(sidebar.getByText("Ideas", { exact: true })).toHaveCount(0);
+});
