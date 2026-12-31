@@ -149,7 +149,7 @@ This file holds rules, not history. Put the story of a bug in the commit message
 - Restoring a version checks it belongs to the note.
 - Deleting a folder moves its notes and subfolders up; write moves before deleting.
 - The sidebar hands moved or reordered notes to `replaceNotes`, which also updates the open note's copy.
-- A note or folder moves by drag or by its row's move list (`renderMoveControl`, `renderFolderMoveControl`), for touch and keyboard; both go through `moveNoteToNewFolder` / `moveFolder`, and a folder is never offered itself or its descendants.
+- A note or folder moves by drag or by its row's move list (`renderMoveControl`, `renderFolderMoveControl`), for touch and keyboard; both go through `moveNoteToNewFolder` / `moveFolder`, and a folder is never offered itself or its descendants. Closing a move list returns focus to its row (`refocus`).
 - Permanently deleting a note deletes its version history, only if it is still in the bin.
 
 - **A held chord runs its shortcut once (`useKeyboardShortcuts`).** The hook ignores `event.repeat` after calling `preventDefault`, so holding Ctrl+N makes one note, not one per key repeat.

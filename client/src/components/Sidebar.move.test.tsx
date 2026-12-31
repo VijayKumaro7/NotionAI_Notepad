@@ -161,3 +161,51 @@ describe("move a folder", () => {
     expect(offered).toEqual(["Top level", "Beta"]);
   });
 });
+
+describe("keyboard focus after the list closes", () => {
+  it("returns to the note's row on Escape", async () => {
+    render(<Sidebar {...props()} />);
+
+    await openMoveList();
+    fireEvent.keyDown(
+      screen.getByRole("combobox", { name: "Move Plan to folder" }),
+      { key: "Escape" }
+    );
+
+    await vi.waitFor(() =>
+      expect(document.activeElement?.getAttribute("data-note-row")).toBe("n1")
+    );
+  });
+
+  it("returns to the note's row after the note is moved", async () => {
+    render(<Sidebar {...props()} />);
+
+    await openMoveList();
+    fireEvent.change(
+      screen.getByRole("combobox", { name: "Move Plan to folder" }),
+      { target: { value: "b" } }
+    );
+
+    await vi.waitFor(() =>
+      expect(document.activeElement?.getAttribute("data-note-row")).toBe("n1")
+    );
+  });
+
+  it("returns to the folder's toggle on Escape", async () => {
+    render(<Sidebar {...props()} />);
+
+    const row = (await screen.findByText("Beta")).closest("[draggable]")!;
+    fireEvent.mouseEnter(row);
+    fireEvent.click(screen.getByRole("button", { name: "Move folder Beta" }));
+    fireEvent.keyDown(
+      screen.getByRole("combobox", { name: "Move folder Beta to" }),
+      { key: "Escape" }
+    );
+
+    await vi.waitFor(() =>
+      expect(document.activeElement?.getAttribute("data-folder-toggle")).toBe(
+        "b"
+      )
+    );
+  });
+});

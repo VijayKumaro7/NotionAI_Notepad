@@ -797,3 +797,25 @@ test("a second folder with the same name is numbered, and a rename onto a name i
   await expect(sidebar.getByText("Projects 3", { exact: true })).toBeVisible();
   await expect(sidebar.getByText("Ideas", { exact: true })).toHaveCount(0);
 });
+
+test("closing a note's move list with Escape leaves keyboard focus on that note", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  await createBlankNote(page);
+  await page.getByPlaceholder("Note title…").fill("Keeper");
+  await expect.poll(async () => (await readStoredNotes(page)).length).toBe(1);
+  await page.waitForTimeout(2500);
+
+  await page.locator("[data-note-row]", { hasText: "Keeper" }).first().focus();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("combobox", { name: "Move Keeper to folder" })
+  ).toBeFocused();
+
+  await page.keyboard.press("Escape");
+  await expect(
+    page.locator("[data-note-row]", { hasText: "Keeper" }).first()
+  ).toBeFocused();
+});
