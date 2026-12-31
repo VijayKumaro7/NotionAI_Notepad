@@ -116,7 +116,7 @@ This file holds rules, not history. Put the story of a bug in the commit message
 - Every rule in `index.css` belongs to a `@layer`, or it beats call-site utilities.
 - `.btn-notion*` and `.input-notion` are complete controls; `Input`, `Textarea` and `SelectTrigger` use `variant="notion"` rather than a layered class.
 - Headings in panels and dialogs need an explicit text size; the default is landing-page large.
-- Full-height shells use `h-dvh`, not `h-screen`. Nothing in a dialog may be wider than the dialog.
+- Full-height shells use `h-dvh`, not `h-screen`. Nothing in a dialog may be wider than the dialog. A row's name truncates (`min-w-0`) so its action buttons stay inside the sidebar.
 - Icon-only buttons and unlabelled inputs need an `aria-label`.
 - Each page calls `usePageTitle`; never put a note title in `document.title`.
 - Show a note's name with `noteTitle()` (also in exports); pluralise counts.
@@ -149,7 +149,7 @@ This file holds rules, not history. Put the story of a bug in the commit message
 - Restoring a version checks it belongs to the note.
 - Deleting a folder moves its notes and subfolders up; write moves before deleting.
 - The sidebar hands moved or reordered notes to `replaceNotes`, which also updates the open note's copy.
-- A note moves between folders by drag or by its row's "Move to a folder" list (`renderMoveControl`), for touch and keyboard; both go through `moveNoteToNewFolder`.
+- A note or folder moves by drag or by its row's move list (`renderMoveControl`, `renderFolderMoveControl`), for touch and keyboard; both go through `moveNoteToNewFolder` / `moveFolder`, and a folder is never offered itself or its descendants.
 - Permanently deleting a note deletes its version history, only if it is still in the bin.
 
 - **A held chord runs its shortcut once (`useKeyboardShortcuts`).** The hook ignores `event.repeat` after calling `preventDefault`, so holding Ctrl+N makes one note, not one per key repeat.
