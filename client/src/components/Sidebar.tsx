@@ -677,7 +677,7 @@ export function Sidebar({
             <>
               <div
                 onClick={() => toggleFolder(folder.id)}
-                className="flex items-center gap-2 flex-1 px-2 py-1 rounded-md hover:bg-muted/50 cursor-pointer transition-colors duration-200"
+                className="flex items-center gap-2 flex-1 min-w-0 px-2 py-1 rounded-md hover:bg-muted/50 cursor-pointer transition-colors duration-200"
               >
                 <FolderPlus className="w-4 h-4 text-accent flex-shrink-0" />
                 <span
@@ -689,7 +689,7 @@ export function Sidebar({
               </div>
               {(isHovered || movingFolderId === folder.id) && (
                 <div
-                  className={`flex gap-0.5 transition-opacity duration-200 ${
+                  className={`flex gap-0.5 shrink-0 transition-opacity duration-200 ${
                     movingFolderId === folder.id
                       ? "opacity-100"
                       : "opacity-0 group-hover:opacity-100"

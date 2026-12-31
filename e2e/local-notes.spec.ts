@@ -747,3 +747,30 @@ test("a folder can be moved inside another from its row, and stays there after a
   await page.reload({ waitUntil: "networkidle" });
   expect(await parentOfBeta()).toBe(true);
 });
+
+test("a long folder name leaves every folder action inside the sidebar", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  const sidebar = page.locator(".w-64");
+  const name = "Quarterly planning and review";
+
+  await page.getByRole("button", { name: "New Folder" }).click();
+  await page.getByPlaceholder("Folder name…").fill(name);
+  await page.keyboard.press("Enter");
+  await sidebar.getByText(name, { exact: true }).hover();
+
+  const edge = (await sidebar.first().boundingBox())!;
+  for (const label of [
+    `Rename folder ${name}`,
+    `Move folder ${name}`,
+    `Delete folder ${name}`,
+    `New folder inside ${name}`,
+    `New note in ${name}`,
+  ]) {
+    const box = (await page
+      .getByRole("button", { name: label })
+      .boundingBox())!;
+    expect(box.x + box.width, label).toBeLessThanOrEqual(edge.x + edge.width);
+  }
+});
