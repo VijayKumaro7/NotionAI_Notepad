@@ -134,7 +134,7 @@ This file holds rules, not history. Put the story of a bug in the commit message
 - A line prefix (heading, list, quote) on an empty first line goes on that line (`prefixLines`).
 - Deleting a note offers Undo (`deleteNoteWithUndo`); `removeNote` resolves whether it happened.
 - Tags are edited in `NoteTags` and cleaned by `lib/noteTags.ts` (no leading `#`, case-insensitive duplicates refused, server limits).
-- Renaming a tag (`renameTag`) rewrites and pushes every note that has it (bin included) and merges into an existing tag; a new note's name is made unique within its folder (`uniqueTitle`).
+- Renaming a tag (`renameTag`) rewrites and pushes every note that has it (bin included) and merges into an existing tag; a new note's name is made unique within its folder, and a folder's among its siblings, on create and rename (`uniqueTitle`).
 - PDF export can only draw Windows-1252; replace other characters and warn.
 
 ### Async work and state
