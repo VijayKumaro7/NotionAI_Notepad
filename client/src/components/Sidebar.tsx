@@ -267,6 +267,42 @@ export function Sidebar({
       document.querySelector<HTMLElement>(selector)?.focus()
     );
 
+  // Alt+Up / Alt+Down on a row nudges it one place, the keyboard's way to
+  // reorder; returns whether the key was one of those.
+  const nudgeDirection = (e: React.KeyboardEvent<HTMLElement>) => {
+    if (!e.altKey || e.target !== e.currentTarget) return 0;
+    if (e.key === "ArrowUp") return -1;
+    if (e.key === "ArrowDown") return 1;
+    return 0;
+  };
+
+  const nudgeNote = async (e: React.KeyboardEvent<HTMLElement>, note: Note) => {
+    const step = nudgeDirection(e);
+    if (step === 0) return;
+    e.preventDefault();
+    const siblings = sortedFolderNotes(note.folderId);
+    const from = siblings.findIndex(n => n.id === note.id);
+    const to = from + step;
+    if (from === -1 || to < 0 || to >= siblings.length) return;
+    await reorderNotesInFolder(note.folderId, from, to);
+    refocus(`[data-note-row="${note.id}"]`);
+  };
+
+  const nudgeFolder = async (
+    e: React.KeyboardEvent<HTMLElement>,
+    folder: Folder
+  ) => {
+    const step = nudgeDirection(e);
+    if (step === 0) return;
+    e.preventDefault();
+    const siblings = childFolders(folders, folder.parentId);
+    const from = siblings.findIndex(f => f.id === folder.id);
+    const to = from + step;
+    if (from === -1 || to < 0 || to >= siblings.length) return;
+    await moveFolder(folder.id, folder.parentId, to);
+    refocus(`[data-folder-toggle="${folder.id}"]`);
+  };
+
   // The way to file a note without dragging, for touch and keyboard.
   const renderMoveControl = (note: Note) => {
     const label = noteTitle(note.title);
@@ -662,6 +698,8 @@ export function Sidebar({
             onClick={() => toggleFolder(folder.id)}
             aria-expanded={isExpanded}
             data-folder-toggle={folder.id}
+            aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+            onKeyDown={e => void nudgeFolder(e, folder)}
             aria-label={`${isExpanded ? "Collapse" : "Expand"} ${folder.name}`}
             className="h-6 w-6 p-0 hover:bg-muted/50"
           >
@@ -845,7 +883,11 @@ export function Sidebar({
                           role="button"
                           tabIndex={0}
                           data-note-row={note.id}
-                          onKeyDown={activateOnKey(() => onSelectNote(note))}
+                          aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+                          onKeyDown={e => {
+                            activateOnKey(() => onSelectNote(note))(e);
+                            void nudgeNote(e, note);
+                          }}
                           className="text-sm truncate flex-1 min-w-0 font-medium focus-visible:outline-none"
                           title={noteTitle(note.title)}
                         >
