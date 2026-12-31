@@ -24,6 +24,7 @@ import {
 } from "@/lib/dragDropUtils";
 import {
   childFolders,
+  descendantIds,
   folderChoices,
   rootFolders as topLevelFolders,
 } from "@/lib/folderTree";
@@ -83,6 +84,7 @@ export function Sidebar({
   const [showTags, setShowTags] = useState(false);
   // The note whose "move to folder" list is open.
   const [movingNoteId, setMovingNoteId] = useState<string | null>(null);
+  const [movingFolderId, setMovingFolderId] = useState<string | null>(null);
   const [renamingTag, setRenamingTag] = useState<string | null>(null);
   const [tagDraft, setTagDraft] = useState("");
 
@@ -306,6 +308,58 @@ export function Sidebar({
         className="h-5 w-5 p-0"
       >
         <FolderInput className="w-3 h-3" />
+      </Button>
+    );
+  };
+
+  // The same for a folder: any place but itself and what is inside it.
+  const renderFolderMoveControl = (folder: Folder) => {
+    if (movingFolderId === folder.id) {
+      const inside = new Set([folder.id, ...descendantIds(folders, folder.id)]);
+      return (
+        <select
+          autoFocus
+          value={folder.parentId ?? ""}
+          aria-label={`Move folder ${folder.name} to`}
+          className="h-6 max-w-[7rem] rounded border border-border bg-background text-xs"
+          onClick={e => e.stopPropagation()}
+          onBlur={() => setMovingFolderId(null)}
+          onKeyDown={e => {
+            if (e.key === "Escape") setMovingFolderId(null);
+          }}
+          onChange={async e => {
+            const target = e.target.value === "" ? null : e.target.value;
+            setMovingFolderId(null);
+            if (target === folder.parentId) return;
+            const siblings = childFolders(folders, target).filter(
+              f => f.id !== folder.id
+            );
+            await moveFolder(folder.id, target, siblings.length);
+            if (target) setExpandedFolders(prev => new Set(prev).add(target));
+          }}
+        >
+          <option value="">Top level</option>
+          {folderChoices(folders)
+            .filter(choice => !inside.has(choice.id))
+            .map(choice => (
+              <option key={choice.id} value={choice.id}>
+                {"\u00a0\u00a0".repeat(choice.depth)}
+                {choice.name}
+              </option>
+            ))}
+        </select>
+      );
+    }
+    return (
+      <Button
+        size="sm"
+        variant="ghost"
+        onClick={() => setMovingFolderId(folder.id)}
+        aria-label={`Move folder ${folder.name}`}
+        title="Move folder"
+        className="h-6 w-6 p-0 hover:bg-muted/50"
+      >
+        <FolderInput className="w-3 h-3 text-muted-foreground" />
       </Button>
     );
   };
@@ -633,8 +687,14 @@ export function Sidebar({
                   {folder.name}
                 </span>
               </div>
-              {isHovered && (
-                <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+              {(isHovered || movingFolderId === folder.id) && (
+                <div
+                  className={`flex gap-0.5 transition-opacity duration-200 ${
+                    movingFolderId === folder.id
+                      ? "opacity-100"
+                      : "opacity-0 group-hover:opacity-100"
+                  }`}
+                >
                   <Button
                     size="sm"
                     variant="ghost"
@@ -647,6 +707,7 @@ export function Sidebar({
                   >
                     <Edit2 className="w-3 h-3 text-muted-foreground" />
                   </Button>
+                  {renderFolderMoveControl(folder)}
                   <Button
                     size="sm"
                     variant="ghost"

@@ -7,16 +7,21 @@ import { fireEvent, render, screen } from "@testing-library/react";
 const dragDrop = vi.hoisted(() => ({
   reorderNotesInFolder: vi.fn(),
   moveNoteToNewFolder: vi.fn(async () => undefined),
-  moveFolder: vi.fn(),
+  moveFolder: vi.fn(async () => undefined),
 }));
+const moveFolder = dragDrop.moveFolder;
 const moveNoteToNewFolder = dragDrop.moveNoteToNewFolder;
 vi.mock("@/hooks/useDragDrop", () => ({ useDragDrop: () => dragDrop }));
 
 import { Sidebar } from "./Sidebar";
 import type { Folder, Note } from "@/lib/storage";
 
-const folder = (id: string, name: string, order: number, parentId = null) =>
-  ({ id, name, parentId, createdAt: 1, updatedAt: 1, order }) as Folder;
+const folder = (
+  id: string,
+  name: string,
+  order: number,
+  parentId: string | null = null
+) => ({ id, name, parentId, createdAt: 1, updatedAt: 1, order }) as Folder;
 
 function props() {
   const note: Note = {
@@ -58,6 +63,7 @@ async function openMoveList() {
 beforeEach(() => {
   localStorage.clear();
   moveNoteToNewFolder.mockClear();
+  moveFolder.mockClear();
 });
 
 describe("move to folder", () => {
@@ -105,5 +111,53 @@ describe("move to folder", () => {
     expect(
       screen.queryByRole("combobox", { name: "Move Plan to folder" })
     ).toBeNull();
+  });
+});
+
+describe("move a folder", () => {
+  const nested = () => {
+    const p = props();
+    // Alpha > Inner, and Beta beside it.
+    return { ...p, folders: [...p.folders, folder("c", "Inner", 0, "a")] };
+  };
+
+  async function openFolderList(name: string) {
+    const row = (await screen.findByText(name)).closest(".group")!;
+    fireEvent.mouseEnter(row.closest("[draggable]")!);
+    fireEvent.click(
+      screen.getByRole("button", { name: `Move folder ${name}` })
+    );
+    return screen.getByRole("combobox", { name: `Move folder ${name} to` });
+  }
+
+  it("files the folder inside the one picked, after what is already there", async () => {
+    render(<Sidebar {...nested()} />);
+
+    fireEvent.change(await openFolderList("Beta"), { target: { value: "a" } });
+
+    await vi.waitFor(() =>
+      expect(moveFolder).toHaveBeenCalledWith("b", "a", 1)
+    );
+  });
+
+  it("can send a nested folder to the top level", async () => {
+    render(<Sidebar {...nested()} />);
+
+    fireEvent.change(await openFolderList("Inner"), { target: { value: "" } });
+
+    await vi.waitFor(() =>
+      expect(moveFolder).toHaveBeenCalledWith("c", null, 2)
+    );
+  });
+
+  it("never offers the folder itself or anything inside it", async () => {
+    render(<Sidebar {...nested()} />);
+
+    const list = await openFolderList("Alpha");
+    const offered = Array.from(list.querySelectorAll("option")).map(o =>
+      o.textContent?.trim()
+    );
+
+    expect(offered).toEqual(["Top level", "Beta"]);
   });
 });
