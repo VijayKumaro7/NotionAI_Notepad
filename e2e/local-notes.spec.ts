@@ -713,3 +713,64 @@ test("a note can be moved to another folder from its row, without dragging", asy
     .toBeGreaterThan(savedAt);
   expect((await readStoredNotes(page))[0].folderId).toBe(betaId);
 });
+
+test("a folder can be moved inside another from its row, and stays there after a reload", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  const sidebar = page.locator(".w-64");
+
+  for (const name of ["Alpha", "Beta"]) {
+    await page.getByRole("button", { name: "New Folder" }).click();
+    await page.getByPlaceholder("Folder name…").fill(name);
+    await page.keyboard.press("Enter");
+  }
+
+  await sidebar.getByText("Beta", { exact: true }).hover();
+  await page.getByRole("button", { name: "Move folder Beta" }).click();
+  const list = page.getByRole("combobox", { name: "Move folder Beta to" });
+  // Everywhere but Beta itself.
+  await expect(list.locator("option")).toHaveText([
+    "Top level",
+    "My Notes",
+    "Alpha",
+  ]);
+  await list.selectOption({ label: "Alpha" });
+
+  const parentOfBeta = async () => {
+    const folders = await readStoredFolders(page);
+    const alpha = folders.find(f => f.name === "Alpha")!;
+    return folders.find(f => f.name === "Beta")!.parentId === alpha.id;
+  };
+  await expect.poll(parentOfBeta).toBe(true);
+
+  await page.reload({ waitUntil: "networkidle" });
+  expect(await parentOfBeta()).toBe(true);
+});
+
+test("a long folder name leaves every folder action inside the sidebar", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  const sidebar = page.locator(".w-64");
+  const name = "Quarterly planning and review";
+
+  await page.getByRole("button", { name: "New Folder" }).click();
+  await page.getByPlaceholder("Folder name…").fill(name);
+  await page.keyboard.press("Enter");
+  await sidebar.getByText(name, { exact: true }).hover();
+
+  const edge = (await sidebar.first().boundingBox())!;
+  for (const label of [
+    `Rename folder ${name}`,
+    `Move folder ${name}`,
+    `Delete folder ${name}`,
+    `New folder inside ${name}`,
+    `New note in ${name}`,
+  ]) {
+    const box = (await page
+      .getByRole("button", { name: label })
+      .boundingBox())!;
+    expect(box.x + box.width, label).toBeLessThanOrEqual(edge.x + edge.width);
+  }
+});
