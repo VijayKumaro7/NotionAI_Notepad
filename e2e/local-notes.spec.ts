@@ -916,6 +916,20 @@ test.describe("on a touch screen", () => {
       expect(box.height, label).toBeGreaterThanOrEqual(32);
     }
   });
+
+  test("a tag's remove button is big enough for a finger", async ({ page }) => {
+    await openLocalWorkspace(page);
+    await createBlankNote(page);
+    const box = page.getByRole("combobox", { name: "Add a tag" });
+    await box.fill("work");
+    await box.press("Enter");
+
+    const remove = (await page
+      .getByRole("button", { name: "Remove tag work" })
+      .boundingBox())!;
+    expect(remove.width).toBeGreaterThanOrEqual(28);
+    expect(remove.height).toBeGreaterThanOrEqual(28);
+  });
 });
 
 test("a note can be moved down a place from its move list, and the order survives a reload", async ({
