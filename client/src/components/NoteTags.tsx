@@ -42,7 +42,7 @@ export function NoteTags({
           <button
             type="button"
             aria-label={`Remove tag ${tag}`}
-            className="rounded-full hover:text-destructive"
+            className="inline-flex items-center justify-center rounded-full hover:text-destructive pointer-coarse:-my-2 pointer-coarse:-mr-2 pointer-coarse:size-8"
             onClick={() => onChange(removeTag(tags, tag))}
           >
             <X className="h-3 w-3" aria-hidden="true" />
