@@ -117,7 +117,7 @@ This file holds rules, not history. Put the story of a bug in the commit message
 - `.btn-notion*` and `.input-notion` are complete controls; `Input`, `Textarea` and `SelectTrigger` use `variant="notion"` rather than a layered class.
 - Headings in panels and dialogs need an explicit text size; the default is landing-page large.
 - Full-height shells use `h-dvh`, not `h-screen`. Nothing in a dialog may be wider than the dialog. A row's name truncates (`min-w-0`) so its action buttons stay inside the sidebar.
-- Icon-only buttons and unlabelled inputs need an `aria-label`. Hover-only controls show all the time where the device cannot hover (`canHover`).
+- Icon-only buttons and unlabelled inputs need an `aria-label`. Hover-only controls show all the time where the device cannot hover (`canHover`), tracked live like `sidebarIsStatic`'s media query, not read once.
 - Each page calls `usePageTitle`; never put a note title in `document.title`.
 - Show a note's name with `noteTitle()` (also in exports); pluralise counts.
 - Dates in titles and file names are local time (`lib/noteTitle.ts`), not `toISOString()`.
