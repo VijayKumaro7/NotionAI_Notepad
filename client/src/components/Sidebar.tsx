@@ -145,6 +145,10 @@ export function Sidebar({
     return () => query.removeEventListener("change", sync);
   }, []);
   const showActions = (id: string) => !canHover || isRevealed(id);
+  // Finger-sized targets where there is no pointer to aim with.
+  const icon5 = canHover ? "h-5 w-5" : "h-8 w-8";
+  const icon6 = canHover ? "h-6 w-6" : "h-8 w-8";
+  const selectH = canHover ? "h-6" : "h-8";
 
   // Row actions must appear on keyboard focus too.
   const revealOnFocus = (id: string) => ({
@@ -354,7 +358,7 @@ export function Sidebar({
           autoFocus
           value={note.folderId}
           aria-label={`Move ${label} to folder`}
-          className="h-6 max-w-[8rem] rounded border border-border bg-background text-xs"
+          className={`${selectH} max-w-[8rem] rounded border border-border bg-background text-xs`}
           onClick={e => e.stopPropagation()}
           onBlur={() => setMovingNoteId(null)}
           onKeyDown={e => {
@@ -412,7 +416,7 @@ export function Sidebar({
           setMovingNoteId(note.id);
         }}
         aria-label={`Move ${label} to a folder`}
-        className="h-5 w-5 p-0"
+        className={`${icon5} p-0`}
       >
         <FolderInput className="w-3 h-3" />
       </Button>
@@ -428,7 +432,7 @@ export function Sidebar({
           autoFocus
           value={folder.parentId ?? ""}
           aria-label={`Move folder ${folder.name} to`}
-          className="h-6 max-w-[7rem] rounded border border-border bg-background text-xs"
+          className={`${selectH} max-w-[7rem] rounded border border-border bg-background text-xs`}
           onClick={e => e.stopPropagation()}
           onBlur={() => setMovingFolderId(null)}
           onKeyDown={e => {
@@ -487,7 +491,7 @@ export function Sidebar({
         onClick={() => setMovingFolderId(folder.id)}
         aria-label={`Move folder ${folder.name}`}
         title="Move folder"
-        className="h-6 w-6 p-0 hover:bg-muted/50"
+        className={`${icon6} p-0 hover:bg-muted/50`}
       >
         <FolderInput className="w-3 h-3 text-muted-foreground" />
       </Button>
@@ -774,7 +778,7 @@ export function Sidebar({
             aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
             onKeyDown={e => void nudgeFolder(e, folder)}
             aria-label={`${isExpanded ? "Collapse" : "Expand"} ${folder.name}`}
-            className="h-6 w-6 p-0 hover:bg-muted/50"
+            className={`${icon6} p-0 hover:bg-muted/50`}
           >
             {isExpanded ? (
               <ChevronDown className="w-4 h-4 text-muted-foreground" />
@@ -838,7 +842,7 @@ export function Sidebar({
                       setEditingFolderName(folder.name);
                     }}
                     aria-label={`Rename folder ${folder.name}`}
-                    className="h-6 w-6 p-0 hover:bg-muted/50"
+                    className={`${icon6} p-0 hover:bg-muted/50`}
                   >
                     <Edit2 className="w-3 h-3 text-muted-foreground" />
                   </Button>
@@ -848,7 +852,7 @@ export function Sidebar({
                     variant="ghost"
                     onClick={() => onDeleteFolder(folder.id)}
                     aria-label={`Delete folder ${folder.name}`}
-                    className="h-6 w-6 p-0 hover:bg-destructive/10"
+                    className={`${icon6} p-0 hover:bg-destructive/10`}
                   >
                     <Trash2 className="w-3 h-3 text-destructive" />
                   </Button>
@@ -863,7 +867,7 @@ export function Sidebar({
                     }}
                     aria-label={`New folder inside ${folder.name}`}
                     title="New folder inside"
-                    className="h-6 w-6 p-0 hover:bg-muted/50"
+                    className={`${icon6} p-0 hover:bg-muted/50`}
                   >
                     <FolderPlus className="w-3 h-3 text-muted-foreground" />
                   </Button>
@@ -873,7 +877,7 @@ export function Sidebar({
                     onClick={() => onCreateNote(folder.id)}
                     aria-label={`New note in ${folder.name}`}
                     title="New note"
-                    className="h-6 w-6 p-0 hover:bg-muted/50"
+                    className={`${icon6} p-0 hover:bg-muted/50`}
                   >
                     <Plus className="w-3 h-3 text-muted-foreground" />
                   </Button>
@@ -979,7 +983,7 @@ export function Sidebar({
                               onDeleteNote(note.id);
                             }}
                             aria-label={`Delete ${noteTitle(note.title)}`}
-                            className="h-5 w-5 p-0 hover:bg-destructive/10"
+                            className={`${icon5} p-0 hover:bg-destructive/10`}
                           >
                             <Trash2 className="w-3 h-3 text-destructive" />
                           </Button>
@@ -1153,7 +1157,7 @@ export function Sidebar({
                         onDeleteNote(note.id);
                       }}
                       aria-label={`Delete ${noteTitle(note.title)}`}
-                      className="h-5 w-5 p-0 hover:bg-destructive/10"
+                      className={`${icon5} p-0 hover:bg-destructive/10`}
                     >
                       <Trash2 className="w-3 h-3 text-destructive" />
                     </Button>

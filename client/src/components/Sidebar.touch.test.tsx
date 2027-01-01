@@ -1,7 +1,7 @@
 /** A touch screen cannot hover, so row actions are there without it. */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { Sidebar } from "./Sidebar";
 import type { Folder, Note } from "@/lib/storage";
 
@@ -124,5 +124,24 @@ describe("row actions without hover", () => {
     await vi.waitFor(() =>
       expect(screen.queryByRole("button", { name: "Delete Plan" })).toBeNull()
     );
+  });
+
+  it("makes them finger-sized on a touch screen and small with a pointer", async () => {
+    stubHover(false);
+    const touch = render(<Sidebar {...props()} />);
+    const big = await touch.findByRole("button", { name: "Delete Plan" });
+    expect(big.className).toContain("h-8");
+    expect(
+      touch.getByRole("button", { name: "Delete folder Alpha" }).className
+    ).toContain("h-8");
+    touch.unmount();
+
+    stubHover(true);
+    const pointer = render(<Sidebar {...props()} />);
+    const row = (await pointer.findByText("Plan")).closest("[draggable]")!;
+    fireEvent.mouseEnter(row);
+    expect(
+      pointer.getByRole("button", { name: "Delete Plan" }).className
+    ).toContain("h-5");
   });
 });

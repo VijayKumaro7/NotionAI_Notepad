@@ -1162,6 +1162,30 @@ test.describe("on a touch screen", () => {
       page.locator(".w-64").getByText("Work", { exact: true })
     ).toBeVisible();
   });
+
+  test("a folder's action buttons are big enough for a finger", async ({
+    page,
+  }) => {
+    await openLocalWorkspace(page);
+    await page.getByRole("button", { name: "Show notes list" }).tap();
+    await page.getByRole("button", { name: "New Folder", exact: true }).tap();
+    await page.getByPlaceholder("Folder name…").fill("Work");
+    await page.keyboard.press("Enter");
+
+    for (const label of [
+      "Rename folder Work",
+      "Move folder Work",
+      "Delete folder Work",
+      "New folder inside Work",
+      "New note in Work",
+    ]) {
+      const box = (await page
+        .getByRole("button", { name: label })
+        .boundingBox())!;
+      expect(box.width, label).toBeGreaterThanOrEqual(32);
+      expect(box.height, label).toBeGreaterThanOrEqual(32);
+    }
+  });
 });
 
 test("a note can be moved down a place from its move list, and the order survives a reload", async ({
