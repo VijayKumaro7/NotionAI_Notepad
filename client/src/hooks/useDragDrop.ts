@@ -7,6 +7,7 @@ import {
   moveNoteToFolder,
   sortByOrder,
 } from "@/lib/dragDropUtils";
+import { uniqueTitle } from "@/lib/noteTags";
 
 export interface UseDragDropProps {
   notes: Note[];
@@ -132,6 +133,12 @@ export function useDragDrop({
 
       const updated = {
         ...folder,
+        // A move can land it beside a folder with the same name just as a
+        // create or rename can; number it the same way.
+        name: uniqueTitle(
+          folder.name,
+          siblings.map(f => f.name)
+        ),
         parentId: newParentId,
         order: calculateNewOrder(siblings, targetIndex),
         updatedAt: Date.now(),

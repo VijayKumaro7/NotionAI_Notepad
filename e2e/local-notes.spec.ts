@@ -927,6 +927,47 @@ test("a folder can be moved inside another from its row, and stays there after a
   expect(await parentOfBeta()).toBe(true);
 });
 
+test("a folder moved beside one with the same name is numbered", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  const sidebar = page.locator(".w-64");
+
+  await page.getByRole("button", { name: "New Folder", exact: true }).click();
+  await page.getByPlaceholder("Folder name…").fill("Alpha");
+  await page.keyboard.press("Enter");
+
+  // Alpha already has a "Projects" inside it, collapsed so it is not the
+  // one the move button below would find.
+  await sidebar.getByText("Alpha", { exact: true }).hover();
+  await page.getByRole("button", { name: "New folder inside Alpha" }).click();
+  await page.getByPlaceholder("Folder name…").fill("Projects");
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: "Collapse Alpha" }).click();
+
+  // A second, unrelated "Projects" at the top level.
+  await page.getByRole("button", { name: "New Folder", exact: true }).click();
+  await page.getByPlaceholder("Folder name…").fill("Projects");
+  await page.keyboard.press("Enter");
+
+  await sidebar.getByText("Projects", { exact: true }).hover();
+  await page.getByRole("button", { name: "Move folder Projects" }).click();
+  await page
+    .getByRole("combobox", { name: "Move folder Projects to" })
+    .selectOption({ label: "Alpha" });
+
+  await expect
+    .poll(async () => {
+      const folders = await readStoredFolders(page);
+      const alpha = folders.find(f => f.name === "Alpha")!;
+      return folders
+        .filter(f => f.parentId === alpha.id)
+        .map(f => f.name)
+        .sort();
+    })
+    .toEqual(["Projects", "Projects 2"]);
+});
+
 test("a long folder name leaves every folder action inside the sidebar", async ({
   page,
 }) => {

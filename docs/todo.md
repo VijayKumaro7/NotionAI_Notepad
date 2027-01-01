@@ -1621,3 +1621,44 @@ lastBackupAt` — the failure is genuinely about the current newest
       possibly-incomplete neighbour list — not fixed, since a real fix needs
       the target folder's full contents, which nothing here keeps once a
       filter has replaced `notes` with something narrower
+
+## A Moved Folder That Could Duplicate A Sibling's Name
+
+- [x] The same batch of upstream work that added the "Move to a folder"
+      button (and the order bug above) also added "Number folders that
+      share a name with a sibling" — `createFolder` and `updateFolder` both
+      call `uniqueTitle` against the destination's existing names, numbering
+      a new or renamed folder " 2", " 3" and so on. `moveFolder`
+      (`hooks/useDragDrop.ts`), used by both drag-and-drop and the new "Move
+      folder" button, never did: it computes the new sibling list to place
+      the folder among, but only used it for the `order` value, never to
+      check the folder's own _name_ against it
+- [x] The numbering commit's own message cites "move lists" becoming
+      ambiguous as the reason two same-named folders are a problem worth
+      fixing — and then left the one operation actually named "move" as the
+      one place a brand new collision could still be created
+- [x] Concretely reachable, not hypothetical: create a folder named "Work"
+      inside Alpha, create an unrelated folder also named "Work" at the top
+      level, then use its row's "Move folder" button (or drag it) into
+      Alpha — both come out named "Work", exactly the side-by-side
+      confusion, move lists included, the numbering feature exists to
+      prevent
+- [x] Fixed by computing the same `uniqueTitle(folder.name, siblings)` call
+      `createFolder`/`updateFolder` already make, against the very sibling
+      list `moveFolder` already builds for the order calculation — no new
+      data needed. A same-parent reorder (Alt+Up/Down, or a drag that does
+      not change the parent) passes the unchanged name against siblings that
+      already exclude it, so it is a no-op there
+- [x] Prove it: three new `useDragDrop.moveFolder.test.tsx` cases — numbers
+      a move into a folder that already has the name, leaves an
+      unambiguous move alone, and does not renumber a same-parent reorder.
+      The first fails against the pre-fix `moveFolder` (confirmed by
+      reverting and rerunning: the folder keeps its unnumbered name). A new
+      e2e test reproduces it through the real UI (a collapsed subfolder
+      named "Projects" inside Alpha, an unrelated top-level "Projects"
+      moved into Alpha via its row's button) and reads the real, decrypted
+      folder names back; it also fails against the reverted code with both
+      folders still named "Projects". Restored and reran clean alongside
+      the rest of `useDragDrop.*.test.tsx`, `pnpm check`, the full
+      `pnpm test` (3231 passed), `pnpm build` and the full 45-test e2e
+      suite
