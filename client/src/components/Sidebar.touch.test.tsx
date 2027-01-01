@@ -44,13 +44,31 @@ function props() {
 
 const realMatchMedia = window.matchMedia;
 
+// A real one notifies its listeners when the answer changes, the way a
+// docked-or-not 2-in-1 changes it without a reload.
+let hoverListeners: (() => void)[] = [];
+let hoverMatches = true;
+
 function stubHover(canHover: boolean) {
+  hoverListeners = [];
+  hoverMatches = canHover;
   window.matchMedia = ((query: string) => ({
-    matches: query === "(hover: hover)" ? canHover : false,
+    get matches() {
+      return query === "(hover: hover)" ? hoverMatches : false;
+    },
     media: query,
-    addEventListener: () => {},
-    removeEventListener: () => {},
+    addEventListener: (_event: string, listener: () => void) => {
+      if (query === "(hover: hover)") hoverListeners.push(listener);
+    },
+    removeEventListener: (_event: string, listener: () => void) => {
+      hoverListeners = hoverListeners.filter(l => l !== listener);
+    },
   })) as unknown as typeof window.matchMedia;
+}
+
+function changeHover(canHover: boolean) {
+  hoverMatches = canHover;
+  for (const listener of hoverListeners) listener();
 }
 
 beforeEach(() => localStorage.clear());
@@ -84,5 +102,27 @@ describe("row actions without hover", () => {
     expect(
       screen.queryByRole("button", { name: "Move folder Alpha" })
     ).toBeNull();
+  });
+
+  it("follows hover capability changing without a remount, docking or undocking", async () => {
+    stubHover(true);
+    render(<Sidebar {...props()} />);
+    await screen.findByText("Plan");
+    expect(screen.queryByRole("button", { name: "Delete Plan" })).toBeNull();
+
+    // Undocked: the pointer is gone, so the actions must appear on their own.
+    changeHover(false);
+    expect(
+      await screen.findByRole("button", { name: "Delete Plan" })
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Move folder Alpha" })
+    ).toBeTruthy();
+
+    // Docked again: a pointer is back, so they go back to hover or focus.
+    changeHover(true);
+    await vi.waitFor(() =>
+      expect(screen.queryByRole("button", { name: "Delete Plan" })).toBeNull()
+    );
   });
 });

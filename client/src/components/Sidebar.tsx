@@ -125,11 +125,21 @@ export function Sidebar({
     hoveredItemId === id || focusedItemId === id;
 
   // A touch screen cannot hover, so its rows show their actions all the time.
-  const [canHover] = useState(
+  // A 2-in-1 device can gain or lose a pointer without a reload (docking,
+  // undocking), so this tracks the query rather than reading it once.
+  const [canHover, setCanHover] = useState(
     () =>
       typeof window.matchMedia !== "function" ||
       window.matchMedia("(hover: hover)").matches
   );
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const query = window.matchMedia("(hover: hover)");
+    const sync = () => setCanHover(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
   const showActions = (id: string) => !canHover || isRevealed(id);
 
   // Row actions must appear on keyboard focus too.
