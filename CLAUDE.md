@@ -117,7 +117,7 @@ This file holds rules, not history. Put the story of a bug in the commit message
 - `.btn-notion*` and `.input-notion` are complete controls; `Input`, `Textarea` and `SelectTrigger` use `variant="notion"` rather than a layered class.
 - Headings in panels and dialogs need an explicit text size; the default is landing-page large.
 - Full-height shells use `h-dvh`, not `h-screen`. Nothing in a dialog may be wider than the dialog. A row's name truncates (`min-w-0`) so its action buttons stay inside the sidebar.
-- Icon-only buttons and unlabelled inputs need an `aria-label`. Hover-only controls show all the time where the device cannot hover (`canHover`).
+- Icon-only buttons and unlabelled inputs need an `aria-label`. Hover-only controls show all the time where the device cannot hover (`canHover`), tracked live like `sidebarIsStatic`'s media query, not read once.
 - Each page calls `usePageTitle`; never put a note title in `document.title`.
 - Show a note's name with `noteTitle()` (also in exports); pluralise counts.
 - Dates in titles and file names are local time (`lib/noteTitle.ts`), not `toISOString()`.
@@ -134,7 +134,7 @@ This file holds rules, not history. Put the story of a bug in the commit message
 - A line prefix (heading, list, quote) on an empty first line goes on that line (`prefixLines`).
 - Deleting a note offers Undo (`deleteNoteWithUndo`); `removeNote` resolves whether it happened. Undo's own restore call must catch its rejection (the note may already be gone from the bin).
 - Tags are edited in `NoteTags` and cleaned by `lib/noteTags.ts` (no leading `#`, case-insensitive duplicates refused, server limits — `cleanTag`'s length cut never splits a surrogate pair). A pasted list that overflows the 50-tag limit says so; it does not silently drop the rest.
-- Renaming a tag (`renameTag`) rewrites and pushes every note that has it (bin included) and merges into an existing tag; a new note's name is made unique within its folder, and a folder's among its siblings, on create and rename (`uniqueTitle`).
+- Renaming a tag (`renameTag`) rewrites and pushes every note that has it (bin included) and merges into an existing tag; a new note's name is made unique within its folder, and a folder's among its siblings, on create, rename and move (`uniqueTitle`).
 - A rename box's blur saves a non-empty typed name (like a folder's); it does not silently discard it.
 - PDF export can only draw Windows-1252; replace other characters and warn.
 
