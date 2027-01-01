@@ -133,7 +133,7 @@ This file holds rules, not history. Put the story of a bug in the commit message
 - `Dialog` restores focus on close; keep that when changing it.
 - A line prefix (heading, list, quote) on an empty first line goes on that line (`prefixLines`).
 - Deleting a note offers Undo (`deleteNoteWithUndo`); `removeNote` resolves whether it happened. Undo's own restore call must catch its rejection (the note may already be gone from the bin).
-- Tags are edited in `NoteTags` and cleaned by `lib/noteTags.ts` (no leading `#`, case-insensitive duplicates refused, server limits — `cleanTag`'s length cut never splits a surrogate pair). A pasted list that overflows the 50-tag limit says so; it does not silently drop the rest.
+- Tags are edited in `NoteTags` and cleaned by `lib/noteTags.ts` (no leading `#`, case-insensitive duplicates refused, server limits — `cleanTag`'s length cut never splits a surrogate pair). A pasted list that overflows the 50-tag limit says so; it does not silently drop the rest. Its remove button is padded to a 24px touch target, not just its 12px icon.
 - Renaming a tag (`renameTag`) rewrites and pushes every note that has it (bin included) and merges into an existing tag; a new note's name is made unique within its folder, and a folder's among its siblings, on create, rename and move (`uniqueTitle`).
 - A rename box's blur saves a non-empty typed name (like a folder's); it does not silently discard it.
 - PDF export can only draw Windows-1252; replace other characters and warn.

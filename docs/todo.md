@@ -1844,3 +1844,39 @@ lastBackupAt` — the failure is genuinely about the current newest
       and the toast is visible. That e2e test fails the same way
       (confirmed against a rebuilt pre-fix app) and passes restored,
       alongside the full 47-test e2e suite
+
+## A Tag Chip's Remove Button Too Small To Hit
+
+- [x] Two rounds in a row of extensive static reading (client and server:
+      2FA, OAuth, email auth, password hashing, the collaboration
+      WebSocket server, S3 backups, rate limiting) plus two dedicated
+      subagents (one reading the full 1755-line `storage.ts`, one live-
+      testing the running app through Playwright across version history,
+      the command palette, reordering under a filter, and template
+      drafting) found nothing new. This round's fix was spotted only after
+      a parallel session's "Make row action buttons finger-sized on a
+      touch screen" landed — the same WCAG 2.2 target-size theme, but in a
+      file that fix never touched
+- [x] `NoteTags.tsx`'s "Remove tag" button had no size or padding classes
+      at all — `className="rounded-full hover:text-destructive"` with
+      nothing but a bare `<X className="h-3 w-3">` inside. With no padding
+      to pad out a hit target, the button's clickable box is exactly the
+      icon's own 12×12px, well under WCAG 2.2's 24px minimum and smaller
+      even than the 20px note-row buttons the parallel session just fixed
+- [x] Concretely reachable, no caveat: every tag on every note has one of
+      these, always visible (not hover-gated), on every device including
+      touch, where a 12px target is hard to hit precisely
+- [x] Fixed by padding the button out to a real `h-6 w-6` (24px) target,
+      centred around the icon, with a matching `-m-1` negative margin so
+      the chip's own visual footprint does not grow — checked with a
+      screenshot and a live bounding-box read before settling on this
+      approach, since the first instinct (just add `p-1.5`) would have
+      made every tag chip visibly taller
+- [x] Prove it: a new `NoteTags.test.tsx` case asserts the button's
+      className contains `h-6`/`w-6` — fails against the pre-fix
+      className (confirmed by reverting and rerunning). A new e2e test
+      reads the button's real rendered bounding box and asserts it is at
+      least 24×24 — fails the same way against a rebuilt pre-fix app
+      (12×12 measured). Both restored and reran clean alongside
+      `pnpm check`, the full `pnpm test` (3246 passed), `pnpm build`, and
+      prettier

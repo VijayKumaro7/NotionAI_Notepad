@@ -60,7 +60,9 @@ export function NoteTags({
           <button
             type="button"
             aria-label={`Remove tag ${tag}`}
-            className="rounded-full hover:text-destructive"
+            // The icon alone is 12px; padded out to a touch-friendly target
+            // rather than the glyph's own tiny box.
+            className="-m-1 flex h-6 w-6 items-center justify-center rounded-full hover:text-destructive"
             onClick={() => onChange(removeTag(tags, tag))}
           >
             <X className="h-3 w-3" aria-hidden="true" />

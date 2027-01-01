@@ -83,6 +83,18 @@ describe("NoteTags", () => {
     expect(onChange).toHaveBeenCalledWith(["b"]);
   });
 
+  // The icon itself is 12px — far under WCAG 2.2's 24px target size — so the
+  // button needs padding of its own rather than relying on the glyph's box.
+  it("gives the remove button a touch-sized target, not just the icon's own box", () => {
+    setup(["a"]);
+    const className = screen.getByRole("button", {
+      name: "Remove tag a",
+    }).className;
+
+    expect(className).toContain("h-6");
+    expect(className).toContain("w-6");
+  });
+
   it("drops a half-typed tag when another note opens", () => {
     const { view, box, onChange } = setup([], "n1");
     fireEvent.change(box(), { target: { value: "draft" } });

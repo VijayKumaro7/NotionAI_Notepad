@@ -1257,3 +1257,22 @@ test("a folder moved next to one with its name is numbered", async ({
     .poll(async () => (await readStoredFolders(page)).map(f => f.name).sort())
     .toContain("Work 2");
 });
+
+test("a tag's remove button is a real touch target, not just its icon", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  await createBlankNote(page);
+
+  const combo = page.getByRole("combobox", { name: "Add a tag" });
+  await combo.fill("urgent");
+  await combo.press("Enter");
+
+  const box = await page
+    .getByRole("button", { name: "Remove tag urgent" })
+    .boundingBox();
+
+  // WCAG 2.2's minimum target size, not the 12px glyph alone.
+  expect(box?.width).toBeGreaterThanOrEqual(24);
+  expect(box?.height).toBeGreaterThanOrEqual(24);
+});
