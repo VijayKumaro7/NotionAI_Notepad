@@ -1,7 +1,7 @@
 /** The footer tip uses formatKeys, so non-Mac shows Ctrl. */
 
 import { afterEach, describe, expect, it } from "vitest";
-import { render, cleanup } from "@testing-library/react";
+import { render, cleanup, screen } from "@testing-library/react";
 import ShortcutsModal from "./ShortcutsModal";
 
 const setPlatform = (platform: string) => {
@@ -38,5 +38,16 @@ describe("the footer's open-this-help tip", () => {
     render(<ShortcutsModal isOpen={true} onClose={() => {}} />);
 
     expect(document.querySelector("kbd")?.textContent).toBe("⌘?");
+  });
+});
+
+describe("the sidebar's reorder shortcut", () => {
+  // Sidebar.tsx wires Alt+ArrowUp/ArrowDown to move a focused note or folder,
+  // but nothing told a sighted user this dialog exists to list it.
+  it("is listed, with its keys", () => {
+    render(<ShortcutsModal isOpen={true} onClose={() => {}} />);
+
+    expect(screen.getByText("Reorder Note or Folder")).toBeDefined();
+    expect(screen.getByText(/Alt.*↑\/↓/)).toBeDefined();
   });
 });

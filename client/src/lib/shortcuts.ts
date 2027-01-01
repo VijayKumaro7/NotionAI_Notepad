@@ -177,6 +177,13 @@ export const SHORTCUTS: Shortcut[] = [
     keys: ["Cmd", "Shift", "S"],
     category: "General",
   },
+  {
+    id: "reorder-item",
+    name: "Reorder Note or Folder",
+    description: "Move the focused note or folder up or down",
+    keys: ["Alt", "↑/↓"],
+    category: "General",
+  },
 ];
 
 /**

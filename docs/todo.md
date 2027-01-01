@@ -1708,3 +1708,39 @@ lastBackupAt` — the failure is genuinely about the current newest
       history, this one included, is proven at the component level with a
       fake `MediaRecorder` and a controlled mutation promise, the same
       surface this test uses
+
+## A Working Shortcut Nobody Could Find
+
+- [x] `Sidebar.tsx`'s Alt+Up / Alt+Down reorder (`nudgeNote`, `nudgeFolder`,
+      from a recent round's move-from-row work) is real and wired: it gives
+      the focused row an `aria-keyshortcuts` hint for assistive tech, but
+      that is invisible to a sighted person, and `lib/shortcuts.ts`'s
+      `SHORTCUTS` array — the list the Keyboard Shortcuts dialog and the
+      command palette's key hints both read from — never gained an entry
+      for it. The exact inverse of this codebase's most repeated shortcut
+      bug: every earlier instance was a shortcut _advertised_ in the help
+      dialog that did not actually run anywhere (Formatting, the Command
+      Palette's own rows, the footer's Cmd+?); this one _runs_, correctly,
+      and was simply never advertised, so nobody browsing the help dialog
+      would ever learn it exists
+- [x] Concretely reachable as a documentation gap, not a behavioural one:
+      open Keyboard Shortcuts (Cmd+/ → the footer tip, or Cmd+?) and search
+      for "reorder" — nothing comes up, even though the feature works the
+      moment a note or folder row has focus
+- [x] Fixed with one new `SHORTCUTS` entry (`reorder-item`, category
+      "General", keys `["Alt", "↑/↓"]`) — display-only: `ShortcutsModal`
+      already renders any entry generically through `formatKeys`, and
+      nothing calls `matchesShortcut`/`getShortcutById` for this id, so the
+      real key handling already living directly in `Sidebar.tsx`'s own
+      `onKeyDown`s is untouched and carries no risk from this change
+- [x] Prove it: a new `shortcuts.test.ts` case (the entry exists and
+      includes "Alt"), a new `ShortcutsModal.test.tsx` case (the dialog
+      renders its name and keys), and a new e2e test that opens the real
+      dialog with Ctrl+? and finds it. All three fail against the pre-fix
+      `SHORTCUTS` (confirmed by reverting and rerunning, including the e2e
+      one against a rebuilt app); restored and reran clean alongside
+      `pnpm check`, the full `pnpm test` (3234 passed), `pnpm build` and
+      the full e2e suite (one unrelated test, "Alt+ArrowDown … survives a
+      reload", flaked once in the full run and passed cleanly on its own —
+      this change never touches note creation or ordering, only
+      `shortcuts.ts` and its own tests)

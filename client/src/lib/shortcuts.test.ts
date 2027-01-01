@@ -300,6 +300,16 @@ describe("Keyboard Shortcuts", () => {
       expect(shortcut).toBeDefined();
       expect(shortcut?.keys).toContain("F");
     });
+
+    // Sidebar.tsx wires Alt+ArrowUp/ArrowDown on a focused note or folder row
+    // (nudgeNote, nudgeFolder) to reorder it, and already gives the row an
+    // `aria-keyshortcuts` hint for assistive tech — but nothing sighted users
+    // would check, the Keyboard Shortcuts dialog included, ever listed it.
+    it("has the sidebar's Alt+Up/Down reorder shortcut, so the help dialog can show it", () => {
+      const shortcut = getShortcutById("reorder-item");
+      expect(shortcut).toBeDefined();
+      expect(shortcut?.keys).toContain("Alt");
+    });
   });
 });
 

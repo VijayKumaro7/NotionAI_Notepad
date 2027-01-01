@@ -578,6 +578,17 @@ test("the shortcuts dialog's category tabs keep their full height", async ({
   expect(height).toBeGreaterThanOrEqual(scrollHeight);
 });
 
+test("the shortcuts dialog lists the sidebar's reorder shortcut", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  await page.locator("body").click({ position: { x: 5, y: 300 } });
+  await page.keyboard.press("Control+?");
+  const dialog = page.getByRole("dialog");
+
+  await expect(dialog.getByText("Reorder Note or Folder")).toBeVisible();
+});
+
 test("a PDF export says when it had to replace characters", async ({
   page,
 }) => {
