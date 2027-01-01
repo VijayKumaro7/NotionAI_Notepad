@@ -819,6 +819,80 @@ test("a note can be moved to another folder from its row, without dragging", asy
   expect((await readStoredNotes(page))[0].folderId).toBe(betaId);
 });
 
+test("moving a note to a folder from a tag-filtered list still appends it after that folder's real notes", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  const sidebar = page.locator(".w-64");
+
+  // Tagged, in the default folder, created first (nothing else open yet) so
+  // its own title-fill cannot race a still-settling note switch.
+  await createBlankNote(page);
+  await page.locator('input[placeholder="Note title…"]').fill("Tagged Mover");
+  await expect(page.locator('input[placeholder="Note title…"]')).toHaveValue(
+    "Tagged Mover"
+  );
+  const tagBox = page.getByRole("combobox", { name: "Add a tag" });
+  await tagBox.fill("#urgent");
+  await tagBox.press("Enter");
+  await expect.poll(async () => (await readStoredNotes(page)).length).toBe(1);
+  await page.waitForTimeout(2500);
+
+  await page.getByRole("button", { name: "New Folder" }).click();
+  await page.getByPlaceholder("Folder name…").fill("Work");
+  await page.keyboard.press("Enter");
+
+  // Two untagged notes already in Work — the folder this note will move to.
+  await sidebar.getByText("Work", { exact: true }).hover();
+  const titleInput = page.locator('input[placeholder="Note title…"]');
+  for (const title of ["Old A", "Old B"]) {
+    await page.getByRole("button", { name: "New note in Work" }).click();
+    // The title box is the same DOM node across notes; wait for the new,
+    // empty note to actually be the one open before typing into it, or the
+    // fill can land on the note still closing instead. Its default name may
+    // be numbered ("Untitled Note 2") if the last rename has not autosaved
+    // yet, so match the family rather than the exact text.
+    await expect(titleInput).toHaveValue(/^Untitled Note( \d+)?$/);
+    await titleInput.fill(title);
+    await expect(titleInput).toHaveValue(title);
+  }
+
+  await expect.poll(async () => (await readStoredNotes(page)).length).toBe(3);
+  await page.waitForTimeout(2500);
+
+  const workId = (await readStoredFolders(page)).find(
+    f => f.name === "Work"
+  )!.id;
+  const before = (await readStoredNotes(page)).filter(
+    n => n.folderId === workId
+  );
+  expect(before).toHaveLength(2);
+
+  await page.getByRole("button", { name: "Tags" }).click();
+  await page.getByRole("button", { name: "#urgent 1" }).click();
+  await noteRow(page, "Tagged Mover").first().hover();
+  await page
+    .getByRole("button", { name: "Move Tagged Mover to a folder" })
+    .click();
+  await page
+    .getByRole("combobox", { name: "Move Tagged Mover to folder" })
+    .selectOption({ label: "Work" });
+
+  await expect
+    .poll(
+      async () =>
+        (await readStoredNotes(page)).filter(n => n.folderId === workId).length
+    )
+    .toBe(3);
+
+  const moved = (await readStoredNotes(page)).find(
+    n => n.folderId === workId && !before.some(b => b.id === n.id)
+  )!;
+  for (const old of before) {
+    expect(moved.order).toBeGreaterThan(old.order);
+  }
+});
+
 test("a folder can be moved inside another from its row, and stays there after a reload", async ({
   page,
 }) => {

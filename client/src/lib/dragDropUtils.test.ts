@@ -126,6 +126,30 @@ describe("dragDropUtils", () => {
       expect(result.updatedAt).toBeGreaterThanOrEqual(before);
       expect(result.updatedAt).toBeLessThanOrEqual(after);
     });
+
+    // A search or a tag filter can narrow the caller's note list to far
+    // fewer than the target folder really holds. Appending past the end of
+    // that partial list must still land after every real note in the
+    // folder, not merely after the ones the filter happened to show.
+    it("appends after every real note in the folder, not just the visible ones", () => {
+      const note = { ...mockNotes[0], folderId: "folder2" };
+      // The real folder2 holds notes ordered 10, 20, 30; the caller's note
+      // list — narrowed by a filter — only shows the first.
+      const visibleOnly = [{ ...mockNotes[0], folderId: "folder2" }];
+      const before = Date.now();
+
+      const result = moveNoteToFolder(
+        note,
+        "folder2",
+        visibleOnly.length,
+        visibleOnly
+      );
+
+      // Not squeezed between the visible note (order 10) and the hidden
+      // ones (20, 30) — after all of them, the same way a fresh note's
+      // order is set.
+      expect(result.order).toBeGreaterThanOrEqual(before);
+    });
   });
 
   describe("sortByOrder", () => {

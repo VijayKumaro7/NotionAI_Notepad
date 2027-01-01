@@ -53,7 +53,15 @@ export function reorderItems<T extends Note | Folder>(
 }
 
 /**
- * Move note to different folder
+ * Move note to different folder. `notesInFolder` is read from whatever note
+ * list the caller currently has on screen, which a search or a tag filter
+ * can narrow to far fewer than the target folder really holds. Appending —
+ * `targetIndex` at or past the end of that possibly-incomplete list — must
+ * not then average against notes that are not really there: a fresh note
+ * already gets `order: Date.now()`, and appending here the same way is
+ * always after every note actually in the folder, filtered view or not.
+ * A drop between two specific, visible notes still trusts the list it was
+ * given.
  */
 export function moveNoteToFolder(
   note: Note,
@@ -64,7 +72,10 @@ export function moveNoteToFolder(
   return {
     ...note,
     folderId: targetFolderId,
-    order: calculateNewOrder(notesInFolder, targetIndex),
+    order:
+      targetIndex >= notesInFolder.length
+        ? Date.now()
+        : calculateNewOrder(notesInFolder, targetIndex),
     updatedAt: Date.now(),
   };
 }

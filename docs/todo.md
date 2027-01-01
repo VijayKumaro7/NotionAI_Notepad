@@ -1550,3 +1550,74 @@ lastBackupAt` — the failure is genuinely about the current newest
 - [ ] Not seen in a real browser: this is one component test among several
       for this file, matching how the box's other behaviour (add, remove,
       blur-saves) is already tested, not through `pnpm test:e2e`
+
+## A Moved Note Landing Inside A Folder It Could Not See
+
+- [x] A parallel session's move-from-row work (moving a note or folder
+      without dragging, reordering with Alt+Up/Alt+Down, numbering
+      duplicate folder names, always-visible row actions on touch) landed
+      on `main` and merged into this branch with three small conflicts (one
+      real logic overlap, resolved by keeping the newer, ref-based
+      `replaceNotes` in `useNotes.ts` over the older local
+      `handleNotesChange` it superseded; two were independent blocks of
+      test/feature code appended at the same spot, resolved by keeping
+      both)
+- [x] `renderMoveControl`'s "Move to a folder" button always means "append
+      at the end" — it has no position picker — and passes
+      `sortedFolderNotes(target).length` as the target index.
+      `sortedFolderNotes` reads from whichever `notes` this render of
+      `Sidebar` was handed, which is the **same** list a search or tag
+      filter narrows everywhere else in this app. While filtered, that list
+      can be missing most or all of the target folder's real notes, so
+      `moveNoteToFolder` (`lib/dragDropUtils.ts`) computed the new note's
+      `order` by averaging against whatever of the target folder happened
+      to still be visible — in the worst case, an empty list, which put the
+      moved note's `order` at the literal `calculateNewOrder([], 0)` special
+      case: `0`, landing it before every real note already there instead of
+      after them
+- [x] Concretely reachable, no live-browser caveat needed: filter the
+      sidebar by a tag, and use the "Move to a folder" button on a note
+      that has it to send it to a folder holding notes that do not carry
+      that tag (or any notes at all, from the filtered list's point of
+      view). The same happens mid-search, through either the button or an
+      ordinary drag, to any folder holding notes the search does not match
+      — a pre-existing hazard in drag-and-drop itself, reachable for the
+      first time as a _guaranteed_ repro through the brand new button,
+      which is what this round actually fixes cleanly; the search+drag case
+      is improved as a side effect (appending past the end is now correct
+      there too) but a drop between two specific, visible notes mid-search
+      is not, and is noted as a remaining, narrower gap rather than chased
+      further
+- [x] Fixed in `moveNoteToFolder`: appending (`targetIndex` at or past the
+      end of the list it was given) now orders by `Date.now()` instead of
+      delegating to `calculateNewOrder`, the same way a freshly created note
+      already gets its order. That needs nothing from the possibly-filtered
+      list at all, so there is nothing left for a filter to make incomplete.
+      `calculateNewOrder` itself, and the position-aware branch for a drop
+      between two specific notes, are both unchanged — folders are never
+      filtered, so `moveFolder`'s own sibling computation was never at risk
+- [x] Prove it: a new `dragDropUtils.test.ts` case builds the exact
+      split — a target folder whose real notes (orders 10, 20, 30) are not
+      all in the list the caller passes — and checks the result lands after
+      `Date.now()` captured before the call, not squeezed at `11`. Fails
+      against the pre-fix code with exactly that number. A new e2e test
+      reproduces it through the real UI (tag two untagged notes' folder as
+      the destination, tag a third note elsewhere, filter to it, move it to
+      that folder) and checks the real, decrypted `order` column afterward;
+      it is deterministic, not a one-off flake, confirmed by running it
+      three times clean and then twice more against the reverted code,
+      both failing the same way. Writing it surfaced two unrelated races in
+      the test itself, not the app: filling a note's title too early can
+      land on the _previous_ note if its own creation has not finished
+      switching yet (the title box is one persistent DOM node, reused
+      across notes), and a freshly created note's default name can already
+      be numbered (`Untitled Note 2`) if an earlier rename in the same
+      folder has not autosaved to the store yet, which `uniqueTitle` reads
+      from. Both are now guarded with an explicit wait on the title box's
+      own value before typing into it, rather than trusted to settle in
+      time
+- [ ] The drop-between-two-visible-notes case, mid-search, in either the
+      folder tree or (now) the tag-filtered list, still averages against a
+      possibly-incomplete neighbour list — not fixed, since a real fix needs
+      the target folder's full contents, which nothing here keeps once a
+      filter has replaced `notes` with something narrower

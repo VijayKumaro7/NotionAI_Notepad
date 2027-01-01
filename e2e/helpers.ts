@@ -43,6 +43,7 @@ export interface StoredNote {
   folderId: string;
   isEncrypted: boolean;
   updatedAt: number;
+  order: number;
 }
 
 /** Read IndexedDB directly to see what is on disk. */
