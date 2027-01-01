@@ -163,6 +163,7 @@ This file holds rules, not history. Put the story of a bug in the commit message
 - Filter every note query by `userId` (from `ctx.user`); check `deletedAt`.
 - Writes that must land together go in one transaction.
 - Every sign-in path ends in `server/session.ts`, the one two-step verification gate.
+- `Login.tsx`'s Cancel (sign in as someone else) is disabled while a code is still being verified, or its own late reply can land after Cancel has already moved the screen past the branch that would show it.
 - Never reveal whether an email has an account (wording or timing).
 - Invitations are to an address, accepted only by a verified match, spent and granted atomically.
 - A new table with a user id must be handled in `deleteAccountData` (a test checks); S3 backups first, `users` last.

@@ -266,7 +266,11 @@ export default function Login({
                 </button>
                 <button
                   onClick={handleCancel}
-                  disabled={cancel.isPending}
+                  // A code still being checked could complete the sign-in
+                  // after Cancel has already cleared the cookie: the error
+                  // from that race lands after this screen has moved on to
+                  // the sign-in form, with nowhere left to show it.
+                  disabled={cancel.isPending || verify.isPending}
                   className="text-sm text-muted-foreground hover:text-foreground"
                 >
                   Cancel and sign in as someone else

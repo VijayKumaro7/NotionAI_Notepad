@@ -1744,3 +1744,58 @@ lastBackupAt` — the failure is genuinely about the current newest
       reload", flaked once in the full run and passed cleanly on its own —
       this change never touches note creation or ordering, only
       `shortcuts.ts` and its own tests)
+
+## A Cancel Button That Could Race Its Own Verify
+
+- [x] Read through several files this round without landing on a concrete,
+      cleanly fixable bug before this one: `AIChatBox.tsx`'s Delete button
+      staying enabled while a conversation is generating (already safe —
+      `startNewChat` abandons the in-flight attempt, and a late server-side
+      write to a just-deleted conversation would just fail a foreign key
+      check into the existing generic error path); the same
+      reorder-during-search data-corruption risk flagged and deliberately
+      deferred two rounds ago, reconsidered and still deferred for the same
+      reason; `ActiveSessions.tsx`, `TwoFactorSettings.tsx`,
+      `dataExport.ts`, `server/accountDeletion.ts`, `server/collab.ts`,
+      `server/templateDrafting.ts` all read clean
+- [x] `Login.tsx`'s 2FA screen has two buttons that can both be mid-request
+      at once: the code auto-submits `verify.mutateAsync` on the sixth
+      digit, and "Cancel and sign in as someone else" was only disabled by
+      `cancel.isPending`, never by `verify.isPending`. Traced the
+      consequence through `server/routers.ts`'s `verifyLogin` and
+      `completeSecondFactor` in `server/session.ts`: `completeSecondFactor`
+      calls `rotate({currentSessionId: pending.sid, ...})` against the
+      pending session captured when the request started, and `cancel`
+      calls `endSession`, which revokes that same session. If Cancel's
+      request reaches the server first, the rotate a moment later finds
+      nothing to rotate and throws `SessionUnavailableError` — and by then
+      `handleCancel` has already invalidated `loginState`, switching
+      `status` away from `"pending_2fa"`, so `handleVerify`'s catch sets
+      `error` into a branch of the page that is no longer rendered. The
+      person who clicked Cancel sees the sign-in form appear as asked; a
+      verification failure they will never see happens a moment later,
+      for nothing they can act on
+- [x] Concretely reachable: type a 2FA code (it auto-submits) and click
+      Cancel before the reply lands — two actions that make sense in
+      sequence to someone who typed the code before remembering they meant
+      to switch accounts, not a contrived double-click
+- [x] Fixed with one added condition: the Cancel button's `disabled` now
+      also checks `verify.isPending`. The "Lost your phone? Use a recovery
+      code" toggle was deliberately left alone — it does not send a
+      request, and the `error` paragraph it could land under is rendered
+      outside that toggle's own conditional, so switching between the OTP
+      and recovery-code forms mid-verify does not lose the reply the way
+      leaving the whole `pending_2fa` branch does
+- [x] Prove it: a new `Login.test.tsx` — this page had no test file at all
+      before this round — with two cases: the button is enabled with
+      nothing pending, and disabled while `verify.isPending`. The second
+      fails against the pre-fix `disabled={cancel.isPending}` (confirmed by
+      reverting and rerunning); restored and reran clean alongside
+      `pnpm check`, the full `pnpm test` (3236 passed) and `pnpm build`
+- [ ] Not seen in a real browser or against a real signed-in, 2FA-pending
+      session: this sandbox has no database, so every mutation here —
+      `verifyLogin`, `logout`, `loginState` — is mocked, the same
+      limitation as every other session/auth-adjacent fix in this
+      codebase's history. The server-side trace through `completeSecondFactor`
+      and `endSession` is read from the source, not reproduced against a
+      real race
