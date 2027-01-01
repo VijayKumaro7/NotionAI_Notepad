@@ -730,7 +730,7 @@ test("a folder can be moved inside another from its row, and stays there after a
   await page.getByRole("button", { name: "Move folder Beta" }).click();
   const list = page.getByRole("combobox", { name: "Move folder Beta to" });
   // Everywhere but Beta itself.
-  await expect(list.locator("option")).toHaveText([
+  await expect(list.locator("optgroup[label='Move to'] option")).toHaveText([
     "Top level",
     "My Notes",
     "Alpha",
@@ -892,4 +892,40 @@ test.describe("on a touch screen", () => {
       page.locator(".w-64").getByText("Work", { exact: true })
     ).toBeVisible();
   });
+});
+
+test("a note can be moved down a place from its move list, and the order survives a reload", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  for (const title of ["Alpha note", "Bravo note"]) {
+    await createBlankNote(page);
+    await page.getByPlaceholder("Note title…").fill(title);
+    await expect(noteRow(page, title).first()).toBeVisible();
+  }
+  await expect
+    .poll(async () => (await readStoredNotes(page)).length)
+    .toBeGreaterThanOrEqual(2);
+  await page.waitForTimeout(2500);
+
+  const order = async () =>
+    (await page.locator("[data-note-row]").allInnerTexts()).filter(t =>
+      /(Alpha|Bravo) note/.test(t)
+    );
+  const before = await order();
+  expect(before).toHaveLength(2);
+
+  await noteRow(page, before[0]).first().hover();
+  await page
+    .getByRole("button", { name: `Move ${before[0]} to a folder` })
+    .click();
+  await page
+    .getByRole("combobox", { name: `Move ${before[0]} to folder` })
+    .selectOption({ label: "Down one place" });
+  await expect.poll(order).toEqual([before[1], before[0]]);
+
+  await page.waitForTimeout(500);
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(noteRow(page, before[0]).first()).toBeVisible();
+  expect(await order()).toEqual([before[1], before[0]]);
 });
