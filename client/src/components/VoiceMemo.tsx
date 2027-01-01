@@ -70,11 +70,15 @@ export function VoiceMemo({ noteId, onTranscription }: VoiceMemoProps) {
    * discarded.
    */
   const clearRecording = useCallback(() => {
+    // Deleting the recording discards whatever is being done with it too,
+    // the same as Stop does explicitly — otherwise a transcription still in
+    // flight lands and inserts text for a recording the person just deleted.
+    if (inFlight.abandon()) setIsTranscribing(false);
     if (audioURLRef.current) URL.revokeObjectURL(audioURLRef.current);
     setRecordedAudio(null);
     setAudioURL("");
     setDuration(0);
-  }, []);
+  }, [inFlight]);
 
   useEffect(() => {
     audioURLRef.current = audioURL;

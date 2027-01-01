@@ -229,6 +229,40 @@ describe("transcribing a recording", () => {
     expect(createdURLs[1]).toBe(recordingB);
     screen.getByRole("button", { name: /delete recording/i });
   });
+
+  it("does not insert text for a recording deleted while it was transcribing", async () => {
+    let resolveTranscribe: (value: { text: string }) => void;
+    transcribeMock.mockReturnValue(
+      new Promise(resolve => {
+        resolveTranscribe = resolve;
+      })
+    );
+    const onTranscription = vi.fn();
+    render(<VoiceMemo noteId="n" onTranscription={onTranscription} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /start recording/i }));
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: /stop recording/i })
+      ).not.toBeNull()
+    );
+    fireEvent.click(screen.getByRole("button", { name: /stop recording/i }));
+    await waitFor(() => expect(createdURLs.length).toBeGreaterThan(0));
+
+    fireEvent.click(screen.getByRole("button", { name: /^transcribe$/i }));
+    await waitFor(() => expect(transcribeMock).toHaveBeenCalledTimes(1));
+
+    // Delete stays enabled during transcription, so this race is real.
+    fireEvent.click(screen.getByRole("button", { name: /delete recording/i }));
+
+    resolveTranscribe!({ text: "transcribed" });
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(onTranscription).not.toHaveBeenCalled();
+    // Back to the empty state, not showing "Stop transcribing" for an
+    // attempt that no longer exists.
+    screen.getByRole("button", { name: /start recording/i });
+  });
 });
 
 describe("downloading a recording", () => {

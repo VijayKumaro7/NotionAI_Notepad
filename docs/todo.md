@@ -1662,3 +1662,49 @@ lastBackupAt` — the failure is genuinely about the current newest
       the rest of `useDragDrop.*.test.tsx`, `pnpm check`, the full
       `pnpm test` (3231 passed), `pnpm build` and the full 45-test e2e
       suite
+
+## A Deleted Recording Whose Transcription Still Landed
+
+- [x] `VoiceMemo.tsx`'s Delete button (`clearRecording`) stays enabled the
+      whole time a transcription is in flight — the existing
+      `VoiceMemo.test.tsx` case for the adjacent bug (a newer recording
+      made during an old transcription) says so explicitly in its own
+      comment: "Delete stays enabled during transcription, so this race is
+      real." That test proved the recording itself survives the race
+      (right URL revoked, the new recording's button still there), but
+      never checked the one thing that actually matters: whether
+      `onTranscription` — the callback that inserts text into the note —
+      still fires for a recording the person had just deleted. It does.
+      `clearRecording` only revoked the URL and cleared local state; it
+      never touched `inFlight`, so the pending request's `attempt` stayed
+      current, and the reply landing later walked straight past
+      `inFlight.owns(attempt)` and inserted the transcribed text into the
+      note regardless
+- [x] Concretely reachable, no caveat needed: start a recording, click
+      Transcribe, click Delete before the reply lands (a realistic window —
+      transcription calls a remote provider and takes real seconds), and
+      the deleted recording's words still appear in the note moments later
+- [x] Fixed by having `clearRecording` call `inFlight.abandon()` — the same
+      call `stopTranscribing` already makes explicitly — and reset
+      `isTranscribing` when it did, so the button row does not go on
+      showing "Stop transcribing" for an attempt that no longer exists.
+      Checked that this does not misfire from the function's OTHER call
+      site, inside `handleTranscribe`'s own success path (`clearRecording`
+      after a transcription it started): `abandon()` there just aborts an
+      `AbortController` whose request has already resolved, a no-op, and
+      sets `current` to `null` slightly ahead of the `finally` block's own
+      `inFlight.settle(attempt)`, which then correctly finds nothing left
+      to settle and skips redundantly
+- [x] Prove it: a new `VoiceMemo.test.tsx` case under "transcribing a
+      recording" — start recording, transcribe, delete before the
+      controlled promise resolves, then resolve it, and check
+      `onTranscription` was never called. Fails against the pre-fix
+      `clearRecording` with exactly that (one call, carrying the deleted
+      recording's text); restored and reran clean alongside the rest of
+      `VoiceMemo.test.tsx` (13 tests), `pnpm check`, the full `pnpm test`
+      (3232 passed) and `pnpm build`
+- [ ] Not seen in a real browser or against a real microphone and
+      transcription provider: every `VoiceMemo.tsx` fix in this codebase's
+      history, this one included, is proven at the component level with a
+      fake `MediaRecorder` and a controlled mutation promise, the same
+      surface this test uses

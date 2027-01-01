@@ -126,7 +126,7 @@ This file holds rules, not history. Put the story of a bug in the commit message
 - Copy with `copyToClipboard` and report failure.
 - `localStorage`/`sessionStorage` go through `lib/safeStorage.ts`; access can throw and blank the page.
 - Revoke object URLs wherever the thing is discarded, including unmount.
-- Label recordings with `mediaRecorder.mimeType` (Safari records mp4). Stop the recorder on unmount.
+- Label recordings with `mediaRecorder.mimeType` (Safari records mp4). Stop the recorder on unmount. Deleting a recording also abandons any transcription in flight for it.
 - Firefox needs `dataTransfer.setData` in `dragstart`.
 - Never cut a string inside a UTF-16 surrogate pair; cut chat text with `cutUnits` (`shared/chat.ts`).
 - Shortcuts: labels go through `formatKeys`; every advertised shortcut must work, including inside text fields, which keep only delete-line, undo/redo and formatting.
