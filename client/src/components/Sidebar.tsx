@@ -124,6 +124,14 @@ export function Sidebar({
   const isRevealed = (id: string) =>
     hoveredItemId === id || focusedItemId === id;
 
+  // A touch screen cannot hover, so its rows show their actions all the time.
+  const [canHover] = useState(
+    () =>
+      typeof window.matchMedia !== "function" ||
+      window.matchMedia("(hover: hover)").matches
+  );
+  const showActions = (id: string) => !canHover || isRevealed(id);
+
   // Row actions must appear on keyboard focus too.
   const revealOnFocus = (id: string) => ({
     onFocus: () => setFocusedItemId(id),
@@ -676,8 +684,8 @@ export function Sidebar({
 
         <div
           className={`flex items-center gap-1 group rounded-md transition-colors duration-200${ROW_FOCUS_RING} ${
-            isDragging ? "opacity-50" : ""
-          } ${
+            canHover ? "" : "flex-wrap"
+          } ${isDragging ? "opacity-50" : ""} ${
             // A ring means "inside"; a line between rows cannot say that.
             isDropTarget && dropIndicator.position === "inside"
               ? "ring-2 ring-accent/60 bg-accent/10"
@@ -737,7 +745,9 @@ export function Sidebar({
             <>
               <div
                 onClick={() => toggleFolder(folder.id)}
-                className="flex items-center gap-2 flex-1 min-w-0 px-2 py-1 rounded-md hover:bg-muted/50 cursor-pointer transition-colors duration-200"
+                className={`flex items-center gap-2 flex-1 px-2 py-1 rounded-md hover:bg-muted/50 cursor-pointer transition-colors duration-200 ${
+                  canHover ? "min-w-0" : "min-w-[6rem]"
+                }`}
               >
                 <FolderPlus className="w-4 h-4 text-accent flex-shrink-0" />
                 <span
@@ -747,10 +757,10 @@ export function Sidebar({
                   {folder.name}
                 </span>
               </div>
-              {(isHovered || movingFolderId === folder.id) && (
+              {(showActions(folder.id) || movingFolderId === folder.id) && (
                 <div
                   className={`flex gap-0.5 shrink-0 transition-opacity duration-200 ${
-                    movingFolderId === folder.id
+                    movingFolderId === folder.id || !canHover
                       ? "opacity-100"
                       : "opacity-0 group-hover:opacity-100"
                   }`}
@@ -893,9 +903,9 @@ export function Sidebar({
                         >
                           {noteTitle(note.title)}
                         </span>
-                        {(isRevealed(note.id) || movingNoteId === note.id) &&
+                        {(showActions(note.id) || movingNoteId === note.id) &&
                           renderMoveControl(note)}
-                        {isRevealed(note.id) && (
+                        {showActions(note.id) && (
                           <Button
                             size="sm"
                             variant="ghost"
@@ -1065,9 +1075,9 @@ export function Sidebar({
                       </p>
                     )}
                   </div>
-                  {(isRevealed(note.id) || movingNoteId === note.id) &&
+                  {(showActions(note.id) || movingNoteId === note.id) &&
                     renderMoveControl(note)}
-                  {isRevealed(note.id) && (
+                  {showActions(note.id) && (
                     <Button
                       size="sm"
                       variant="ghost"

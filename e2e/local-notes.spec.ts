@@ -854,3 +854,42 @@ test("Alt+ArrowDown on a focused note moves it down a place, and the order survi
   await expect(noteRow(page, before[0]).first()).toBeVisible();
   expect(await order()).toEqual([before[1], before[0]]);
 });
+
+test.describe("on a touch screen", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  test("a folder's actions are on its row without hovering, and stay inside the drawer", async ({
+    page,
+  }) => {
+    await openLocalWorkspace(page);
+    await page.getByRole("button", { name: "Show notes list" }).tap();
+    await page.getByRole("button", { name: "New Folder", exact: true }).tap();
+    await page.getByPlaceholder("Folder name…").fill("Work");
+    await page.keyboard.press("Enter");
+
+    const drawer = (await page.locator(".w-64").first().boundingBox())!;
+    for (const label of [
+      "Rename folder Work",
+      "Move folder Work",
+      "Delete folder Work",
+      "New folder inside Work",
+      "New note in Work",
+    ]) {
+      const box = (await page
+        .getByRole("button", { name: label })
+        .boundingBox())!;
+      expect(box, label).not.toBeNull();
+      expect(box.x + box.width, label).toBeLessThanOrEqual(
+        drawer.x + drawer.width
+      );
+    }
+    // The name stays readable: the actions wrap under it instead of eating it.
+    await expect(
+      page.locator(".w-64").getByText("Work", { exact: true })
+    ).toBeVisible();
+  });
+});
