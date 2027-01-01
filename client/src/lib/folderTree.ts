@@ -68,3 +68,20 @@ export function reparentNotes(
     .filter(n => n.folderId === folderId)
     .map(n => ({ ...n, folderId: destinationFolderId, updatedAt: Date.now() }));
 }
+
+/** Folders in tree order with their depth, for a flat list of places. */
+export function folderChoices(
+  folders: Folder[]
+): { id: string; name: string; depth: number }[] {
+  const seen = new Set<string>();
+  const out: { id: string; name: string; depth: number }[] = [];
+  const visit = (folder: Folder, depth: number) => {
+    if (seen.has(folder.id)) return;
+    seen.add(folder.id);
+    out.push({ id: folder.id, name: folder.name, depth });
+    for (const child of childFolders(folders, folder.id))
+      visit(child, depth + 1);
+  };
+  for (const root of rootFolders(folders)) visit(root, 0);
+  return out;
+}

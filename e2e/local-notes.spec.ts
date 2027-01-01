@@ -738,3 +738,263 @@ test("clicking away mid-rename saves a tag's typed name, like a folder's", async
   });
   await expect(page.getByRole("button", { name: /^#ideas/ })).toHaveCount(0);
 });
+
+test("a note dragged to another folder while open stays there after it is edited", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  const sidebar = page.locator(".w-64");
+
+  for (const name of ["Alpha", "Beta"]) {
+    await page.getByRole("button", { name: "New Folder" }).click();
+    await page.getByPlaceholder("Folder name…").fill(name);
+    await page.keyboard.press("Enter");
+  }
+  await sidebar.getByText("Alpha", { exact: true }).hover();
+  await page.getByRole("button", { name: "New note in Alpha" }).click();
+  await editorTextarea(page).waitFor({ state: "visible" });
+  await page.locator('input[placeholder="Note title…"]').fill("Mover");
+  await editorTextarea(page).fill("first");
+  // Content is encrypted at rest; wait out the autosave instead.
+  await expect.poll(async () => (await readStoredNotes(page)).length).toBe(1);
+  await page.waitForTimeout(2500);
+
+  await page
+    .locator('div[draggable="true"]', { hasText: "Mover" })
+    .first()
+    .dragTo(page.locator('div[draggable="true"]', { hasText: "Beta" }).first());
+  const betaId = (await readStoredFolders(page)).find(
+    f => f.name === "Beta"
+  )!.id;
+  await expect
+    .poll(async () => (await readStoredNotes(page))[0]?.folderId)
+    .toBe(betaId);
+
+  // The edit that used to carry the old folder back.
+  const savedAt = (await readStoredNotes(page))[0].updatedAt;
+  await editorTextarea(page).fill("edited after the move");
+  await expect
+    .poll(async () => (await readStoredNotes(page))[0]?.updatedAt)
+    .toBeGreaterThan(savedAt);
+  expect((await readStoredNotes(page))[0].folderId).toBe(betaId);
+});
+
+test("a note can be moved to another folder from its row, without dragging", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  const sidebar = page.locator(".w-64");
+
+  for (const name of ["Alpha", "Beta"]) {
+    await page.getByRole("button", { name: "New Folder" }).click();
+    await page.getByPlaceholder("Folder name…").fill(name);
+    await page.keyboard.press("Enter");
+  }
+  await sidebar.getByText("Alpha", { exact: true }).hover();
+  await page.getByRole("button", { name: "New note in Alpha" }).click();
+  await editorTextarea(page).waitFor({ state: "visible" });
+  await page.locator('input[placeholder="Note title…"]').fill("Mover");
+  await expect.poll(async () => (await readStoredNotes(page)).length).toBe(1);
+  await page.waitForTimeout(2500);
+
+  await noteRow(page, "Mover").first().hover();
+  await page.getByRole("button", { name: "Move Mover to a folder" }).click();
+  await page
+    .getByRole("combobox", { name: "Move Mover to folder" })
+    .selectOption({ label: "Beta" });
+
+  const betaId = (await readStoredFolders(page)).find(
+    f => f.name === "Beta"
+  )!.id;
+  await expect
+    .poll(async () => (await readStoredNotes(page))[0]?.folderId)
+    .toBe(betaId);
+
+  // It is still the open note: the next edit must not file it back.
+  const savedAt = (await readStoredNotes(page))[0].updatedAt;
+  await editorTextarea(page).fill("typed after the move");
+  await expect
+    .poll(async () => (await readStoredNotes(page))[0]?.updatedAt)
+    .toBeGreaterThan(savedAt);
+  expect((await readStoredNotes(page))[0].folderId).toBe(betaId);
+});
+
+test("a folder can be moved inside another from its row, and stays there after a reload", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  const sidebar = page.locator(".w-64");
+
+  for (const name of ["Alpha", "Beta"]) {
+    await page.getByRole("button", { name: "New Folder" }).click();
+    await page.getByPlaceholder("Folder name…").fill(name);
+    await page.keyboard.press("Enter");
+  }
+
+  await sidebar.getByText("Beta", { exact: true }).hover();
+  await page.getByRole("button", { name: "Move folder Beta" }).click();
+  const list = page.getByRole("combobox", { name: "Move folder Beta to" });
+  // Everywhere but Beta itself.
+  await expect(list.locator("option")).toHaveText([
+    "Top level",
+    "My Notes",
+    "Alpha",
+  ]);
+  await list.selectOption({ label: "Alpha" });
+
+  const parentOfBeta = async () => {
+    const folders = await readStoredFolders(page);
+    const alpha = folders.find(f => f.name === "Alpha")!;
+    return folders.find(f => f.name === "Beta")!.parentId === alpha.id;
+  };
+  await expect.poll(parentOfBeta).toBe(true);
+
+  await page.reload({ waitUntil: "networkidle" });
+  expect(await parentOfBeta()).toBe(true);
+});
+
+test("a long folder name leaves every folder action inside the sidebar", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  const sidebar = page.locator(".w-64");
+  const name = "Quarterly planning and review";
+
+  await page.getByRole("button", { name: "New Folder" }).click();
+  await page.getByPlaceholder("Folder name…").fill(name);
+  await page.keyboard.press("Enter");
+  await sidebar.getByText(name, { exact: true }).hover();
+
+  const edge = (await sidebar.first().boundingBox())!;
+  for (const label of [
+    `Rename folder ${name}`,
+    `Move folder ${name}`,
+    `Delete folder ${name}`,
+    `New folder inside ${name}`,
+    `New note in ${name}`,
+  ]) {
+    const box = (await page
+      .getByRole("button", { name: label })
+      .boundingBox())!;
+    expect(box.x + box.width, label).toBeLessThanOrEqual(edge.x + edge.width);
+  }
+});
+
+test("a second folder with the same name is numbered, and a rename onto a name is too", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  const sidebar = page.locator(".w-64");
+
+  for (const name of ["Projects", "Projects", "Ideas"]) {
+    await page.getByRole("button", { name: "New Folder" }).click();
+    await page.getByPlaceholder("Folder name…").fill(name);
+    await page.keyboard.press("Enter");
+  }
+  await expect(sidebar.getByText("Projects 2", { exact: true })).toBeVisible();
+
+  await sidebar.getByText("Ideas", { exact: true }).hover();
+  await page.getByRole("button", { name: "Rename folder Ideas" }).click();
+  const box = page.getByRole("textbox", { name: "Folder name for Ideas" });
+  await box.fill("Projects");
+  await box.press("Enter");
+
+  await expect(sidebar.getByText("Projects 3", { exact: true })).toBeVisible();
+  await expect(sidebar.getByText("Ideas", { exact: true })).toHaveCount(0);
+});
+
+test("closing a note's move list with Escape leaves keyboard focus on that note", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  await createBlankNote(page);
+  await page.getByPlaceholder("Note title…").fill("Keeper");
+  await expect.poll(async () => (await readStoredNotes(page)).length).toBe(1);
+  await page.waitForTimeout(2500);
+
+  await page.locator("[data-note-row]", { hasText: "Keeper" }).first().focus();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("combobox", { name: "Move Keeper to folder" })
+  ).toBeFocused();
+
+  await page.keyboard.press("Escape");
+  await expect(
+    page.locator("[data-note-row]", { hasText: "Keeper" }).first()
+  ).toBeFocused();
+});
+
+test("Alt+ArrowDown on a focused note moves it down a place, and the order survives a reload", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  for (const title of ["Alpha note", "Bravo note"]) {
+    await createBlankNote(page);
+    await page.getByPlaceholder("Note title…").fill(title);
+    await expect(noteRow(page, title).first()).toBeVisible();
+  }
+  await expect
+    .poll(async () => (await readStoredNotes(page)).length)
+    .toBeGreaterThanOrEqual(2);
+  await page.waitForTimeout(2500);
+
+  const order = async () =>
+    (await page.locator("[data-note-row]").allInnerTexts()).filter(t =>
+      /(Alpha|Bravo) note/.test(t)
+    );
+  const before = await order();
+  expect(before).toHaveLength(2);
+
+  await page.locator("[data-note-row]", { hasText: before[0] }).first().focus();
+  await page.keyboard.press("Alt+ArrowDown");
+  await expect.poll(order).toEqual([before[1], before[0]]);
+  // Focus stays on the note that moved.
+  await expect(
+    page.locator("[data-note-row]", { hasText: before[0] }).first()
+  ).toBeFocused();
+
+  await page.waitForTimeout(500);
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(noteRow(page, before[0]).first()).toBeVisible();
+  expect(await order()).toEqual([before[1], before[0]]);
+});
+
+test.describe("on a touch screen", () => {
+  test.use({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  });
+
+  test("a folder's actions are on its row without hovering, and stay inside the drawer", async ({
+    page,
+  }) => {
+    await openLocalWorkspace(page);
+    await page.getByRole("button", { name: "Show notes list" }).tap();
+    await page.getByRole("button", { name: "New Folder", exact: true }).tap();
+    await page.getByPlaceholder("Folder name…").fill("Work");
+    await page.keyboard.press("Enter");
+
+    const drawer = (await page.locator(".w-64").first().boundingBox())!;
+    for (const label of [
+      "Rename folder Work",
+      "Move folder Work",
+      "Delete folder Work",
+      "New folder inside Work",
+      "New note in Work",
+    ]) {
+      const box = (await page
+        .getByRole("button", { name: label })
+        .boundingBox())!;
+      expect(box, label).not.toBeNull();
+      expect(box.x + box.width, label).toBeLessThanOrEqual(
+        drawer.x + drawer.width
+      );
+    }
+    // The name stays readable: the actions wrap under it instead of eating it.
+    await expect(
+      page.locator(".w-64").getByText("Work", { exact: true })
+    ).toBeVisible();
+  });
+});

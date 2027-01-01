@@ -116,8 +116,8 @@ This file holds rules, not history. Put the story of a bug in the commit message
 - Every rule in `index.css` belongs to a `@layer`, or it beats call-site utilities.
 - `.btn-notion*` and `.input-notion` are complete controls; `Input`, `Textarea` and `SelectTrigger` use `variant="notion"` rather than a layered class.
 - Headings in panels and dialogs need an explicit text size; the default is landing-page large.
-- Full-height shells use `h-dvh`, not `h-screen`. Nothing in a dialog may be wider than the dialog.
-- Icon-only buttons and unlabelled inputs need an `aria-label`.
+- Full-height shells use `h-dvh`, not `h-screen`. Nothing in a dialog may be wider than the dialog. A row's name truncates (`min-w-0`) so its action buttons stay inside the sidebar.
+- Icon-only buttons and unlabelled inputs need an `aria-label`. Hover-only controls show all the time where the device cannot hover (`canHover`).
 - Each page calls `usePageTitle`; never put a note title in `document.title`.
 - Show a note's name with `noteTitle()` (also in exports); pluralise counts.
 - Dates in titles and file names are local time (`lib/noteTitle.ts`), not `toISOString()`.
@@ -134,7 +134,7 @@ This file holds rules, not history. Put the story of a bug in the commit message
 - A line prefix (heading, list, quote) on an empty first line goes on that line (`prefixLines`).
 - Deleting a note offers Undo (`deleteNoteWithUndo`); `removeNote` resolves whether it happened. Undo's own restore call must catch its rejection (the note may already be gone from the bin).
 - Tags are edited in `NoteTags` and cleaned by `lib/noteTags.ts` (no leading `#`, case-insensitive duplicates refused, server limits — `cleanTag`'s length cut never splits a surrogate pair). A pasted list that overflows the 50-tag limit says so; it does not silently drop the rest.
-- Renaming a tag (`renameTag`) rewrites and pushes every note that has it and merges into an existing tag; a new note's name is made unique within its folder (`uniqueTitle`).
+- Renaming a tag (`renameTag`) rewrites and pushes every note that has it (bin included) and merges into an existing tag; a new note's name is made unique within its folder, and a folder's among its siblings, on create and rename (`uniqueTitle`).
 - A rename box's blur saves a non-empty typed name (like a folder's); it does not silently discard it.
 - PDF export can only draw Windows-1252; replace other characters and warn.
 
@@ -149,6 +149,8 @@ This file holds rules, not history. Put the story of a bug in the commit message
 - Editor selection and cursor come from the textarea, not `window.getSelection()` or `querySelector`.
 - Restoring a version checks it belongs to the note.
 - Deleting a folder moves its notes and subfolders up; write moves before deleting.
+- The sidebar hands moved or reordered notes to `replaceNotes`, which also updates the open note's copy.
+- A note or folder moves by drag or by its row's move list (`renderMoveControl`, `renderFolderMoveControl`), for touch and keyboard; both go through `moveNoteToNewFolder` / `moveFolder`, and a folder is never offered itself or its descendants. Closing a move list returns focus to its row (`refocus`). Alt+Up / Alt+Down on a focused note or folder row reorders it (`nudgeNote`, `nudgeFolder`).
 - Permanently deleting a note deletes its version history, only if it is still in the bin.
 
 - **A held chord runs its shortcut once (`useKeyboardShortcuts`).** The hook ignores `event.repeat` after calling `preventDefault`, so holding Ctrl+N makes one note, not one per key repeat.

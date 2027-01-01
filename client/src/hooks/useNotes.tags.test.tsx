@@ -168,6 +168,27 @@ describe("renameTag", () => {
     expect(view.result.current.notes.map(n => n.id)).toEqual([`${NOTE}-0`]);
   });
 
+  it("renames the tag on a note in the bin too, so a restore keeps it", async () => {
+    const tag = `bin-${run}`;
+    const k = await seed([[tag], [tag]]);
+    const view = await mountWithNote(k);
+    await act(async () => {
+      await view.result.current.removeNote(`${NOTE}-0`);
+    });
+
+    let changed: boolean | undefined;
+    await act(async () => {
+      changed = await view.result.current.renameTag(tag, `${tag}-new`);
+    });
+    expect(changed).toBe(true);
+    expect(view.result.current.deletedNotes[0]?.tags).toEqual([`${tag}-new`]);
+
+    await act(async () => {
+      await view.result.current.restoreDeletedNote(`${NOTE}-0`);
+    });
+    expect((await getNote(`${NOTE}-0`, k))?.tags).toEqual([`${tag}-new`]);
+  });
+
   it("changes nothing for an unknown tag or an empty name", async () => {
     const k = await seed([["a"]]);
     const view = await mountWithNote(k);
@@ -211,5 +232,66 @@ describe("createNote names", () => {
     });
 
     expect(title).toBe("Fresh");
+  });
+});
+
+describe("folder names", () => {
+  // Folders from earlier tests share the store, so each test names its own.
+  it("numbers a folder whose name a sibling already has, ignoring case and padding", async () => {
+    const k = await seed([[]]);
+    const view = await mountWithNote(k);
+    const base = `Team${run}`;
+
+    const names: string[] = [];
+    for (const wanted of [base, ` ${base.toLowerCase()} `, base]) {
+      await act(async () => {
+        names.push((await view.result.current.createFolder(wanted, null)).name);
+      });
+    }
+
+    expect(names).toEqual([base, `${base.toLowerCase()} 2`, `${base} 3`]);
+  });
+
+  it("allows the same name under a different parent", async () => {
+    const k = await seed([[]]);
+    const view = await mountWithNote(k);
+    const base = `Team${run}`;
+    await act(async () => {
+      await view.result.current.createFolder(base, null);
+    });
+
+    let name = "";
+    await act(async () => {
+      name = (await view.result.current.createFolder(base, FOLDER)).name;
+    });
+
+    expect(name).toBe(base);
+  });
+
+  it("numbers a rename onto a sibling's name, but not onto its own", async () => {
+    const k = await seed([[]]);
+    const view = await mountWithNote(k);
+    const base = `Team${run}`;
+    let other = "";
+    await act(async () => {
+      await view.result.current.createFolder(base, null);
+      other = (await view.result.current.createFolder(`Other${run}`, null)).id;
+    });
+
+    await act(async () => {
+      await view.result.current.updateFolder(other, { name: base });
+    });
+    await waitFor(() =>
+      expect(view.result.current.folders.find(f => f.id === other)?.name).toBe(
+        `${base} 2`
+      )
+    );
+
+    await act(async () => {
+      await view.result.current.updateFolder(other, { name: `${base} 2` });
+    });
+    expect(view.result.current.folders.find(f => f.id === other)?.name).toBe(
+      `${base} 2`
+    );
   });
 });

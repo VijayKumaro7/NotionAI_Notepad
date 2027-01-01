@@ -46,6 +46,7 @@ import {
   getFolder,
   deleteFolder,
   getDeletedNotes,
+  putDeletedNotes,
   restoreNote,
   permanentlyDeleteNote,
   cleanupExpiredDeletedNotes,
@@ -684,6 +685,27 @@ export function useNotes() {
     []
   );
 
+  /**
+   * The sidebar saved moved or reordered notes itself. The open note is a
+   * separate copy, so give it the new place or its next save puts it back.
+   */
+  const replaceNotes = useCallback((next: Note[]) => {
+    setNotes(next);
+    const open = currentNoteRef.current;
+    const placed = open && next.find(n => n.id === open.id);
+    if (
+      open &&
+      placed &&
+      (placed.folderId !== open.folderId || placed.order !== open.order)
+    ) {
+      setCurrentNote({
+        ...open,
+        folderId: placed.folderId,
+        order: placed.order,
+      });
+    }
+  }, []);
+
   // Load note by ID
   const loadNote = useCallback(
     async (noteId: string) => {
@@ -812,7 +834,12 @@ export function useNotes() {
     async (name: string, parentId: string | null = null) => {
       const newFolder: Folder = {
         id: nanoid(),
-        name,
+        name: uniqueTitle(
+          name.trim(),
+          foldersRef.current
+            .filter(f => f.parentId === parentId)
+            .map(f => f.name)
+        ),
         parentId,
         createdAt: Date.now(),
         updatedAt: Date.now(),
@@ -840,6 +867,17 @@ export function useNotes() {
         const folder = await getFolder(folderId);
         if (folder) {
           const updated = { ...folder, ...updates, updatedAt: Date.now() };
+          // A rename keeps names apart among siblings, as a new folder does.
+          if (updates.name !== undefined) {
+            updated.name = uniqueTitle(
+              updates.name.trim(),
+              foldersRef.current
+                .filter(
+                  f => f.parentId === folder.parentId && f.id !== folderId
+                )
+                .map(f => f.name)
+            );
+          }
           await saveFolder(updated);
           setFolders(prev => prev.map(f => (f.id === folderId ? updated : f)));
         }
@@ -1079,7 +1117,19 @@ export function useNotes() {
           const saved = await getNote(note.id, encryptionKey);
           if (saved) void pushNoteToServer(saved, encryptionKey);
         }
-        if (affected.length === 0) return false;
+
+        // A note in the bin keeps its place and date, but comes back with the
+        // new name if it is restored.
+        const inBin = (await getDeletedNotes(encryptionKey)).filter(n =>
+          n.tags.includes(from)
+        );
+        await putDeletedNotes(
+          inBin.map(n => ({ ...n, tags: renameTagIn(n.tags, from, target) })),
+          encryptionKey
+        );
+        if (affected.length === 0 && inBin.length === 0) return false;
+        if (inBin.length > 0) await loadDeletedNotes();
+        if (affected.length === 0) return true;
 
         await loadAvailableTags();
         const view = listView.current;
@@ -1117,6 +1167,7 @@ export function useNotes() {
       getAllNotesForExport,
       pushNoteToServer,
       loadAvailableTags,
+      loadDeletedNotes,
       reloadListView,
       filterByTag,
     ]
@@ -1163,6 +1214,7 @@ export function useNotes() {
     renameTag,
     activeTagFilter,
     setNotes,
+    replaceNotes,
     setFolders,
     createNote,
     updateCurrentNote,

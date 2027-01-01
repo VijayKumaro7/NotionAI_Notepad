@@ -3,6 +3,7 @@ import { Folder, Note } from "@/lib/storage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
+  FolderInput,
   FolderPlus,
   FileText,
   ChevronDown,
@@ -21,7 +22,12 @@ import {
   getFolderDropIntent,
   isValidDrop,
 } from "@/lib/dragDropUtils";
-import { childFolders, rootFolders as topLevelFolders } from "@/lib/folderTree";
+import {
+  childFolders,
+  descendantIds,
+  folderChoices,
+  rootFolders as topLevelFolders,
+} from "@/lib/folderTree";
 import { readExpandedFolders, writeExpandedFolders } from "@/lib/sidebarState";
 import { noteTitle } from "@/lib/noteTitle";
 
@@ -76,6 +82,9 @@ export function Sidebar({
   onShowRecentlyDeleted,
 }: SidebarProps) {
   const [showTags, setShowTags] = useState(false);
+  // The note whose "move to folder" list is open.
+  const [movingNoteId, setMovingNoteId] = useState<string | null>(null);
+  const [movingFolderId, setMovingFolderId] = useState<string | null>(null);
   const [renamingTag, setRenamingTag] = useState<string | null>(null);
   const [tagDraft, setTagDraft] = useState("");
 
@@ -114,6 +123,14 @@ export function Sidebar({
   const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
   const isRevealed = (id: string) =>
     hoveredItemId === id || focusedItemId === id;
+
+  // A touch screen cannot hover, so its rows show their actions all the time.
+  const [canHover] = useState(
+    () =>
+      typeof window.matchMedia !== "function" ||
+      window.matchMedia("(hover: hover)").matches
+  );
+  const showActions = (id: string) => !canHover || isRevealed(id);
 
   // Row actions must appear on keyboard focus too.
   const revealOnFocus = (id: string) => ({
@@ -250,6 +267,167 @@ export function Sidebar({
   // Orphans included: a folder whose parent was deleted has to be drawn
   // somewhere, or it and its notes are simply gone from view. See folderTree.
   const rootFolders = useMemo(() => topLevelFolders(folders), [folders]);
+
+  // Closing the list removes the focused select; put keyboard focus back on
+  // the row it came from instead of the top of the page.
+  const refocus = (selector: string) =>
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLElement>(selector)?.focus()
+    );
+
+  // Alt+Up / Alt+Down on a row nudges it one place, the keyboard's way to
+  // reorder; returns whether the key was one of those.
+  const nudgeDirection = (e: React.KeyboardEvent<HTMLElement>) => {
+    if (!e.altKey || e.target !== e.currentTarget) return 0;
+    if (e.key === "ArrowUp") return -1;
+    if (e.key === "ArrowDown") return 1;
+    return 0;
+  };
+
+  const nudgeNote = async (e: React.KeyboardEvent<HTMLElement>, note: Note) => {
+    const step = nudgeDirection(e);
+    if (step === 0) return;
+    e.preventDefault();
+    const siblings = sortedFolderNotes(note.folderId);
+    const from = siblings.findIndex(n => n.id === note.id);
+    const to = from + step;
+    if (from === -1 || to < 0 || to >= siblings.length) return;
+    await reorderNotesInFolder(note.folderId, from, to);
+    refocus(`[data-note-row="${note.id}"]`);
+  };
+
+  const nudgeFolder = async (
+    e: React.KeyboardEvent<HTMLElement>,
+    folder: Folder
+  ) => {
+    const step = nudgeDirection(e);
+    if (step === 0) return;
+    e.preventDefault();
+    const siblings = childFolders(folders, folder.parentId);
+    const from = siblings.findIndex(f => f.id === folder.id);
+    const to = from + step;
+    if (from === -1 || to < 0 || to >= siblings.length) return;
+    await moveFolder(folder.id, folder.parentId, to);
+    refocus(`[data-folder-toggle="${folder.id}"]`);
+  };
+
+  // The way to file a note without dragging, for touch and keyboard.
+  const renderMoveControl = (note: Note) => {
+    const label = noteTitle(note.title);
+    if (movingNoteId === note.id) {
+      return (
+        <select
+          autoFocus
+          value={note.folderId}
+          aria-label={`Move ${label} to folder`}
+          className="h-6 max-w-[8rem] rounded border border-border bg-background text-xs"
+          onClick={e => e.stopPropagation()}
+          onBlur={() => setMovingNoteId(null)}
+          onKeyDown={e => {
+            if (e.key === "Escape") {
+              setMovingNoteId(null);
+              refocus(`[data-note-row="${note.id}"]`);
+            }
+          }}
+          onChange={async e => {
+            const target = e.target.value;
+            setMovingNoteId(null);
+            if (target === note.folderId) {
+              refocus(`[data-note-row="${note.id}"]`);
+              return;
+            }
+            await moveNoteToNewFolder(
+              note.id,
+              target,
+              sortedFolderNotes(target).length
+            );
+            setExpandedFolders(prev => new Set(prev).add(target));
+            refocus(`[data-note-row="${note.id}"]`);
+          }}
+        >
+          {folderChoices(folders).map(choice => (
+            <option key={choice.id} value={choice.id}>
+              {"\u00a0\u00a0".repeat(choice.depth)}
+              {choice.name}
+            </option>
+          ))}
+        </select>
+      );
+    }
+    return (
+      <Button
+        size="sm"
+        variant="ghost"
+        onClick={e => {
+          e.stopPropagation();
+          setMovingNoteId(note.id);
+        }}
+        aria-label={`Move ${label} to a folder`}
+        className="h-5 w-5 p-0"
+      >
+        <FolderInput className="w-3 h-3" />
+      </Button>
+    );
+  };
+
+  // The same for a folder: any place but itself and what is inside it.
+  const renderFolderMoveControl = (folder: Folder) => {
+    if (movingFolderId === folder.id) {
+      const inside = new Set([folder.id, ...descendantIds(folders, folder.id)]);
+      return (
+        <select
+          autoFocus
+          value={folder.parentId ?? ""}
+          aria-label={`Move folder ${folder.name} to`}
+          className="h-6 max-w-[7rem] rounded border border-border bg-background text-xs"
+          onClick={e => e.stopPropagation()}
+          onBlur={() => setMovingFolderId(null)}
+          onKeyDown={e => {
+            if (e.key === "Escape") {
+              setMovingFolderId(null);
+              refocus(`[data-folder-toggle="${folder.id}"]`);
+            }
+          }}
+          onChange={async e => {
+            const target = e.target.value === "" ? null : e.target.value;
+            setMovingFolderId(null);
+            if (target === folder.parentId) {
+              refocus(`[data-folder-toggle="${folder.id}"]`);
+              return;
+            }
+            const siblings = childFolders(folders, target).filter(
+              f => f.id !== folder.id
+            );
+            await moveFolder(folder.id, target, siblings.length);
+            if (target) setExpandedFolders(prev => new Set(prev).add(target));
+            refocus(`[data-folder-toggle="${folder.id}"]`);
+          }}
+        >
+          <option value="">Top level</option>
+          {folderChoices(folders)
+            .filter(choice => !inside.has(choice.id))
+            .map(choice => (
+              <option key={choice.id} value={choice.id}>
+                {"\u00a0\u00a0".repeat(choice.depth)}
+                {choice.name}
+              </option>
+            ))}
+        </select>
+      );
+    }
+    return (
+      <Button
+        size="sm"
+        variant="ghost"
+        onClick={() => setMovingFolderId(folder.id)}
+        aria-label={`Move folder ${folder.name}`}
+        title="Move folder"
+        className="h-6 w-6 p-0 hover:bg-muted/50"
+      >
+        <FolderInput className="w-3 h-3 text-muted-foreground" />
+      </Button>
+    );
+  };
 
   // Drag handlers for notes
   const handleNoteDragStart = useCallback(
@@ -506,8 +684,8 @@ export function Sidebar({
 
         <div
           className={`flex items-center gap-1 group rounded-md transition-colors duration-200${ROW_FOCUS_RING} ${
-            isDragging ? "opacity-50" : ""
-          } ${
+            canHover ? "" : "flex-wrap"
+          } ${isDragging ? "opacity-50" : ""} ${
             // A ring means "inside"; a line between rows cannot say that.
             isDropTarget && dropIndicator.position === "inside"
               ? "ring-2 ring-accent/60 bg-accent/10"
@@ -527,6 +705,9 @@ export function Sidebar({
             variant="ghost"
             onClick={() => toggleFolder(folder.id)}
             aria-expanded={isExpanded}
+            data-folder-toggle={folder.id}
+            aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+            onKeyDown={e => void nudgeFolder(e, folder)}
             aria-label={`${isExpanded ? "Collapse" : "Expand"} ${folder.name}`}
             className="h-6 w-6 p-0 hover:bg-muted/50"
           >
@@ -564,7 +745,9 @@ export function Sidebar({
             <>
               <div
                 onClick={() => toggleFolder(folder.id)}
-                className="flex items-center gap-2 flex-1 px-2 py-1 rounded-md hover:bg-muted/50 cursor-pointer transition-colors duration-200"
+                className={`flex items-center gap-2 flex-1 px-2 py-1 rounded-md hover:bg-muted/50 cursor-pointer transition-colors duration-200 ${
+                  canHover ? "min-w-0" : "min-w-[6rem]"
+                }`}
               >
                 <FolderPlus className="w-4 h-4 text-accent flex-shrink-0" />
                 <span
@@ -574,8 +757,14 @@ export function Sidebar({
                   {folder.name}
                 </span>
               </div>
-              {isHovered && (
-                <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+              {(showActions(folder.id) || movingFolderId === folder.id) && (
+                <div
+                  className={`flex gap-0.5 shrink-0 transition-opacity duration-200 ${
+                    movingFolderId === folder.id || !canHover
+                      ? "opacity-100"
+                      : "opacity-0 group-hover:opacity-100"
+                  }`}
+                >
                   <Button
                     size="sm"
                     variant="ghost"
@@ -588,6 +777,7 @@ export function Sidebar({
                   >
                     <Edit2 className="w-3 h-3 text-muted-foreground" />
                   </Button>
+                  {renderFolderMoveControl(folder)}
                   <Button
                     size="sm"
                     variant="ghost"
@@ -702,13 +892,20 @@ export function Sidebar({
                         <span
                           role="button"
                           tabIndex={0}
-                          onKeyDown={activateOnKey(() => onSelectNote(note))}
+                          data-note-row={note.id}
+                          aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown"
+                          onKeyDown={e => {
+                            activateOnKey(() => onSelectNote(note))(e);
+                            void nudgeNote(e, note);
+                          }}
                           className="text-sm truncate flex-1 min-w-0 font-medium focus-visible:outline-none"
                           title={noteTitle(note.title)}
                         >
                           {noteTitle(note.title)}
                         </span>
-                        {isRevealed(note.id) && (
+                        {(showActions(note.id) || movingNoteId === note.id) &&
+                          renderMoveControl(note)}
+                        {showActions(note.id) && (
                           <Button
                             size="sm"
                             variant="ghost"
@@ -864,6 +1061,7 @@ export function Sidebar({
                   <div
                     role="button"
                     tabIndex={0}
+                    data-note-row={note.id}
                     onKeyDown={activateOnKey(() => onSelectNote(note))}
                     className="flex-1 min-w-0 focus-visible:outline-none"
                   >
@@ -879,7 +1077,9 @@ export function Sidebar({
                       </p>
                     )}
                   </div>
-                  {isRevealed(note.id) && (
+                  {(showActions(note.id) || movingNoteId === note.id) &&
+                    renderMoveControl(note)}
+                  {showActions(note.id) && (
                     <Button
                       size="sm"
                       variant="ghost"
