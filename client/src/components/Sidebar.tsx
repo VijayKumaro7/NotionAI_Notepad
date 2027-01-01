@@ -31,6 +31,10 @@ import {
 import { readExpandedFolders, writeExpandedFolders } from "@/lib/sidebarState";
 import { noteTitle } from "@/lib/noteTitle";
 
+// Values in a move list that mean a position, not a folder.
+const UP = "__up";
+const DOWN = "__down";
+
 interface SidebarProps {
   folders: Folder[];
   notes: Note[];
@@ -285,15 +289,38 @@ export function Sidebar({
     return 0;
   };
 
-  const nudgeNote = async (e: React.KeyboardEvent<HTMLElement>, note: Note) => {
-    const step = nudgeDirection(e);
-    if (step === 0) return;
-    e.preventDefault();
+  const isFirstNote = (note: Note) =>
+    sortedFolderNotes(note.folderId)[0]?.id === note.id;
+  const isLastNote = (note: Note) =>
+    sortedFolderNotes(note.folderId).at(-1)?.id === note.id;
+  const isFirstFolder = (folder: Folder) =>
+    childFolders(folders, folder.parentId)[0]?.id === folder.id;
+  const isLastFolder = (folder: Folder) =>
+    childFolders(folders, folder.parentId).at(-1)?.id === folder.id;
+
+  // One place up (-1) or down (1) among the note's neighbours, or among the
+  // folder's siblings. Returns whether there was somewhere to go.
+  const stepNote = async (note: Note, step: number) => {
     const siblings = sortedFolderNotes(note.folderId);
     const from = siblings.findIndex(n => n.id === note.id);
     const to = from + step;
     if (from === -1 || to < 0 || to >= siblings.length) return;
     await reorderNotesInFolder(note.folderId, from, to);
+  };
+
+  const stepFolder = async (folder: Folder, step: number) => {
+    const siblings = childFolders(folders, folder.parentId);
+    const from = siblings.findIndex(f => f.id === folder.id);
+    const to = from + step;
+    if (from === -1 || to < 0 || to >= siblings.length) return;
+    await moveFolder(folder.id, folder.parentId, to);
+  };
+
+  const nudgeNote = async (e: React.KeyboardEvent<HTMLElement>, note: Note) => {
+    const step = nudgeDirection(e);
+    if (step === 0) return;
+    e.preventDefault();
+    await stepNote(note, step);
     refocus(`[data-note-row="${note.id}"]`);
   };
 
@@ -304,11 +331,7 @@ export function Sidebar({
     const step = nudgeDirection(e);
     if (step === 0) return;
     e.preventDefault();
-    const siblings = childFolders(folders, folder.parentId);
-    const from = siblings.findIndex(f => f.id === folder.id);
-    const to = from + step;
-    if (from === -1 || to < 0 || to >= siblings.length) return;
-    await moveFolder(folder.id, folder.parentId, to);
+    await stepFolder(folder, step);
     refocus(`[data-folder-toggle="${folder.id}"]`);
   };
 
@@ -333,6 +356,11 @@ export function Sidebar({
           onChange={async e => {
             const target = e.target.value;
             setMovingNoteId(null);
+            if (target === UP || target === DOWN) {
+              await stepNote(note, target === UP ? -1 : 1);
+              refocus(`[data-note-row="${note.id}"]`);
+              return;
+            }
             if (target === note.folderId) {
               refocus(`[data-note-row="${note.id}"]`);
               return;
@@ -346,12 +374,22 @@ export function Sidebar({
             refocus(`[data-note-row="${note.id}"]`);
           }}
         >
-          {folderChoices(folders).map(choice => (
-            <option key={choice.id} value={choice.id}>
-              {"\u00a0\u00a0".repeat(choice.depth)}
-              {choice.name}
+          <optgroup label="Order in this folder">
+            <option value={UP} disabled={isFirstNote(note)}>
+              Up one place
             </option>
-          ))}
+            <option value={DOWN} disabled={isLastNote(note)}>
+              Down one place
+            </option>
+          </optgroup>
+          <optgroup label="Move to folder">
+            {folderChoices(folders).map(choice => (
+              <option key={choice.id} value={choice.id}>
+                {"\u00a0\u00a0".repeat(choice.depth)}
+                {choice.name}
+              </option>
+            ))}
+          </optgroup>
         </select>
       );
     }
@@ -390,6 +428,12 @@ export function Sidebar({
             }
           }}
           onChange={async e => {
+            if (e.target.value === UP || e.target.value === DOWN) {
+              setMovingFolderId(null);
+              await stepFolder(folder, e.target.value === UP ? -1 : 1);
+              refocus(`[data-folder-toggle="${folder.id}"]`);
+              return;
+            }
             const target = e.target.value === "" ? null : e.target.value;
             setMovingFolderId(null);
             if (target === folder.parentId) {
@@ -404,15 +448,25 @@ export function Sidebar({
             refocus(`[data-folder-toggle="${folder.id}"]`);
           }}
         >
-          <option value="">Top level</option>
-          {folderChoices(folders)
-            .filter(choice => !inside.has(choice.id))
-            .map(choice => (
-              <option key={choice.id} value={choice.id}>
-                {"\u00a0\u00a0".repeat(choice.depth)}
-                {choice.name}
-              </option>
-            ))}
+          <optgroup label="Order among its siblings">
+            <option value={UP} disabled={isFirstFolder(folder)}>
+              Up one place
+            </option>
+            <option value={DOWN} disabled={isLastFolder(folder)}>
+              Down one place
+            </option>
+          </optgroup>
+          <optgroup label="Move to">
+            <option value="">Top level</option>
+            {folderChoices(folders)
+              .filter(choice => !inside.has(choice.id))
+              .map(choice => (
+                <option key={choice.id} value={choice.id}>
+                  {"\u00a0\u00a0".repeat(choice.depth)}
+                  {choice.name}
+                </option>
+              ))}
+          </optgroup>
         </select>
       );
     }

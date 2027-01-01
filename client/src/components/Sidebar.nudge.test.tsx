@@ -116,3 +116,62 @@ describe("reordering a folder with the keyboard", () => {
     expect(dragDrop.moveFolder).not.toHaveBeenCalled();
   });
 });
+
+/** Row actions show on hover, as they do for the delete button. */
+async function openMoveList(title: string) {
+  const row = screen.getByText(title, { selector: "[data-note-row]" });
+  fireEvent.mouseEnter(row.closest('[draggable="true"]')!);
+  fireEvent.click(
+    screen.getByRole("button", { name: `Move ${title} to a folder` })
+  );
+  return screen.getByRole("combobox", { name: `Move ${title} to folder` });
+}
+
+describe("reordering from the move list, for touch", () => {
+  it("moves a note down one place", async () => {
+    render(<Sidebar {...props()} />);
+
+    fireEvent.change(await openMoveList("First"), {
+      target: { value: "__down" },
+    });
+
+    await vi.waitFor(() =>
+      expect(dragDrop.reorderNotesInFolder).toHaveBeenCalledWith("a", 0, 1)
+    );
+  });
+
+  it("does not offer up for the first note or down for the last", async () => {
+    render(<Sidebar {...props()} />);
+
+    const first = await openMoveList("First");
+    const up = (list: HTMLElement) =>
+      (list.querySelector('option[value="__up"]') as HTMLOptionElement)
+        .disabled;
+    const down = (list: HTMLElement) =>
+      (list.querySelector('option[value="__down"]') as HTMLOptionElement)
+        .disabled;
+    expect(up(first)).toBe(true);
+    expect(down(first)).toBe(false);
+
+    fireEvent.keyDown(first, { key: "Escape" });
+    const last = await openMoveList("Second");
+    expect(up(last)).toBe(false);
+    expect(down(last)).toBe(true);
+  });
+
+  it("moves a folder down one place among its siblings", async () => {
+    render(<Sidebar {...props()} />);
+
+    const row = (await screen.findByText("Alpha")).closest("[draggable]")!;
+    fireEvent.mouseEnter(row);
+    fireEvent.click(screen.getByRole("button", { name: "Move folder Alpha" }));
+    fireEvent.change(
+      screen.getByRole("combobox", { name: "Move folder Alpha to" }),
+      { target: { value: "__down" } }
+    );
+
+    await vi.waitFor(() =>
+      expect(dragDrop.moveFolder).toHaveBeenCalledWith("a", null, 1)
+    );
+  });
+});

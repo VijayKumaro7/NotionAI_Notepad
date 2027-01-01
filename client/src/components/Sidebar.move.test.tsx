@@ -154,9 +154,9 @@ describe("move a folder", () => {
     render(<Sidebar {...nested()} />);
 
     const list = await openFolderList("Alpha");
-    const offered = Array.from(list.querySelectorAll("option")).map(o =>
-      o.textContent?.trim()
-    );
+    const offered = Array.from(
+      list.querySelectorAll('optgroup[label="Move to"] option')
+    ).map(o => o.textContent?.trim());
 
     expect(offered).toEqual(["Top level", "Beta"]);
   });
