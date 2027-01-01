@@ -819,3 +819,38 @@ test("closing a note's move list with Escape leaves keyboard focus on that note"
     page.locator("[data-note-row]", { hasText: "Keeper" }).first()
   ).toBeFocused();
 });
+
+test("Alt+ArrowDown on a focused note moves it down a place, and the order survives a reload", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  for (const title of ["Alpha note", "Bravo note"]) {
+    await createBlankNote(page);
+    await page.getByPlaceholder("Note title…").fill(title);
+    await expect(noteRow(page, title).first()).toBeVisible();
+  }
+  await expect
+    .poll(async () => (await readStoredNotes(page)).length)
+    .toBeGreaterThanOrEqual(2);
+  await page.waitForTimeout(2500);
+
+  const order = async () =>
+    (await page.locator("[data-note-row]").allInnerTexts()).filter(t =>
+      /(Alpha|Bravo) note/.test(t)
+    );
+  const before = await order();
+  expect(before).toHaveLength(2);
+
+  await page.locator("[data-note-row]", { hasText: before[0] }).first().focus();
+  await page.keyboard.press("Alt+ArrowDown");
+  await expect.poll(order).toEqual([before[1], before[0]]);
+  // Focus stays on the note that moved.
+  await expect(
+    page.locator("[data-note-row]", { hasText: before[0] }).first()
+  ).toBeFocused();
+
+  await page.waitForTimeout(500);
+  await page.reload({ waitUntil: "networkidle" });
+  await expect(noteRow(page, before[0]).first()).toBeVisible();
+  expect(await order()).toEqual([before[1], before[0]]);
+});
