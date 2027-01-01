@@ -7,6 +7,7 @@ import {
   moveNoteToFolder,
   sortByOrder,
 } from "@/lib/dragDropUtils";
+import { uniqueTitle } from "@/lib/noteTags";
 
 export interface UseDragDropProps {
   notes: Note[];
@@ -130,8 +131,19 @@ export function useDragDrop({
         folders.filter(f => f.parentId === newParentId && f.id !== folderId)
       );
 
+      // A folder moved under a new parent keeps its name apart from the
+      // folders already there; a reorder within its own parent changes nothing.
+      const name =
+        newParentId === folder.parentId
+          ? folder.name
+          : uniqueTitle(
+              folder.name,
+              siblings.map(f => f.name)
+            );
+
       const updated = {
         ...folder,
+        name,
         parentId: newParentId,
         order: calculateNewOrder(siblings, targetIndex),
         updatedAt: Date.now(),
