@@ -893,3 +893,37 @@ test.describe("on a touch screen", () => {
     ).toBeVisible();
   });
 });
+
+test("a folder moved next to one with its name is numbered", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  const sidebar = page.locator(".w-64");
+
+  for (const name of ["Work", "Alpha"]) {
+    await page.getByRole("button", { name: "New Folder", exact: true }).click();
+    await page.getByPlaceholder("Folder name…").fill(name);
+    await page.keyboard.press("Enter");
+  }
+  // A second "Work", inside Alpha, so creating it is allowed.
+  await sidebar.getByText("Alpha", { exact: true }).hover();
+  await page.getByRole("button", { name: "New folder inside Alpha" }).click();
+  await page.getByPlaceholder("Folder name…").fill("Work");
+  await page.keyboard.press("Enter");
+
+  // Lift it to the top level, where another "Work" already is. Focus reveals
+  // only that row's actions, so the button below is unambiguous.
+  const inner = (await readStoredFolders(page)).find(
+    f => f.name === "Work" && f.parentId !== null
+  )!;
+  await page.locator(`[data-folder-toggle="${inner.id}"]`).focus();
+  await page.getByRole("button", { name: "Move folder Work" }).click();
+  await page
+    .getByRole("combobox", { name: "Move folder Work to" })
+    .selectOption({ label: "Top level" });
+
+  await expect(sidebar.getByText("Work 2", { exact: true })).toBeVisible();
+  await expect
+    .poll(async () => (await readStoredFolders(page)).map(f => f.name).sort())
+    .toContain("Work 2");
+});
