@@ -1086,6 +1086,45 @@ test("Alt+ArrowDown on a focused note moves it down a place, and the order survi
   expect(await order()).toEqual([before[1], before[0]]);
 });
 
+test("Alt+ArrowDown refuses to reorder while a search is hiding a sibling", async ({
+  page,
+}) => {
+  await openLocalWorkspace(page);
+  // Two visible matches give the nudge somewhere to go; the third, hidden one
+  // is what a renumber limited to the visible two would scramble.
+  for (const title of ["Findable A", "Findable B", "Hidden C"]) {
+    await createBlankNote(page);
+    await page.getByPlaceholder("Note title…").fill(title);
+    await expect(noteRow(page, title).first()).toBeVisible();
+  }
+  await expect
+    .poll(async () => (await readStoredNotes(page)).length)
+    .toBeGreaterThanOrEqual(3);
+  const before = await readStoredNotes(page);
+
+  await page.getByPlaceholder("Search notes…").fill("Findable");
+  await page.getByPlaceholder("Search notes…").press("Enter");
+  await expect(
+    page.locator("[data-note-row]", { hasText: "Hidden C" })
+  ).toHaveCount(0);
+  await expect(
+    page.locator("[data-note-row]", { hasText: "Findable B" }).first()
+  ).toBeVisible();
+
+  await page
+    .locator("[data-note-row]", { hasText: "Findable A" })
+    .first()
+    .focus();
+  await page.keyboard.press("Alt+ArrowDown");
+
+  await expect(page.getByText(/clear the search or tag filter/i)).toBeVisible();
+  expect(await readStoredNotes(page)).toEqual(
+    expect.arrayContaining(
+      before.map(n => expect.objectContaining({ id: n.id, order: n.order }))
+    )
+  );
+});
+
 test.describe("on a touch screen", () => {
   test.use({
     viewport: { width: 390, height: 844 },

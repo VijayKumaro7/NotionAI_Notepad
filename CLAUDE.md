@@ -144,6 +144,7 @@ This file holds rules, not history. Put the story of a bug in the commit message
 - Stop must abort **and** let go of the attempt (`lib/inFlight.ts`).
 - Panels mounted across note switches take `noteId` as a required prop and reset on change.
 - The note list answers one question (all, search, tag): writers take a `listQuestion` number, and refreshes use `reloadListView`. A new note or a whole-workspace load ends the filter.
+- Reordering notes within a folder (`reorderNotesInFolder`, drag or Alt+Up/Alt+Down) refuses with a toast while a search or tag filter could be hiding a sibling, rather than renumbering only the visible ones.
 - A follow-up read after an action must not report the action as failed.
 - Only a failed startup sets `error` (replaces the page); later failures set `problem`.
 - Editor selection and cursor come from the textarea, not `window.getSelection()` or `querySelector`.

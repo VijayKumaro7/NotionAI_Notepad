@@ -169,6 +169,7 @@ export function Sidebar({
       encryptionKey,
       onNotesChange,
       onFoldersChange,
+      listNarrowed: searchActive || !!activeTagFilter,
     }
   );
 

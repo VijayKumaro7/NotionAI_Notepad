@@ -15,6 +15,7 @@ vi.mock("@/lib/storage", () => ({
 }));
 
 import { useDragDrop } from "./useDragDrop";
+import { toast } from "sonner";
 
 const note = (id: string, order: number, folderId = "f1"): Note => ({
   id,
@@ -81,5 +82,26 @@ describe("reordering notes within a folder", () => {
   it("writes only the notes whose place changed", async () => {
     await reorder([0, 1, 2, 3], 3, 2);
     expect(saved.notes.map(n => n.id).sort()).toEqual(["n2", "n3"]);
+  });
+
+  it("refuses while a search or tag filter could be hiding siblings", async () => {
+    const notes = [note("n0", 0), note("n1", 1)];
+    const onNotesChange = vi.fn();
+    const { result } = renderHook(() =>
+      useDragDrop({
+        notes,
+        folders: [],
+        encryptionKey: null,
+        onNotesChange,
+        onFoldersChange: vi.fn(),
+        listNarrowed: true,
+      })
+    );
+
+    await result.current.reorderNotesInFolder("f1", 0, 1);
+
+    expect(saved.notes).toEqual([]);
+    expect(onNotesChange).not.toHaveBeenCalled();
+    expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/search/i));
   });
 });

@@ -1799,3 +1799,48 @@ lastBackupAt` — the failure is genuinely about the current newest
       codebase's history. The server-side trace through `completeSecondFactor`
       and `endSession` is read from the source, not reproduced against a
       real race
+
+## Reordering A Note Mid-Search Could Scramble Its Hidden Siblings
+
+- [x] Revisited the narrower gap explicitly left open two rounds ago (see
+      "A Moved Note Landing Inside A Folder It Could Not See"): a drop
+      between two specific, visible notes mid-search. Chasing it through
+      `Sidebar.tsx`'s new Alt+Up/Alt+Down nudge led to the same root cause
+      again, but this time with no drag gesture needed at all —
+      `reorderNotesInFolder` (`hooks/useDragDrop.ts`), called by both the
+      nudge and by drag-and-drop's same-folder reorder, filters `notes` —
+      the **same** search- or tag-narrowed list everywhere else in this
+      app — down to one folder, then renumbers the result to sequential
+      `0, 1, 2, ...`. A note in that folder the filter is hiding keeps
+      whatever `order` it already had, now colliding or interleaving
+      wrongly with the renumbered visible ones once the filter clears
+- [x] Concretely reachable, no live-browser caveat needed this time either:
+      put three notes in one folder, search for two of them (hiding the
+      third), and nudge one of the two visible ones with Alt+Up or
+      Alt+Down. `reorderNotesInFolder` sees only the two matches, so it
+      reorders as if the folder held exactly two notes — the hidden third
+      is never consulted and never written, but the two visible ones are
+      renumbered `0, 1` regardless of where `2` (or higher) actually sat
+- [x] Unlike the append case fixed two rounds ago, a same-folder reorder
+      has no `Date.now()` escape hatch — it genuinely needs the target
+      position among the folder's real notes, which the narrowed list
+      cannot supply. Rather than guess, or quietly do nothing (which the
+      two previous rounds both rejected for this exact reason — a silent
+      no-op is its own bug), `reorderNotesInFolder` now takes a
+      `listNarrowed` flag and refuses the whole operation with a
+      `toast.error` telling the person to clear the filter first. `Sidebar`
+      passes `searchActive || !!activeTagFilter`, the same two props it
+      already reads for other narrowed-list messaging. The drop-to-a-
+      specific-position-in-a-different-folder gap noted two rounds ago is
+      a separate code path (`moveNoteToNewFolder`) and is still open
+- [x] Prove it: a new case in `useDragDrop.reorder.test.tsx` — two notes,
+      `listNarrowed: true` — asserts nothing is saved, `onNotesChange` is
+      never called, and the toast fires. Fails against the pre-fix code by
+      actually reordering (confirmed by reverting and rerunning); restored
+      and reran clean alongside the file's other three cases, the full
+      `pnpm check`, `pnpm test` (3237 passed), `pnpm build` and a new
+      e2e test — three notes, search narrows to two, Alt+ArrowDown on one
+      of them — checking the real decrypted `order` column is untouched
+      and the toast is visible. That e2e test fails the same way
+      (confirmed against a rebuilt pre-fix app) and passes restored,
+      alongside the full 47-test e2e suite

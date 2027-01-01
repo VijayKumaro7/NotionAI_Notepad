@@ -15,6 +15,8 @@ export interface UseDragDropProps {
   encryptionKey: CryptoKey | null;
   onNotesChange: (notes: Note[]) => void;
   onFoldersChange: (folders: Folder[]) => void;
+  /** A search or tag filter is hiding some of this folder's real notes. */
+  listNarrowed?: boolean;
 }
 
 // A failed write must be reported; nothing on screen changes until it lands.
@@ -29,12 +31,23 @@ export function useDragDrop({
   encryptionKey,
   onNotesChange,
   onFoldersChange,
+  listNarrowed = false,
 }: UseDragDropProps) {
   /**
    * Reorder notes within the same folder
    */
   const reorderNotesInFolder = useCallback(
     async (folderId: string, sourceIndex: number, targetIndex: number) => {
+      // `notes` is the search- or tag-narrowed list here too, so the folder's
+      // other, hidden notes would be renumbered right out from under them —
+      // say so rather than silently scrambling an order nobody here can see.
+      if (listNarrowed) {
+        toast.error(
+          "Clear the search or tag filter first — reordering while it's narrowed could scramble notes you can't currently see."
+        );
+        return;
+      }
+
       const folderNotes = notes
         .filter(n => n.folderId === folderId)
         .sort((a, b) => a.order - b.order);
@@ -72,7 +85,7 @@ export function useDragDrop({
       );
       onNotesChange(allUpdatedNotes);
     },
-    [notes, encryptionKey, onNotesChange]
+    [notes, encryptionKey, onNotesChange, listNarrowed]
   );
 
   /**
